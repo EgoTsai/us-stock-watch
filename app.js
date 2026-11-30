@@ -16,6 +16,24 @@
       : localStorage.getItem("stock_watch_market") || "us";
 
   const TW_CUSTOM_WL_KEY = "tw_custom_watchlist_v1";
+  const TW_STOCK_DIR_KEY = "tw_stock_dir_v1";
+  const TW_STOCK_DIR_TTL_MS = 7 * 86400 * 1000;
+  const TW_CHINESE_ALIASES = {
+    "台積": "2330",
+    "護國神山": "2330",
+    "發哥": "2454",
+    "海公公": "2317",
+    "正二": "00631L",
+    "正2": "00631L",
+    "台股正二": "00631L",
+    "台股正2": "00631L",
+    "台灣50正二": "00631L",
+    "台灣50正2": "00631L",
+    "元大台灣50正二": "00631L",
+    "小台積": "0052",
+    "台灣50": "0050",
+    "台50": "006208",
+  };
   const TW_QUICK_PRESETS = [
     { code: "00631L", name: "元大台灣50正2" },
     { code: "0050", name: "元大台灣50" },
@@ -63,6 +81,11 @@
     },
     customTwList: loadSavedTwCustomList(),
     customTwData: new Map(),
+    twStockDirectory: null,
+    twDirPromise: null,
+    twSuggestItems: [],
+    twSuggestActiveIdx: -1,
+    twEditingCode: null,
     baseQuotesData: null,
     quotesData: null,
     insightsData: null,
@@ -132,6 +155,7 @@
   const elBtnDoneTwModal = document.getElementById("btn-tw-modal-done");
   const elTwAddForm = document.getElementById("tw-add-ticker-form");
   const elTwAddInput = document.getElementById("tw-add-ticker-input");
+  const elTwSuggestMenu = document.getElementById("tw-suggest-menu");
   const elBtnTwAddSubmit = document.getElementById("btn-tw-add-submit");
   const elTwAddStatus = document.getElementById("tw-add-status");
   const elTwQuickChips = document.getElementById("tw-quick-chips");
@@ -3014,12 +3038,16 @@
     for (const entry of state.customTwList) {
       const built = builtinMap.get(entry.symbol);
       if (built) {
-        rebuilt.push(JSON.parse(JSON.stringify(built)));
+        const clone = JSON.parse(JSON.stringify(built));
+        if (entry.name) clone.name = entry.name;
+        rebuilt.push(clone);
         continue;
       }
       const cachedCustom = state.customTwData.get(entry.symbol);
       if (cachedCustom?.quote) {
-        rebuilt.push(JSON.parse(JSON.stringify(cachedCustom.quote)));
+        const clone = JSON.parse(JSON.stringify(cachedCustom.quote));
+        if (entry.name) clone.name = entry.name;
+        rebuilt.push(clone);
       } else {
         rebuilt.push({
           symbol: entry.symbol,
@@ -3078,6 +3106,156 @@
     }
   }
 
+  function normalizeTwName(str) {
+    return String(str || "")
+      .trim()
+      .toUpperCase()
+      .replace(/臺灣/g, "台灣")
+      .replace(/正二/g, "正2")
+      .replace(/反一/g, "反1")
+      .replace(/[*＊\s　]+/g, "")
+      .replace(/-KY$/i, "");
+  }
+
+  function buildFallbackTwDirectory() {
+    const map = new Map();
+    for (const e of getDefaultTwEntries()) {
+      map.set(e.code, { code: e.code, name: e.name, marketType: e.marketType || "twse" });
+    }
+    for (const p of TW_QUICK_PRESETS) {
+      if (!map.has(p.code)) map.set(p.code, { code: p.code, name: p.name, marketType: "twse" });
+    }
+    return Array.from(map.values());
+  }
+
+  async function ensureTwStockDirectory() {
+    if (Array.isArray(state.twStockDirectory) && state.twStockDirectory.length > 50) {
+      return state.twStockDirectory;
+    }
+    try {
+      const cached = JSON.parse(localStorage.getItem(TW_STOCK_DIR_KEY) || "null");
+      if (cached && Array.isArray(cached.items) && cached.items.length > 100 && Date.now() - (cached.ts || 0) < TW_STOCK_DIR_TTL_MS) {
+        state.twStockDirectory = cached.items.map(([code, name, m]) => ({
+          code,
+          name,
+          marketType: m === "tpex" ? "tpex" : "twse",
+        }));
+        return state.twStockDirectory;
+      }
+    } catch {
+      // ignore cache parse error
+    }
+
+    if (state.twDirPromise) return state.twDirPromise;
+    state.twDirPromise = (async () => {
+      try {
+        const res = await fetchJsonSafe("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo");
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const byCode = new Map();
+        const validCodeRe = /^(\d{4}|00\d{2,4}[A-Z]?)$/;
+        for (const r of rows) {
+          const code = String(r.stock_id || "").trim().toUpperCase();
+          const mType = r.type === "tpex" ? "tpex" : r.type === "twse" ? "twse" : "";
+          const name = String(r.stock_name || "").trim();
+          if (!mType || !name || !validCodeRe.test(code)) continue;
+          if (/[購售展牛熊]$/.test(name) && code.length >= 6) continue;
+          byCode.set(code, { code, name, marketType: mType });
+        }
+        // Merge fallback defaults so built-in names are always present
+        for (const fb of buildFallbackTwDirectory()) {
+          if (!byCode.has(fb.code)) byCode.set(fb.code, fb);
+        }
+        const list = Array.from(byCode.values());
+        if (list.length > 100) {
+          state.twStockDirectory = list;
+          try {
+            localStorage.setItem(
+              TW_STOCK_DIR_KEY,
+              JSON.stringify({ ts: Date.now(), items: list.map((x) => [x.code, x.name, x.marketType]) })
+            );
+          } catch {
+            // ignore storage quota
+          }
+          return list;
+        }
+      } catch {
+        // fallback below
+      } finally {
+        state.twDirPromise = null;
+      }
+      state.twStockDirectory = buildFallbackTwDirectory();
+      return state.twStockDirectory;
+    })();
+    return state.twDirPromise;
+  }
+
+  function searchTwStockDirectory(rawQuery, limit = 8) {
+    const qRaw = String(rawQuery || "").trim();
+    if (!qRaw) return [];
+    const qNorm = normalizeTwName(qRaw);
+    const qCode = qRaw.toUpperCase().replace(/\.(TW|TWO)$/i, "");
+    const aliasCode = TW_CHINESE_ALIASES[qRaw] || TW_CHINESE_ALIASES[qNorm] || null;
+
+    const dir = Array.isArray(state.twStockDirectory) && state.twStockDirectory.length
+      ? state.twStockDirectory
+      : buildFallbackTwDirectory();
+
+    const scored = [];
+    for (const item of dir) {
+      const c = item.code;
+      const nNorm = normalizeTwName(item.name);
+      let rank = 99;
+      if (aliasCode && c === aliasCode) rank = 0;
+      else if (c === qCode) rank = 1;
+      else if (nNorm === qNorm) rank = 2;
+      else if (c.startsWith(qCode) && /^[0-9A-Z]+$/.test(qCode)) rank = 3;
+      else if (nNorm.startsWith(qNorm)) rank = 4;
+      else if (nNorm.includes(qNorm)) rank = 5;
+      else continue;
+
+      // Prefer 4-digit stocks & main ETFs over longer derivative codes on tie
+      const tieWeight = c.length * 10 + (item.marketType === "twse" ? 0 : 1) + nNorm.length * 0.1;
+      scored.push({ ...item, rank, tieWeight });
+    }
+    scored.sort((a, b) => a.rank - b.rank || a.tieWeight - b.tieWeight);
+    return scored.slice(0, limit);
+  }
+
+  function hideTwSuggestMenu() {
+    if (!elTwSuggestMenu) return;
+    elTwSuggestMenu.hidden = true;
+    state.twSuggestItems = [];
+    state.twSuggestActiveIdx = -1;
+  }
+
+  function renderTwSuggestMenu(items) {
+    if (!elTwSuggestMenu) return;
+    state.twSuggestItems = items;
+    state.twSuggestActiveIdx = items.length ? 0 : -1;
+    if (!items.length) {
+      elTwSuggestMenu.hidden = true;
+      return;
+    }
+    const existingCodes = new Set(getEffectiveTwEntries().map((e) => e.code));
+    elTwSuggestMenu.innerHTML = items
+      .map((it, idx) => {
+        const added = existingCodes.has(it.code);
+        const mktLbl = it.marketType === "tpex" ? "上櫃" : "上市";
+        return `
+          <button type="button" class="wl-suggest-item ${idx === state.twSuggestActiveIdx ? "active" : ""}" data-suggest-code="${escapeHtml(it.code)}" data-suggest-idx="${idx}">
+            <span class="wl-suggest-left">
+              <span class="wl-suggest-code">${escapeHtml(it.code)}</span>
+              <span class="wl-suggest-name">${escapeHtml(it.name)}</span>
+              <span class="wl-suggest-mkt">${mktLbl}</span>
+            </span>
+            <span class="wl-suggest-action ${added ? "added" : ""}">${added ? "✓ 已加入" : "＋ 加入"}</span>
+          </button>
+        `;
+      })
+      .join("");
+    elTwSuggestMenu.hidden = false;
+  }
+
   function setTwModalStatus(msg, cls = "") {
     if (!elTwAddStatus) return;
     elTwAddStatus.textContent = msg;
@@ -3107,34 +3285,53 @@
     }).join("");
 
     if (!entries.length) {
-      elTwManageList.innerHTML = `<li class="quiet-note">目前無觀察標的，請在上方輸入代號或點擊熱門標的加入。</li>`;
+      elTwManageList.innerHTML = `<li class="quiet-note">目前無觀察標的，請在上方輸入中文名稱或代號加入。</li>`;
       return;
     }
 
     elTwManageList.innerHTML = entries
-      .map(
-        (e, i) => `
-        <li class="wl-manage-item" data-code="${escapeHtml(e.code)}">
-          <div class="wl-manage-info">
-            <span class="wl-manage-code">${escapeHtml(e.code)}</span>
-            <span class="wl-manage-name">${escapeHtml(e.name)}</span>
-          </div>
-          <div class="wl-manage-actions">
-            <button type="button" class="wl-row-btn" data-act="up" data-idx="${i}" ${i === 0 ? "disabled" : ""} title="上移">↑</button>
-            <button type="button" class="wl-row-btn" data-act="down" data-idx="${i}" ${i === entries.length - 1 ? "disabled" : ""} title="下移">↓</button>
-            <button type="button" class="wl-row-btn danger" data-act="remove" data-idx="${i}" title="移除">移除</button>
-          </div>
-        </li>
-      `
-      )
+      .map((e, i) => {
+        const isEditing = state.twEditingCode === e.code;
+        const namePart = isEditing
+          ? `<input type="text" class="wl-inline-edit-input" data-edit-input-idx="${i}" value="${escapeHtml(e.name)}" aria-label="修改顯示名稱" />`
+          : `<span class="wl-manage-name">${escapeHtml(e.name)}</span>`;
+        const editBtn = isEditing
+          ? `<button type="button" class="wl-row-btn" data-act="save-name" data-idx="${i}" title="儲存名稱">儲存</button>`
+          : `<button type="button" class="wl-row-btn" data-act="rename" data-idx="${i}" title="修改中文顯示名稱">改名</button>`;
+        return `
+          <li class="wl-manage-item" data-code="${escapeHtml(e.code)}">
+            <div class="wl-manage-info">
+              <span class="wl-manage-code">${escapeHtml(e.code)}</span>
+              ${namePart}
+            </div>
+            <div class="wl-manage-actions">
+              ${editBtn}
+              <button type="button" class="wl-row-btn" data-act="up" data-idx="${i}" ${i === 0 ? "disabled" : ""} title="上移">↑</button>
+              <button type="button" class="wl-row-btn" data-act="down" data-idx="${i}" ${i === entries.length - 1 ? "disabled" : ""} title="下移">↓</button>
+              <button type="button" class="wl-row-btn danger" data-act="remove" data-idx="${i}" title="移除">移除</button>
+            </div>
+          </li>
+        `;
+      })
       .join("");
+
+    if (state.twEditingCode) {
+      const inp = elTwManageList.querySelector(".wl-inline-edit-input");
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    }
   }
 
   function openTwWatchlistModal() {
     if (!elTwModal) return;
+    state.twEditingCode = null;
+    hideTwSuggestMenu();
     setTwModalStatus("");
     renderTwManageModalContent();
     elTwModal.hidden = false;
+    ensureTwStockDirectory();
     if (elTwAddInput) {
       elTwAddInput.value = "";
       elTwAddInput.focus();
@@ -3143,18 +3340,26 @@
 
   function closeTwWatchlistModal() {
     if (!elTwModal) return;
+    state.twEditingCode = null;
+    hideTwSuggestMenu();
     elTwModal.hidden = true;
   }
 
   async function addTwTickersByInput(rawStr) {
     const tokens = String(rawStr || "")
       .split(/[\s,，、;；]+/)
-      .map((s) => s.trim().toUpperCase().replace(/\.(TW|TWO)$/i, ""))
+      .map((s) => s.trim())
       .filter(Boolean);
     if (!tokens.length) {
-      setTwModalStatus("請輸入台股代號（例如 00631L、0056、2881）。", "err");
+      setTwModalStatus("請輸入台股中文名稱或代號（例如：國巨、長榮、正二、00631L）。", "err");
       return;
     }
+
+    hideTwSuggestMenu();
+    if (elBtnTwAddSubmit) elBtnTwAddSubmit.disabled = true;
+    setTwModalStatus(`正在查詢「${tokens.join("、")}」並抓取即時報價與技術指標…`);
+
+    await ensureTwStockDirectory();
 
     const entries = [...getEffectiveTwEntries()];
     const existingCodes = new Set(entries.map((e) => e.code));
@@ -3165,34 +3370,57 @@
       ])
     );
 
-    if (elBtnTwAddSubmit) elBtnTwAddSubmit.disabled = true;
-    setTwModalStatus(`正在查詢 ${tokens.join("、")} 報價與技術指標…`);
-
     const addedNames = [];
     const errors = [];
+    let ambiguousHits = null;
+    let ambiguousQuery = "";
 
-    for (const code of tokens) {
-      if (existingCodes.has(code)) {
-        errors.push(`${code} 已在名單中`);
+    for (const rawTok of tokens) {
+      const codeCand = rawTok.toUpperCase().replace(/\.(TW|TWO)$/i, "");
+      let resolvedCode = null;
+
+      if (/^[0-9][0-9A-Z]{3,5}$/.test(codeCand)) {
+        resolvedCode = codeCand;
+      } else {
+        const hits = searchTwStockDirectory(rawTok, 8);
+        if (!hits.length) {
+          errors.push(`找不到「${rawTok}」對應的台股標的`);
+          continue;
+        }
+        const exactMatch = hits[0].rank <= 2 || hits.length === 1;
+        if (exactMatch) {
+          resolvedCode = hits[0].code;
+        } else {
+          ambiguousHits = hits;
+          ambiguousQuery = rawTok;
+          continue;
+        }
+      }
+
+      if (existingCodes.has(resolvedCode)) {
+        const curItem = entries.find((x) => x.code === resolvedCode);
+        errors.push(`${resolvedCode} ${curItem?.name || ""} 已在名單中`.trim());
         continue;
       }
-      const built = builtinByCode.get(code);
+
+      const built = builtinByCode.get(resolvedCode);
       if (built) {
         entries.unshift({
-          code,
+          code: resolvedCode,
           symbol: built.symbol,
-          name: built.name || code,
-          enName: built.enName || built.name || code,
+          name: built.name || resolvedCode,
+          enName: built.enName || built.name || resolvedCode,
           marketType: String(built.symbol).endsWith(".TWO") ? "tpex" : "twse",
         });
-        existingCodes.add(code);
-        addedNames.push(`${code} ${built.name}`);
+        existingCodes.add(resolvedCode);
+        addedNames.push(`${resolvedCode} ${built.name}`);
         continue;
       }
-      const res = await hydrateCustomTwTicker(code);
+
+      const res = await hydrateCustomTwTicker(resolvedCode);
       if (res.ok) {
         entries.unshift(res.entry);
-        existingCodes.add(code);
+        existingCodes.add(resolvedCode);
         addedNames.push(`${res.entry.code} ${res.entry.name}`);
       } else {
         errors.push(res.error);
@@ -3204,10 +3432,13 @@
     if (addedNames.length) {
       saveTwCustomList(entries);
       refreshTwAfterListEdit();
-      if (elTwAddInput) elTwAddInput.value = "";
+      if (elTwAddInput && !ambiguousHits) elTwAddInput.value = "";
     }
 
-    if (addedNames.length && !errors.length) {
+    if (ambiguousHits && ambiguousHits.length) {
+      renderTwSuggestMenu(ambiguousHits);
+      setTwModalStatus(`找到多筆「${ambiguousQuery}」相關標的，請直接點選下方項目加入：`, "");
+    } else if (addedNames.length && !errors.length) {
       setTwModalStatus(`已新增並同步：${addedNames.join("、")} ✓`, "ok");
     } else if (addedNames.length && errors.length) {
       setTwModalStatus(`已新增 ${addedNames.join("、")}；略過：${errors.join("；")}`, "ok");
@@ -3502,7 +3733,56 @@
   if (elTwAddForm) {
     elTwAddForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (elTwSuggestMenu && !elTwSuggestMenu.hidden && state.twSuggestActiveIdx >= 0 && state.twSuggestItems[state.twSuggestActiveIdx]) {
+        const rawVal = String(elTwAddInput?.value || "").trim();
+        // If input has multiple comma/space-separated tokens, submit all; otherwise pick highlighted suggestion if non-exact partial
+        if (!/[\s,，、;；]/.test(rawVal)) {
+          const picked = state.twSuggestItems[state.twSuggestActiveIdx];
+          hideTwSuggestMenu();
+          addTwTickersByInput(picked.code);
+          return;
+        }
+      }
       addTwTickersByInput(elTwAddInput?.value || "");
+    });
+  }
+
+  if (elTwAddInput) {
+    elTwAddInput.addEventListener("input", async () => {
+      const q = String(elTwAddInput.value || "").trim();
+      if (!q || /[\s,，、;；]/.test(q)) {
+        hideTwSuggestMenu();
+        return;
+      }
+      await ensureTwStockDirectory();
+      if (String(elTwAddInput.value || "").trim() !== q) return;
+      renderTwSuggestMenu(searchTwStockDirectory(q, 8));
+    });
+
+    elTwAddInput.addEventListener("keydown", (e) => {
+      if (!elTwSuggestMenu || elTwSuggestMenu.hidden || !state.twSuggestItems.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        state.twSuggestActiveIdx = (state.twSuggestActiveIdx + 1) % state.twSuggestItems.length;
+        renderTwSuggestMenu(state.twSuggestItems);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.twSuggestActiveIdx = (state.twSuggestActiveIdx - 1 + state.twSuggestItems.length) % state.twSuggestItems.length;
+        renderTwSuggestMenu(state.twSuggestItems);
+      } else if (e.key === "Escape") {
+        e.stopPropagation();
+        hideTwSuggestMenu();
+      }
+    });
+  }
+
+  if (elTwSuggestMenu) {
+    elTwSuggestMenu.addEventListener("click", (e) => {
+      const itemBtn = e.target.closest("[data-suggest-code]");
+      if (!itemBtn) return;
+      const code = itemBtn.dataset.suggestCode;
+      hideTwSuggestMenu();
+      addTwTickersByInput(code);
     });
   }
 
@@ -3524,6 +3804,24 @@
     });
   }
 
+  function commitInlineTwRename(idx) {
+    const inp = elTwManageList?.querySelector(`[data-edit-input-idx="${idx}"]`);
+    const entries = [...getEffectiveTwEntries()];
+    if (!inp || !entries[idx]) {
+      state.twEditingCode = null;
+      renderTwManageModalContent();
+      return;
+    }
+    const nextName = String(inp.value || "").trim();
+    if (nextName) {
+      entries[idx] = { ...entries[idx], name: nextName };
+      saveTwCustomList(entries);
+      setTwModalStatus(`已修改名稱：${entries[idx].code} → ${nextName} ✓`, "ok");
+    }
+    state.twEditingCode = null;
+    refreshTwAfterListEdit();
+  }
+
   if (elTwManageList) {
     elTwManageList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-act]");
@@ -3533,7 +3831,12 @@
       const entries = [...getEffectiveTwEntries()];
       if (!Number.isInteger(idx) || idx < 0 || idx >= entries.length) return;
 
-      if (act === "up" && idx > 0) {
+      if (act === "rename") {
+        state.twEditingCode = entries[idx].code;
+        renderTwManageModalContent();
+      } else if (act === "save-name") {
+        commitInlineTwRename(idx);
+      } else if (act === "up" && idx > 0) {
         [entries[idx - 1], entries[idx]] = [entries[idx], entries[idx - 1]];
         saveTwCustomList(entries);
         refreshTwAfterListEdit();
@@ -3543,9 +3846,24 @@
         refreshTwAfterListEdit();
       } else if (act === "remove") {
         const removed = entries.splice(idx, 1)[0];
+        if (state.twEditingCode === removed.code) state.twEditingCode = null;
         saveTwCustomList(entries);
         refreshTwAfterListEdit();
         setTwModalStatus(`已移除 ${removed.code} ${removed.name}`, "");
+      }
+    });
+
+    elTwManageList.addEventListener("keydown", (e) => {
+      const inp = e.target.closest(".wl-inline-edit-input");
+      if (!inp) return;
+      const idx = Number(inp.dataset.editInputIdx);
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitInlineTwRename(idx);
+      } else if (e.key === "Escape") {
+        e.stopPropagation();
+        state.twEditingCode = null;
+        renderTwManageModalContent();
       }
     });
   }

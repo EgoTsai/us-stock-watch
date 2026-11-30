@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261130v2" />
+  <link rel="stylesheet" href="./styles.css?v=20261130v3" />
 </head>
 <body>
   <header class="site-header">
@@ -211,16 +211,19 @@
       </div>
 
       <div class="wl-modal-body">
-        <form class="wl-add-form" id="tw-add-ticker-form">
-          <input
-            type="text"
-            class="wl-add-input"
-            id="tw-add-ticker-input"
-            placeholder="輸入台股代號（例：00631L、0056、2881，可逗號多筆輸入）"
-            autocomplete="off"
-          />
-          <button type="submit" class="btn wl-add-submit" id="btn-tw-add-submit">＋ 新增</button>
-        </form>
+        <div class="wl-add-wrap">
+          <form class="wl-add-form" id="tw-add-ticker-form">
+            <input
+              type="text"
+              class="wl-add-input"
+              id="tw-add-ticker-input"
+              placeholder="輸入台股中文名稱或代號（例：國巨、長榮、正二、00631L）"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn wl-add-submit" id="btn-tw-add-submit">＋ 新增</button>
+          </form>
+          <div class="wl-suggest-menu" id="tw-suggest-menu" hidden></div>
+        </div>
         <div class="wl-add-status" id="tw-add-status" aria-live="polite"></div>
 
         <div class="wl-quick-section">
@@ -244,6 +247,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261130v2" defer></script>
+  <script src="./app.js?v=20261130v3" defer></script>
 </body>
 </html>
