@@ -339,6 +339,13 @@ body {
   cursor: wait;
 }
 
+.btn.btn-active {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+  color: var(--bg-surface);
+  font-weight: 600;
+}
+
 .btn-market-jump {
   background: var(--holding-bg);
   color: var(--holding-text);

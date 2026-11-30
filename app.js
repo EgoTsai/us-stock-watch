@@ -483,20 +483,95 @@
     return Math.max(0, Math.min(390, hh * 60 + mm - 570));
   }
 
+  function computeTwMarketSentiment() {
+    const indices = state.quotesData?.indices || [];
+    const taiex = indices.find((x) => x.symbol === "^TWII") || {};
+    const taiexChg = Number(taiex.changePct) || 0;
+    const twPe = state.insightsData?.indexValuations?.["^TWII"] || {};
+    const peDiff = Number(twPe.diffPct) || 0;
+
+    // Market breadth from full TW base watchlist (or current watchlist)
+    const refList =
+      state.quotesData?.watchlist ||
+      state.cache.tw.baseQuotes?.watchlist ||
+      [];
+    const valid = refList.filter((s) => Number(s.price) > 0);
+    const upCnt = valid.filter((s) => Number(s.changePct) > 0).length;
+    const flatCnt = valid.filter((s) => Math.abs(Number(s.changePct) || 0) < 0.005).length;
+    const breadthPct = valid.length ? ((upCnt + flatCnt * 0.5) / valid.length) * 100 : 50;
+
+    // Average RSI across TW stocks (if available)
+    const insStocks = state.insightsData?.stocks || {};
+    const rsis = Object.values(insStocks)
+      .map((x) => Number(x?.cioSignal?.rsi14))
+      .filter((v) => Number.isFinite(v) && v > 0);
+    const avgRsi = rsis.length ? rsis.reduce((a, b) => a + b, 0) / rsis.length : 50;
+
+    // Composite 0-100 Taiwan Market Sentiment (higher = hotter/greedier, lower = more fearful/bargain)
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const peSub = clamp(50 + peDiff * 1.15, 10, 92);
+    const chgSub = clamp(50 + taiexChg * 11.5, 8, 94);
+    const breadthSub = clamp(breadthPct, 5, 95);
+    const rsiSub = clamp(avgRsi, 15, 85);
+
+    const score = clamp(
+      peSub * 0.34 + chgSub * 0.28 + breadthSub * 0.22 + rsiSub * 0.16,
+      5,
+      95
+    );
+
+    let ratingZh = "中性";
+    let tone = "neutral";
+    if (score <= 25) {
+      ratingZh = "極度恐懼";
+      tone = "bargain";
+    } else if (score <= 43) {
+      ratingZh = "恐懼";
+      tone = "low";
+    } else if (score <= 57) {
+      ratingZh = "中性";
+      tone = "neutral";
+    } else if (score <= 74) {
+      ratingZh = "貪婪偏熱";
+      tone = "high";
+    } else {
+      ratingZh = "極度貪婪";
+      tone = "expensive";
+    }
+
+    const peStr = twPe.currentPe
+      ? `大盤PE ${Number(twPe.currentPe).toFixed(1)}x(${peDiff >= 0 ? "+" : ""}${peDiff.toFixed(1)}%)`
+      : "大盤PE --";
+    const summary = `台股專屬情緒溫度（非美股CNN）｜加權 ${formatSignedPct(taiexChg)} · ${peStr} · 盤面寬度 ${Math.round(breadthPct)}%偏多 · 均RSI ${Math.round(avgRsi)}`;
+    return { score: Math.round(score), ratingZh, tone, summary };
+  }
+
   function renderCnnFearGreedPill() {
     if (!elCnnFgPill) return;
+    const isTw = state.market === "tw";
+    if (isTw) {
+      if (!state.quotesData?.indices?.length) {
+        elCnnFgPill.hidden = true;
+        return;
+      }
+      const twSent = computeTwMarketSentiment();
+      elCnnFgPill.className = `cnn-fg-pill ${twSent.tone}`;
+      elCnnFgPill.innerHTML = `<span class="cnn-fg-dot"></span><span>台股情緒溫度：<strong>${twSent.score}</strong> ${escapeHtml(twSent.ratingZh)}</span>`;
+      elCnnFgPill.title = twSent.summary;
+      elCnnFgPill.hidden = false;
+      return;
+    }
+
     const fg = state.insightsData?.cnnFearGreed;
     if (!fg || fg.score === undefined || fg.score === null) {
       elCnnFgPill.hidden = true;
       return;
     }
-    const isTw = state.market === "tw";
     const tone = fg.tone || "neutral";
-    const labelPrefix = isTw ? "美股 CNN 恐懼貪婪" : "CNN 恐懼貪婪";
     const scoreTxt = Math.round(Number(fg.score));
     elCnnFgPill.className = `cnn-fg-pill ${tone}`;
-    elCnnFgPill.innerHTML = `<span class="cnn-fg-dot"></span><span>${labelPrefix}：<strong>${scoreTxt}</strong> ${escapeHtml(fg.ratingZh || "")}</span>`;
-    elCnnFgPill.title = `CNN Fear & Greed Index：${Number(fg.score).toFixed(1)} (${fg.ratingZh || ""})｜前日 ${fg.prevClose ?? "--"}｜一週前 ${fg.prev1Week ?? "--"}｜更新：${fg.updatedDate || "--"} (${fg.source || "CNN"})`;
+    elCnnFgPill.innerHTML = `<span class="cnn-fg-dot"></span><span>CNN 恐懼貪婪：<strong>${scoreTxt}</strong> ${escapeHtml(fg.ratingZh || "")}</span>`;
+    elCnnFgPill.title = `美股 CNN Fear & Greed Index：${Number(fg.score).toFixed(1)} (${fg.ratingZh || ""})｜前日 ${fg.prevClose ?? "--"}｜一週前 ${fg.prev1Week ?? "--"}｜更新：${fg.updatedDate || "--"} (${fg.source || "CNN"})`;
     elCnnFgPill.hidden = false;
   }
 
@@ -1746,17 +1821,14 @@
     const taiex = iMap.get("^TWII") || {};
     const taiexP = Number(taiex.close) || 0;
     const taiexChg = Number(taiex.changePct) || 0;
-    const cnnFg = state.insightsData?.cnnFearGreed || {};
     const twPe = state.insightsData?.indexValuations?.["^TWII"] || {};
+    const twSent = computeTwMarketSentiment();
 
-    let macroTag = "";
+    let macroTag = `台股情緒溫度 ${twSent.score}（${twSent.ratingZh}）`;
     if (twPe.currentPe && twPe.avg3yPe) {
-      macroTag += `台股大盤 PE ${Number(twPe.currentPe).toFixed(1)}x（3年均 ${Number(twPe.avg3yPe).toFixed(1)}x，${twPe.status || ""}）`;
+      macroTag += `、台股大盤 PE ${Number(twPe.currentPe).toFixed(1)}x（3年均 ${Number(twPe.avg3yPe).toFixed(1)}x，${twPe.status || ""}）`;
     }
-    if (cnnFg.score !== undefined && cnnFg.score !== null) {
-      macroTag += `${macroTag ? "、" : ""}美股 CNN 恐懼貪婪 ${Math.round(Number(cnnFg.score))}（${cnnFg.ratingZh || ""}）`;
-    }
-    const macroPrefix = macroTag ? `${macroTag}。` : "";
+    const macroPrefix = `${macroTag}。`;
 
     let regimeTag = "";
     let regimeTone = "neutral";
@@ -3800,6 +3872,7 @@
           state.cache[tickMarket].realtime = state.realtimeActive;
         }
         applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices);
+        renderCnnFearGreedPill();
         renderCioAdvisory();
         renderHeaderMeta();
       }
@@ -4222,6 +4295,7 @@
     if (state.expandAll) {
       state.expandAll = false;
       elBtnExpandAll.textContent = "展開全部頭條";
+      elBtnExpandAll.classList.remove("btn-active");
       const allSyms = (state.quotesData?.watchlist || []).map((x) => x.symbol);
       state.expandedSymbols = new Set(allSyms.filter((s) => s !== sym));
     } else if (state.expandedSymbols.has(sym)) {
@@ -4238,6 +4312,19 @@
     state.expandAll = !state.expandAll;
     state.expandedSymbols.clear();
     elBtnExpandAll.textContent = state.expandAll ? "收合全部頭條" : "展開全部頭條";
+    elBtnExpandAll.classList.toggle("btn-active", state.expandAll);
+
+    // Also sync the top breaking-news flash drawer so expanding gives immediate visual feedback at top of page too
+    state.flashDrawerOpen = state.expandAll;
+    if (elFlashDrawer) elFlashDrawer.hidden = !state.flashDrawerOpen;
+    if (elBtnFlashDrawer) elBtnFlashDrawer.setAttribute("aria-expanded", String(state.flashDrawerOpen));
+    if (elFlashDrawerBtnText) {
+      const cnt = (state.flashData?.items || []).length;
+      elFlashDrawerBtnText.textContent = state.flashDrawerOpen
+        ? `收合快報 (${cnt}) ▴`
+        : `快報列表 (${cnt}) ▾`;
+    }
+
     renderWatchlist();
   });
 
