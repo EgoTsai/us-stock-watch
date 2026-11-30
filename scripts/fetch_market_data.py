@@ -19,7 +19,9 @@ import email.utils
 import html
 import http.cookiejar
 import json
+import math
 import re
+import statistics
 import sys
 import threading
 import time
@@ -433,6 +435,43 @@ class YahooClient:
             return call_vol / total, total
         except Exception:
             return None, 0
+
+    def get_quote_summary(self, symbol: str) -> dict:
+        if not self.crumb or symbol in (
+            "^VIX", "CL=F", "BOXX", "VOO", "QQQ", "TQQQ", "SOXL", "IAU", "IBIT", "UCO",
+            "0050.TW", "006208.TW", "0052.TW", "00878.TW",
+        ):
+            return {}
+        sym_q = urllib.parse.quote(symbol)
+        crumb_q = urllib.parse.quote(self.crumb)
+        url = (
+            f"https://query2.finance.yahoo.com/v10/finance/quoteSummary/{sym_q}"
+            f"?modules=financialData,summaryDetail&crumb={crumb_q}"
+        )
+        try:
+            raw = self.opener.open(url, timeout=7).read().decode("utf-8")
+            res = (json.loads(raw).get("quoteSummary", {}).get("result") or [{}])[0]
+            fd = res.get("financialData") or {}
+            sd = res.get("summaryDetail") or {}
+
+            def _raw(obj: dict, key: str) -> float | None:
+                v = (obj.get(key) or {}).get("raw")
+                try:
+                    return float(v) if v is not None else None
+                except (TypeError, ValueError):
+                    return None
+
+            return {
+                "targetMean": _raw(fd, "targetMeanPrice"),
+                "targetLow": _raw(fd, "targetLowPrice"),
+                "targetHigh": _raw(fd, "targetHighPrice"),
+                "recommendationMean": _raw(fd, "recommendationMean"),
+                "recommendationKey": str(fd.get("recommendationKey") or ""),
+                "forwardPE": _raw(sd, "forwardPE"),
+                "trailingPE": _raw(sd, "trailingPE"),
+            }
+        except Exception:
+            return {}
 
 
 def classify_et_session(ts: int) -> str:
@@ -1166,14 +1205,668 @@ def _format_translated_headline_entry(it: dict, within_6h: bool) -> dict | None:
     }
 
 
+def fetch_cnn_fear_greed(vix_val: float = 20.0) -> dict:
+    """Fetch live CNN Fear & Greed Index with clean VIX-based fallback."""
+    url = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+            "Referer": "https://edition.cnn.com/markets/fear-and-greed",
+        },
+    )
+    rating_map = {
+        "extreme fear": ("極度恐懼", "bargain"),
+        "fear": ("恐懼", "low"),
+        "neutral": ("中性", "neutral"),
+        "greed": ("貪婪", "high"),
+        "extreme greed": ("極度貪婪", "expensive"),
+    }
+    try:
+        raw = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
+        fg = raw.get("fear_and_greed") or {}
+        score = float(fg["score"])
+        rating_en = str(fg.get("rating") or "neutral").strip().lower()
+        rating_zh, tone = rating_map.get(rating_en, ("中性", "neutral"))
+        ts_str = str(fg.get("timestamp") or "")[:10]
+        return {
+            "score": round(score, 1),
+            "ratingEn": rating_en,
+            "ratingZh": rating_zh,
+            "tone": tone,
+            "prevClose": round(float(fg.get("previous_close") or score), 1),
+            "prev1Week": round(float(fg.get("previous_1_week") or score), 1),
+            "updatedDate": ts_str,
+            "source": "CNN",
+        }
+    except Exception as exc:
+        print(f"[warn] fetch_cnn_fear_greed failed: {exc}", file=sys.stderr)
+        est = max(10.0, min(88.0, 96.0 - (vix_val - 11.0) * 3.8))
+        if est <= 25:
+            rz, tn, re_en = "極度恐懼", "bargain", "extreme fear"
+        elif est <= 45:
+            rz, tn, re_en = "恐懼", "low", "fear"
+        elif est <= 55:
+            rz, tn, re_en = "中性", "neutral", "neutral"
+        elif est <= 75:
+            rz, tn, re_en = "貪婪", "high", "greed"
+        else:
+            rz, tn, re_en = "極度貪婪", "expensive", "extreme greed"
+        return {
+            "score": round(est, 1),
+            "ratingEn": re_en,
+            "ratingZh": rz,
+            "tone": tn,
+            "prevClose": round(est, 1),
+            "prev1Week": round(est, 1),
+            "updatedDate": dt.datetime.now(NY_TZ).strftime("%Y-%m-%d"),
+            "source": "VIX推估",
+        }
+
+
+def _format_pe_valuation(
+    cur_pe: float,
+    avg3y: float,
+    min3y: float,
+    max3y: float,
+    as_of: str,
+    source: str,
+    basis: str,
+) -> dict:
+    diff_pct = ((cur_pe - avg3y) / avg3y * 100.0) if avg3y > 0 else 0.0
+    span = max(max3y - min3y, 0.5)
+    pct_in_range = max(0.0, min(100.0, (cur_pe - min3y) / span * 100.0))
+    if diff_pct <= -12.0:
+        status, tone = "明顯偏低・低接區", "bargain"
+    elif diff_pct <= -5.0:
+        status, tone = "偏低・可分批", "low"
+    elif diff_pct < 5.0:
+        status, tone = "合理區間", "neutral"
+    elif diff_pct < 15.0:
+        status, tone = "略偏高・等拉回", "high"
+    else:
+        status, tone = "偏高・勿追價", "expensive"
+
+    return {
+        "currentPe": round(cur_pe, 2),
+        "avg3yPe": round(avg3y, 2),
+        "min3yPe": round(min(min3y, cur_pe), 2),
+        "max3yPe": round(max(max3y, cur_pe), 2),
+        "diffPct": round(diff_pct, 1),
+        "percentile3y": round(pct_in_range, 1),
+        "status": status,
+        "tone": tone,
+        "asOf": as_of,
+        "source": source,
+        "basis": basis,
+    }
+
+
+def _fetch_worldperatio_3y(url: str, basis: str) -> dict | None:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        html_txt = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
+        m = re.search(r"detailPE_data\s*=\s*([^\n]+)", html_txt)
+        if not m:
+            return None
+        cutoff = dt.date.today() - dt.timedelta(days=365 * 3)
+        pairs = re.findall(r"\[Date\.UTC\((\d{4}),\s*(\d{1,2}),\s*(\d{1,2})\),\s*([0-9.]+)\]", m.group(1))
+        pts: list[tuple[dt.date, float]] = []
+        for y, mo, d, v in pairs:
+            try:
+                dd = dt.date(int(y), int(mo) + 1, int(d))
+                fv = float(v)
+                if dd >= cutoff and 4.0 <= fv <= 120.0:
+                    pts.append((dd, fv))
+            except Exception:
+                continue
+        if len(pts) < 12:
+            return None
+        pts.sort(key=lambda x: x[0])
+        vals = [v for _, v in pts]
+        clean_txt = re.sub(r"<[^>]+>", " ", html_txt)
+        cm = re.search(r"P/E Ratio\s+([0-9]{1,2}\.[0-9]{2})\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})", clean_txt)
+        cur_pe = float(cm.group(1)) if cm else vals[-1]
+        as_of = cm.group(2) if cm else pts[-1][0].isoformat()
+        return _format_pe_valuation(
+            cur_pe=cur_pe,
+            avg3y=statistics.mean(vals),
+            min3y=min(vals),
+            max3y=max(vals),
+            as_of=as_of,
+            source="WorldPERatio",
+            basis=basis,
+        )
+    except Exception as exc:
+        print(f"[warn] _fetch_worldperatio_3y({url}) failed: {exc}", file=sys.stderr)
+        return None
+
+
+def _fetch_finmind_stock_per(stock_id: str, start_date: str) -> dict[str, float]:
+    url = f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPER&data_id={stock_id}&start_date={start_date}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        raw = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
+        out: dict[str, float] = {}
+        for row in raw.get("data") or []:
+            per = row.get("PER")
+            d_str = row.get("date")
+            if d_str and per is not None:
+                try:
+                    fv = float(per)
+                    if 3.0 <= fv <= 180.0:
+                        out[str(d_str)] = fv
+                except (TypeError, ValueError):
+                    pass
+        return out
+    except Exception as exc:
+        print(f"[warn] _fetch_finmind_stock_per({stock_id}) failed: {exc}", file=sys.stderr)
+        return {}
+
+
+def fetch_index_pe_valuations(
+    existing_us: dict[str, dict] | None = None,
+    existing_tw: dict[str, dict] | None = None,
+) -> tuple[dict[str, dict], dict[str, dict]]:
+    """Fetch 3-year average vs current P/E valuations for all 3 US & 3 TW index cards."""
+    wpe_jobs = {
+        "^DJI": ("https://worldperatio.com/index/dow-jones/", "道瓊 3年歷史本益比"),
+        "^IXIC": ("https://worldperatio.com/index/nasdaq-100/", "納斯達克 3年本益比基準"),
+        "^GSPC": ("https://worldperatio.com/index/sp-500/", "標普500 3年歷史本益比"),
+        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股大盤 3年歷史本益比"),
+    }
+    cutoff_iso = (dt.date.today() - dt.timedelta(days=365 * 3)).isoformat()
+    fm_ids = ["2330", "2454", "2317", "2308", "2382"]
+
+    wpe_res: dict[str, dict | None] = {}
+    fm_res: dict[str, dict[str, float]] = {}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=9) as pool:
+        f_wpe = {sym: pool.submit(_fetch_worldperatio_3y, u, b) for sym, (u, b) in wpe_jobs.items()}
+        f_fm = {sid: pool.submit(_fetch_finmind_stock_per, sid, cutoff_iso) for sid in fm_ids}
+        for sym, fut in f_wpe.items():
+            wpe_res[sym] = fut.result()
+        for sid, fut in f_fm.items():
+            fm_res[sid] = fut.result()
+
+    us_vals: dict[str, dict] = {}
+    for sym in ("^DJI", "^IXIC", "^GSPC"):
+        val = wpe_res.get(sym) or (existing_us or {}).get(sym)
+        if val:
+            us_vals[sym] = val
+
+    tw_vals: dict[str, dict] = {}
+    if wpe_res.get("^TWII") or (existing_tw or {}).get("^TWII"):
+        tw_vals["^TWII"] = wpe_res.get("^TWII") or (existing_tw or {})["^TWII"]
+
+    # Build apples-to-apples 3Y harmonic constituent-weighted P/E for 0050 & 0052
+    valid_sets = [set(fm_res[s].keys()) for s in fm_ids if fm_res.get(s)]
+    common_dates = sorted(set.intersection(*valid_sets)) if len(valid_sets) == len(fm_ids) else []
+    etf_weights = {
+        "0050.TW": ({"2330": 0.62, "2317": 0.11, "2454": 0.11, "2308": 0.09, "2382": 0.07}, "台灣50權值 3年加權本益比"),
+        "0052.TW": ({"2330": 0.72, "2454": 0.09, "2317": 0.07, "2308": 0.07, "2382": 0.05}, "科技權值 3年加權本益比"),
+    }
+    for etf_sym, (weights, basis) in etf_weights.items():
+        series: list[float] = []
+        if len(common_dates) >= 60:
+            for d_str in common_dates:
+                ey = sum(w / fm_res[sid][d_str] for sid, w in weights.items())
+                if ey > 0:
+                    series.append(1.0 / ey)
+        if series:
+            tw_vals[etf_sym] = _format_pe_valuation(
+                cur_pe=series[-1],
+                avg3y=statistics.mean(series),
+                min3y=min(series),
+                max3y=max(series),
+                as_of=common_dates[-1],
+                source="FinMind權值加權",
+                basis=basis,
+            )
+        elif (existing_tw or {}).get(etf_sym):
+            tw_vals[etf_sym] = (existing_tw or {})[etf_sym]
+
+    return us_vals, tw_vals
+
+
+def compute_technicals_1y(yc: YahooClient, sym: str, q_raw: dict) -> dict:
+    """Compute MA20, MA60, MA200, RSI14, ATR14, Bollinger bands & 20D/60D ranges from 1Y daily bars."""
+    chart = yc.get_chart(sym, interval="1d", range_str="1y", prepost=False)
+    ind = (chart.get("indicators", {}).get("quote") or [{}])[0]
+    closes_raw = ind.get("close") or []
+    highs_raw = ind.get("high") or []
+    lows_raw = ind.get("low") or []
+
+    bars: list[tuple[float, float, float]] = []
+    for i, c in enumerate(closes_raw):
+        if c is None or c <= 0:
+            continue
+        h = highs_raw[i] if i < len(highs_raw) and highs_raw[i] is not None and highs_raw[i] > 0 else c
+        l = lows_raw[i] if i < len(lows_raw) and lows_raw[i] is not None and lows_raw[i] > 0 else c
+        bars.append((float(h), float(l), float(c)))
+
+    closes = [b[2] for b in bars]
+    highs = [b[0] for b in bars]
+    lows = [b[1] for b in bars]
+    n = len(closes)
+
+    ma20 = statistics.mean(closes[-20:]) if n >= 15 else (statistics.mean(closes) if closes else None)
+    ma50_q = q_raw.get("fiftyDayAverage")
+    ma60 = statistics.mean(closes[-60:]) if n >= 45 else (float(ma50_q) if ma50_q else ma20)
+    ma200_q = q_raw.get("twoHundredDayAverage")
+    ma200 = (
+        statistics.mean(closes[-200:])
+        if n >= 180
+        else (float(ma200_q) if ma200_q else (statistics.mean(closes) if closes else ma60))
+    )
+
+    std20 = statistics.pstdev(closes[-20:]) if n >= 20 else 0.0
+    bb_lower = (ma20 - 2.0 * std20) if ma20 and std20 > 0 else None
+    bb_upper = (ma20 + 2.0 * std20) if ma20 and std20 > 0 else None
+
+    # Wilder's RSI(14)
+    rsi14: float | None = None
+    if n >= 16:
+        deltas = [closes[i] - closes[i - 1] for i in range(1, n)]
+        gains = [max(0.0, d) for d in deltas]
+        losses = [max(0.0, -d) for d in deltas]
+        avg_g = statistics.mean(gains[:14])
+        avg_l = statistics.mean(losses[:14])
+        for g, l in zip(gains[14:], losses[14:]):
+            avg_g = (avg_g * 13.0 + g) / 14.0
+            avg_l = (avg_l * 13.0 + l) / 14.0
+        rsi14 = 100.0 if avg_l <= 1e-9 else 100.0 - (100.0 / (1.0 + avg_g / avg_l))
+
+    # ATR(14)
+    atr14: float | None = None
+    if n >= 15:
+        trs: list[float] = []
+        for i in range(1, n):
+            h, l, _ = bars[i]
+            prev_c = bars[i - 1][2]
+            trs.append(max(h - l, abs(h - prev_c), abs(l - prev_c)))
+        atr14 = statistics.mean(trs[-14:])
+
+    return {
+        "ma20": round(ma20, 2) if ma20 else None,
+        "ma60": round(ma60, 2) if ma60 else None,
+        "ma200": round(ma200, 2) if ma200 else None,
+        "bbLower": round(bb_lower, 2) if bb_lower else None,
+        "bbUpper": round(bb_upper, 2) if bb_upper else None,
+        "rsi14": round(rsi14, 1) if rsi14 is not None else None,
+        "atr14": round(atr14, 2) if atr14 is not None else None,
+        "low20d": round(min(lows[-20:]), 2) if n >= 5 else None,
+        "high20d": round(max(highs[-20:]), 2) if n >= 5 else None,
+        "low60d": round(min(lows[-60:]), 2) if n >= 15 else None,
+        "high60d": round(max(highs[-60:]), 2) if n >= 15 else None,
+        "low52w": round(min(lows), 2) if lows else None,
+        "high52w": round(max(highs), 2) if highs else None,
+    }
+
+
+def _round_zone_price(val: float, is_tw: bool) -> float:
+    if val <= 0:
+        return 0.0
+    if is_tw:
+        if val >= 1000:
+            return float(round(val / 5.0) * 5)
+        if val >= 100:
+            return float(round(val))
+        return round(val, 1)
+    if val >= 100:
+        return float(round(val))
+    if val >= 20:
+        return round(round(val * 2.0) / 2.0, 1)
+    return round(val, 2)
+
+
+def _fmt_zone_num(val: float, is_tw: bool) -> str:
+    if is_tw:
+        if val >= 100:
+            return f"{int(round(val)):,}"
+        return f"{val:.1f}"
+    if val >= 100:
+        return f"${int(round(val)):,}"
+    if abs(val - round(val)) < 0.01:
+        return f"${int(round(val))}"
+    return f"${val:.1f}"
+
+
+SHOCK_NEG_KEYWORDS = (
+    "當機", "癱瘓", "故障", "辭職", "卸任", "換帥", "封殺", "禁令", "出口管制",
+    "反壟斷", "訴訟", "調查", "下修", "降評", "暴雷", "虧損擴大", "警鐘", "危機",
+    "outage", "resign", "ban", "antitrust", "downgrade", "probe", "lawsuit",
+)
+SHOCK_POS_KEYWORDS = (
+    "優於預期", "超預期", "上修", "調升", "創高", "大單", "上調目標價", "beat", "upgrade", "raise guidance",
+)
+
+
+def compute_left_side_cio_signal(
+    item_cfg: dict,
+    quote_obj: dict,
+    q_raw: dict,
+    tech: dict,
+    consensus: dict,
+    headlines: list[dict],
+    sentiment: dict,
+    cnn_fg: dict,
+    vix: float,
+    index_vals: dict[str, dict],
+    is_tw: bool,
+) -> dict:
+    """Left-side (dip-buyer) CIO composite rating (0-100) + concrete dip-buy & resistance zones."""
+    sym = item_cfg["symbol"]
+    price = float(quote_obj.get("price") or 0.0)
+    chg = float(quote_obj.get("changePct") or 0.0)
+    high52 = max(float(quote_obj.get("high52w") or tech.get("high52w") or price), price)
+    dd52w = ((price - high52) / high52 * 100.0) if high52 > 0 else 0.0
+    cnn_score = float((cnn_fg or {}).get("score") or 50.0)
+    cnn_zh = str((cnn_fg or {}).get("ratingZh") or "中性")
+    net_buy = int(sentiment.get("buyPct", 50))
+    net_sell = int(sentiment.get("sellPct", 50))
+
+    # Special benchmark items: BOXX & ^VIX
+    if sym == "BOXX":
+        return {
+            "isBenchmark": True,
+            "score": 50,
+            "action": "現金彈藥池",
+            "tone": "neutral",
+            "buyLow": None,
+            "buyHigh": None,
+            "trimPrice": None,
+            "inBuyZone": False,
+            "distToBuyPct": None,
+            "zoneText": "短債年化停泊・左側低接預備金",
+            "factorsSummary": f"類現金停泊基準 · CNN {cnn_score:.0f}({cnn_zh}) · VIX {vix:.1f}",
+            "rsi14": tech.get("rsi14"),
+            "ma20": tech.get("ma20"),
+            "ma60": tech.get("ma60"),
+            "ma200": tech.get("ma200"),
+            "targetMean": None,
+        }
+    if sym == "^VIX":
+        if price >= 23:
+            act, tn, zt = "高波警戒", "alert", ">23 嚴控槓桿・分批慢接"
+            sc = 28
+        elif price >= 18:
+            act, tn, zt = "震盪升溫", "watch", "18–23 精選支撐・勿追高"
+            sc = 50
+        else:
+            act, tn, zt = "低波平靜", "bull", "<18 風險偏好健康"
+            sc = 72
+        return {
+            "isBenchmark": True,
+            "score": sc,
+            "action": act,
+            "tone": tn,
+            "buyLow": None,
+            "buyHigh": None,
+            "trimPrice": None,
+            "inBuyZone": False,
+            "distToBuyPct": None,
+            "zoneText": zt,
+            "factorsSummary": f"市場波動溫度計 · 50MA {tech.get('ma60') or '--'} · CNN {cnn_score:.0f}({cnn_zh})",
+            "rsi14": tech.get("rsi14"),
+            "ma20": tech.get("ma20"),
+            "ma60": tech.get("ma60"),
+            "ma200": tech.get("ma200"),
+            "targetMean": None,
+        }
+
+    if price <= 0:
+        return {
+            "isBenchmark": False,
+            "score": 50,
+            "action": "區間觀望",
+            "tone": "neutral",
+            "buyLow": None,
+            "buyHigh": None,
+            "trimPrice": None,
+            "inBuyZone": False,
+            "distToBuyPct": None,
+            "zoneText": "--",
+            "factorsSummary": "",
+        }
+
+    is_leveraged = sym in ("TQQQ", "SOXL", "UCO")
+    is_turnaround = sym in ("INTC",)
+    is_defensive_etf = sym in ("IAU", "00878.TW")
+
+    ma20 = float(tech.get("ma20") or price)
+    ma60 = float(tech.get("ma60") or ma20)
+    ma200 = float(tech.get("ma200") or ma60)
+    rsi14 = float(tech.get("rsi14") if tech.get("rsi14") is not None else 50.0)
+    atr14 = float(tech.get("atr14") or (price * (0.012 if is_defensive_etf else 0.024)))
+    low20d = float(tech.get("low20d") or price * 0.94)
+    high20d = float(tech.get("high20d") or price * 1.06)
+    low60d = float(tech.get("low60d") or low20d)
+    high60d = float(tech.get("high60d") or high20d)
+    bb_lower = float(tech.get("bbLower") or (ma20 - 1.8 * atr14))
+    bb_upper = float(tech.get("bbUpper") or (ma20 + 1.8 * atr14))
+
+    vs_ma20 = (price - ma20) / ma20 * 100.0 if ma20 > 0 else 0.0
+    vs_ma60 = (price - ma60) / ma60 * 100.0 if ma60 > 0 else 0.0
+    vs_ma200 = (price - ma200) / ma200 * 100.0 if ma200 > 0 else 0.0
+
+    # 1. Technical Left-Side Dip Score (continuous, centered at 48, avoids ceiling clustering)
+    def _clamp(val: float, lo: float, hi: float) -> float:
+        return max(lo, min(hi, val))
+
+    score = 48.0
+    score += _clamp(-vs_ma60 * 0.52, -10.0, 10.5)
+    score += _clamp(-vs_ma200 * 0.24, -5.0, 5.5)
+    score += _clamp((50.0 - rsi14) * 0.50, -11.0, 11.0)
+    score += _clamp((-dd52w - 4.0) * 0.24, -4.5, 6.5)
+
+    # 2. Valuation & Wall Street Consensus (or Index 3Y P/E anchor for ETFs)
+    target_mean = consensus.get("targetMean")
+    rec_mean = consensus.get("recommendationMean")
+    fwd_pe = consensus.get("forwardPE") or q_raw.get("forwardPE")
+    upside_pct: float | None = None
+    val_note = ""
+
+    if target_mean and target_mean > 0:
+        upside_pct = (target_mean - price) / price * 100.0
+        score += _clamp((upside_pct - 10.0) * 0.14, -8.0, 7.5)
+        rec_zh = "強力買進" if (rec_mean and rec_mean <= 1.6) else ("買進" if (rec_mean and rec_mean <= 2.2) else "中性持有")
+        if rec_mean:
+            score += _clamp((2.05 - rec_mean) * 5.0, -6.5, 3.5)
+        t_str = f"NT${int(round(target_mean)):,}" if is_tw else f"${target_mean:.0f}"
+        val_note = f"機構目標 {t_str}({upside_pct:+.0f}%·{rec_zh})"
+    else:
+        idx_map = {
+            "VOO": "^GSPC",
+            "QQQ": "^IXIC",
+            "TQQQ": "^IXIC",
+            "0050.TW": "0050.TW",
+            "006208.TW": "0050.TW",
+            "0052.TW": "0052.TW",
+        }
+        pe_ref = (index_vals or {}).get(idx_map.get(sym, ""))
+        if pe_ref:
+            pe_diff = float(pe_ref.get("diffPct") or 0.0)
+            score += _clamp(-pe_diff * 0.42, -7.0, 7.5)
+            val_note = f"指數PE {pe_ref['currentPe']:.1f}x(3年均{pe_ref['avg3yPe']:.1f}x)"
+
+    if fwd_pe is not None and isinstance(fwd_pe, (int, float)) and fwd_pe > 0:
+        if fwd_pe <= 16.0:
+            score += 2.5
+        elif fwd_pe >= 70.0:
+            score -= 5.0
+
+    # 3. Macro & Contrarian Sentiment (CNN Fear & Greed + Netizen Contrarian)
+    cnn_weight = 0.20 if not is_tw else 0.14
+    score += _clamp((50.0 - cnn_score) * cnn_weight, -6.0, 6.0)
+
+    if is_tw and (index_vals or {}).get("^TWII"):
+        tw_pe_diff = float(index_vals["^TWII"].get("diffPct") or 0.0)
+        score += _clamp(-tw_pe_diff * 0.16, -5.0, 4.5)
+
+    score += _clamp((50.0 - net_buy) * 0.14, -3.5, 3.5)
+
+    # Slight VIX caution drag in high-volatility regimes (pace dip buying)
+    if vix >= 23.0:
+        score -= 2.5
+
+    # 4. 6H News Catalyst & Falling-Knife Guardrail
+    hl_text = " ".join(str(h.get("title") or "") for h in (headlines or [])[:3]).lower()
+    has_neg_shock = any(k in hl_text for k in SHOCK_NEG_KEYWORDS)
+    has_pos_cat = any(k in hl_text for k in SHOCK_POS_KEYWORDS)
+    event_risk = False
+    if has_neg_shock and chg <= -3.0:
+        event_risk = True
+        score = min(score - 8.0, 46.0)
+    elif has_pos_cat and chg > -1.0:
+        score += 2.5
+
+    # 5. Intraday Active Flow / Stabilization Check
+    vol_ratio = float(quote_obj.get("_volBuyRatio6h", 0.5))
+    if vol_ratio >= 0.58 and vs_ma20 <= 0:
+        score += 2.0
+    elif chg <= -4.5:
+        score -= 4.0
+
+    # Compute Concrete Left-Side Dip-Buy Zone & Resistance/Trim Price BEFORE final zone-alignment check
+    atr_eff = max(atr14, price * (0.010 if is_defensive_etf else 0.018))
+    if is_leveraged:
+        raw_buy_hi = min(price * 0.94, low20d * 0.99)
+        raw_buy_lo = raw_buy_hi - max(1.8 * atr_eff, raw_buy_hi * 0.08)
+        raw_trim = max(price * 1.12, min(ma20 * 1.06, high20d * 1.02))
+    else:
+        in_pullback = (price <= ma20 * 1.008) and (
+            price <= ma60 * 1.02 or rsi14 <= 44.0 or dd52w <= -10.0
+        )
+        if in_pullback:
+            near_cap = min(price * 1.012, ma20 * 1.01) if ma20 > price * 0.95 else price * 1.01
+            raw_buy_hi = max(price * 0.992, near_cap)
+            ladder_depth = max(1.6 * atr_eff, price * (0.032 if is_defensive_etf else 0.052))
+            floor_cand = min(low20d * 0.97, low60d * 0.98)
+            raw_buy_lo = max(raw_buy_hi - ladder_depth * 1.35, min(raw_buy_hi - ladder_depth, floor_cand))
+            if raw_buy_lo >= raw_buy_hi * 0.975:
+                raw_buy_lo = raw_buy_hi * 0.95
+        else:
+            sup_cands = [x for x in (ma20, ma60, ma200, bb_lower, low20d) if price * 0.78 <= x <= price * 0.985]
+            raw_buy_hi = max(sup_cands) if sup_cands else (price - max(1.3 * atr_eff, price * 0.04))
+            ladder_depth = max(1.5 * atr_eff, raw_buy_hi * (0.03 if is_defensive_etf else 0.045))
+            raw_buy_lo = raw_buy_hi - ladder_depth
+
+        res_cands = [
+            x
+            for x in (ma20, ma60, ma200, high20d, high60d, bb_upper, target_mean)
+            if x is not None and x >= max(price, raw_buy_hi) * 1.06
+        ]
+        if res_cands:
+            res_cands.sort()
+            raw_trim = res_cands[min(1, len(res_cands) - 1)]
+            if target_mean and target_mean > raw_buy_hi * 1.08:
+                raw_trim = min(raw_trim, target_mean)
+        else:
+            raw_trim = max(price, raw_buy_hi) + max(2.2 * atr_eff, price * 0.09)
+
+    buy_lo = _round_zone_price(max(raw_buy_lo, price * 0.55), is_tw)
+    buy_hi = _round_zone_price(max(raw_buy_hi, buy_lo * 1.025), is_tw)
+    if buy_lo >= buy_hi:
+        buy_lo = _round_zone_price(buy_hi * 0.95, is_tw)
+    trim_p = _round_zone_price(max(raw_trim, buy_hi * 1.08), is_tw)
+
+    in_buy_zone = price <= buy_hi * 1.005
+    dist_to_buy_pct = round(((price - buy_hi) / buy_hi * 100.0) if buy_hi > 0 else 0.0, 1)
+
+    # Zone-alignment & CRO guardrails: never label "左側低接" when price is still above buy zone!
+    if not in_buy_zone and dist_to_buy_pct > 0.5:
+        score = min(score - min(12.0, dist_to_buy_pct * 2.0), 71.0)
+    if is_leveraged:
+        score = min(score, 52.0 if vix >= 23.0 else 65.0)
+        if chg >= 3.5:
+            score = min(score, 36.0)
+    elif is_turnaround:
+        score = min(score, 58.0)
+    elif sym in ("IBIT", "CL=F"):
+        score = min(score, 75.0)
+
+    final_score = int(round(_clamp(score, 12.0, 92.0)))
+
+    # Map Left-Side Action Label & Tone
+    if event_risk:
+        action, tone = "利空等止跌", "alert"
+    elif is_leveraged:
+        if chg >= 3.5:
+            action, tone = "急彈調節", "watch"
+        elif in_buy_zone:
+            action, tone = "極深試釣", "watch"
+        else:
+            action, tone = "高波禁追刀", "alert"
+    elif final_score >= 76 and in_buy_zone:
+        action, tone = "左側低接", "bargain"
+    elif final_score >= 63:
+        action, tone = ("分批佈局", "low") if in_buy_zone else ("拉回待接", "low")
+    elif final_score >= 47:
+        action, tone = "區間觀望", "neutral"
+    elif final_score >= 34:
+        action, tone = "偏高・等回", "high"
+    else:
+        action, tone = "過熱警戒", "expensive"
+
+    lo_s = _fmt_zone_num(buy_lo, is_tw)
+    hi_s = _fmt_zone_num(buy_hi, is_tw).lstrip("$")
+    tr_s = _fmt_zone_num(trim_p, is_tw)
+    zone_text = f"接 {lo_s}–{hi_s} ｜ 壓 {tr_s}"
+
+    # Detailed factor explanation for expanded row drawer
+    f_parts = [f"CNN {cnn_score:.0f}({cnn_zh})", f"RSI {rsi14:.0f}"]
+    ma_str = (
+        f"MA60 {int(round(ma60)):,}/MA200 {int(round(ma200)):,}"
+        if is_tw and ma60 >= 100
+        else (f"MA60 {ma60:.1f}/MA200 {ma200:.1f}" if is_tw else f"MA60 ${ma60:.0f}/MA200 ${ma200:.0f}")
+    )
+    f_parts.append(ma_str)
+    if val_note:
+        f_parts.append(val_note)
+    f_parts.append(f"6H網友 買{net_buy}%/賣{net_sell}%")
+
+    return {
+        "isBenchmark": False,
+        "score": final_score,
+        "action": action,
+        "tone": tone,
+        "buyLow": buy_lo,
+        "buyHigh": buy_hi,
+        "trimPrice": trim_p,
+        "inBuyZone": in_buy_zone,
+        "distToBuyPct": dist_to_buy_pct,
+        "eventRisk": event_risk,
+        "zoneText": zone_text,
+        "factorsSummary": " · ".join(f_parts),
+        "rsi14": round(rsi14, 1),
+        "ma20": tech.get("ma20"),
+        "ma60": tech.get("ma60"),
+        "ma200": tech.get("ma200"),
+        "targetMean": round(target_mean, 2) if target_mean else None,
+        "upsidePct": round(upside_pct, 1) if upside_pct is not None else None,
+    }
+
+
 def build_stock_insight(
     yc: YahooClient,
     item_cfg: dict,
     quote_obj: dict,
     apewisdom: dict[str, dict],
+    q_raw: dict | None = None,
+    cnn_fg: dict | None = None,
+    vix_val: float = 20.0,
+    index_vals: dict[str, dict] | None = None,
+    is_tw: bool = False,
 ) -> tuple[str, dict]:
     sym = item_cfg["symbol"]
     must_kw = item_cfg.get("mustMatch") or []
+    q_raw = q_raw or {}
+    cnn_fg = cnn_fg or {}
+    index_vals = index_vals or {}
+    tech = compute_technicals_1y(yc, sym, q_raw)
+    consensus = yc.get_quote_summary(sym)
 
     tw_6h = fetch_google_news_rss(f"({item_cfg['twQuery']}) when:6h", "zh-TW", max_age_hours=6.5, must_match=must_kw)
     yh_6h = fetch_yahoo_ticker_rss(sym, max_age_hours=6.5, must_match=must_kw)
@@ -1287,6 +1980,23 @@ def build_stock_insight(
             "label": mood_label,
             "summary": " · ".join(detail_parts[:3]),
         },
+        "cioSignal": compute_left_side_cio_signal(
+            item_cfg=item_cfg,
+            quote_obj=quote_obj,
+            q_raw=q_raw,
+            tech=tech,
+            consensus=consensus,
+            headlines=selected,
+            sentiment={
+                "buyPct": buy_pct,
+                "sellPct": sell_pct,
+                "summary": " · ".join(detail_parts[:3]),
+            },
+            cnn_fg=cnn_fg,
+            vix=vix_val,
+            index_vals=index_vals,
+            is_tw=is_tw,
+        ),
     }
 
 
@@ -1439,10 +2149,14 @@ def build_cio_advisory(
     indices_data: list[dict],
     stocks_quotes: list[dict],
     stock_insights: dict[str, dict],
+    cnn_fg: dict | None = None,
+    index_vals: dict[str, dict] | None = None,
 ) -> dict:
-    """Generates dynamic, position-agnostic Top-6 Watchlist CIO & CRO recommendations."""
+    """Generates dynamic, left-side dip-buyer Top-6 Watchlist CIO & CRO recommendations."""
     s_map = {s["symbol"]: s for s in stocks_quotes}
     i_map = {x["symbol"]: x for x in indices_data}
+    cnn_fg = cnn_fg or {}
+    index_vals = index_vals or {}
 
     vix_q = s_map.get("^VIX", {})
     vix = float(vix_q.get("price") or 18.0)
@@ -1453,28 +2167,38 @@ def build_cio_advisory(
     oil_q = s_map.get("CL=F", {})
     oil_p = float(oil_q.get("price") or 0.0)
     oil_chg = float(oil_q.get("changePct") or 0.0)
+    cnn_s = cnn_fg.get("score")
+    cnn_zh = cnn_fg.get("ratingZh", "")
+    spx_pe = index_vals.get("^GSPC") or {}
+    macro_tag = ""
+    if cnn_s is not None:
+        macro_tag += f"CNN 恐懼貪婪指數報 {float(cnn_s):.0f}（{cnn_zh}）"
+    if spx_pe.get("currentPe") and spx_pe.get("avg3yPe"):
+        sep = "、" if macro_tag else ""
+        macro_tag += f"{sep}標普 PE {spx_pe['currentPe']:.1f}x（3年均 {spx_pe['avg3yPe']:.1f}x，{spx_pe['status']}）"
+    macro_prefix = f"{macro_tag}。" if macro_tag else ""
 
-    # 1. Macro & Volatility Regime Verdict (completely independent of personal holdings)
+    # 1. Macro & Volatility Regime Verdict (left-side dip-buyer framework)
     if vix >= 23:
         regime_tag = f"高波動謹慎期 (VIX {vix:.2f})"
         regime_tone = "caution"
         regime_summary = (
-            f"VIX 處於 {vix:.2f} ({vix_chg:+.2f}%) 高波動區，標普 {spx_chg:+.2f}%、那指 {ixic_chg:+.2f}%。"
-            f"高 IV 環境嚴禁追價 3 倍槓桿 ETF（TQQQ/SOXL），資金宜以 BOXX (${boxx_p:.2f}) 等類現金作緩衝，僅鎖定觀察名單中具支撐或錯殺之核心標的分批佈局。"
+            f"{macro_prefix}VIX 處於 {vix:.2f} ({vix_chg:+.2f}%) 高波動區，標普 {spx_chg:+.2f}%、那指 {ixic_chg:+.2f}%。"
+            f"高 IV 環境嚴禁追價 3 倍槓桿 ETF（TQQQ/SOXL），資金宜以 BOXX (${boxx_p:.2f}) 作緩衝，嚴守左側紀律分批低接已落入支撐區之優質標的。"
         )
     elif vix >= 18:
         regime_tag = f"震盪分歧・精選標的期 (VIX {vix:.2f})"
         regime_tone = "neutral"
         regime_summary = (
-            f"VIX 位於 {vix:.2f} ({vix_chg:+.2f}%)，標普 {spx_chg:+.2f}%、那指 {ixic_chg:+.2f}%，市場呈現板塊輪動與事件驅動分化。"
-            f"WTI 原油報 ${oil_p:.2f} ({oil_chg:+.2f}%)；操作上宜依觀察名單前 6 大訊號強弱汰弱留強，避免在震盪中過度擴張槓桿。"
+            f"{macro_prefix}VIX 位於 {vix:.2f} ({vix_chg:+.2f}%)，標普 {spx_chg:+.2f}%、那指 {ixic_chg:+.2f}%，市場呈現板塊輪動與事件驅動分化。"
+            f"WTI 原油報 ${oil_p:.2f} ({oil_chg:+.2f}%)；左側操作宜鎖定低接評分居前且回測支撐帶標的，避免在震盪中追高擴張槓桿。"
         )
     else:
         regime_tag = f"低波動順風期 (VIX {vix:.2f})"
         regime_tone = "bull"
         regime_summary = (
-            f"VIX 回落至 {vix:.2f} ({vix_chg:+.2f}%) 穩定區間，標普 {spx_chg:+.2f}%、那指 {ixic_chg:+.2f}% 風險偏好健康。"
-            "順勢抱牢大型科技與指數核心標的，槓桿型 ETF 遇急漲則宜紀律落袋調節，不隨市場情緒過度追高。"
+            f"{macro_prefix}VIX 回落至 {vix:.2f} ({vix_chg:+.2f}%) 穩定區間，標普 {spx_chg:+.2f}%、那指 {ixic_chg:+.2f}% 風險偏好健康。"
+            "順勢抱牢核心部位，左側買盤耐心等待回測支撐區再行加碼，槓桿型 ETF 遇急漲則宜紀律落袋調節。"
         )
 
     # 2. Multi-Factor Scoring Across All Actionable Watchlist Symbols
@@ -1854,6 +2578,7 @@ def build_cio_advisory(
         clean_hl = _clean_cio_headline(it["symbol"], it["_allHeadlines"], used_hl_titles)
         if clean_hl and clean_hl.get("title"):
             used_hl_titles.add(clean_hl["title"])
+        sig = (stock_insights.get(it["symbol"]) or {}).get("cioSignal") or {}
         cards.append(
             {
                 "rank": idx,
@@ -1866,6 +2591,10 @@ def build_cio_advisory(
                 "rangePct": it["rangePct"],
                 "buyPct": it["buyPct"],
                 "sellPct": it["sellPct"],
+                "cioScore": sig.get("score"),
+                "cioAction": sig.get("action"),
+                "zoneText": sig.get("zoneText", ""),
+                "inBuyZone": bool(sig.get("inBuyZone", False)),
                 "role": it["role"],
                 "focusTag": it["focusTag"],
                 "title": f"{it['displaySymbol']} {it['name']} (${it['price']:.2f})",
@@ -2880,14 +3609,26 @@ def build_tw_cio_advisory(
     tw_stocks: list[dict],
     tw_insights: dict[str, dict],
     us_stocks: list[dict] | None = None,
+    cnn_fg: dict | None = None,
+    tw_index_vals: dict[str, dict] | None = None,
 ) -> dict:
     s_map = {s["symbol"]: s for s in tw_stocks}
     i_map = {x["symbol"]: x for x in tw_indices}
     us_map = {s["symbol"]: s for s in (us_stocks or [])}
+    cnn_fg = cnn_fg or {}
+    tw_index_vals = tw_index_vals or {}
 
     taiex = i_map.get("^TWII", {})
     taiex_p = taiex.get("close", 40300.0)
     taiex_chg = taiex.get("changePct", 0.0)
+    tw_pe = tw_index_vals.get("^TWII") or {}
+    pe_prefix = ""
+    if tw_pe.get("currentPe") and tw_pe.get("avg3yPe"):
+        pe_prefix = f"台股大盤 PE 報 {tw_pe['currentPe']:.1f}x（3年均 {tw_pe['avg3yPe']:.1f}x，{tw_pe['status']}）"
+    if cnn_fg.get("score") is not None:
+        sep = "、" if pe_prefix else ""
+        pe_prefix += f"{sep}美股 CNN 恐懼貪婪 {float(cnn_fg['score']):.0f}（{cnn_fg.get('ratingZh', '')}）"
+    pe_prefix = f"{pe_prefix}。" if pe_prefix else ""
 
     s2330 = s_map.get("2330.TW", {})
     s2454 = s_map.get("2454.TW", {})
@@ -2903,22 +3644,22 @@ def build_tw_cio_advisory(
         regime_tag = f"外資調節震盪期 (加權 {taiex_chg:+.2f}%)"
         regime_tone = "caution"
         regime_summary = (
-            f"台股加權指數報 {taiex_p:,.2f} ({taiex_chg:+.2f}%)，隨美股費半與輝達財報前觀望情緒連動回檔。"
-            "操作策略嚴守「買黑不買紅」：高本益比散熱與組裝股拉回時分批低接，並優先以 0050 / 006208 捕捉大盤回檔買點。"
+            f"{pe_prefix}台股加權指數報 {taiex_p:,.2f} ({taiex_chg:+.2f}%)，隨美股費半與科技權值情緒連動回檔。"
+            "左側操作嚴守「買黑不買紅」：高本益比散熱與組裝股拉回至低接支撐帶再分批承接，並優先留意 0050 / 006208 回檔買點。"
         )
     elif taiex_chg >= 1.0:
         regime_tag = f"多頭攻堅順風期 (加權 {taiex_chg:+.2f}%)"
         regime_tone = "bull"
         regime_summary = (
-            f"加權指數強勢上攻至 {taiex_p:,.2f} ({taiex_chg:+.2f}%)，權值股與 AI 伺服器供應鏈同步點火。"
-            "核心部位續抱讓獲利奔跑，短線乖離過大個股切忌追高，可逢高鎖定部分波段獲利。"
+            f"{pe_prefix}加權指數強勢上攻至 {taiex_p:,.2f} ({taiex_chg:+.2f}%)，權值股與 AI 伺服器供應鏈同步點火。"
+            "核心部位續抱讓獲利奔跑，左側買盤切忌盤中追高，待回測均線支撐帶再分批佈局。"
         )
     else:
         regime_tag = f"高檔區間換手・個股表現期 (加權 {taiex_chg:+.2f}%)"
         regime_tone = "neutral"
         regime_summary = (
-            f"加權指數於 {taiex_p:,.2f} ({taiex_chg:+.2f}%) 區間震盪整理，資金在先進製程、IC設計與 AI 伺服器間良性輪動。"
-            "維持市值型 ETF 底倉，聚焦基本面營收創高且法人籌碼集中的 AI 龍頭。"
+            f"{pe_prefix}加權指數於 {taiex_p:,.2f} ({taiex_chg:+.2f}%) 區間震盪整理，資金在先進製程、IC設計與 AI 伺服器間良性輪動。"
+            "左側低接請對照上方投資長評分與支撐區間，僅針對已回測低接帶且基本面穩健之 AI 權值分批進場。"
         )
 
     adr_p = tsm_adr.get("price", 374.0)
@@ -3397,32 +4138,67 @@ def main() -> None:
         print(f"[ok] Wrote data/tw_flash.json ({len(tw_flash_items)} TW AI & Semiconductor flash items)")
 
     if args.mode in ("all", "insights"):
-        apewisdom = fetch_apewisdom_map()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        existing_us_ins = {}
+        existing_tw_ins = {}
+        try:
+            if (data_dir / "insights.json").exists():
+                existing_us_ins = json.loads((data_dir / "insights.json").read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        try:
+            if (data_dir / "tw_insights.json").exists():
+                existing_tw_ins = json.loads((data_dir / "tw_insights.json").read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
+        vix_live = next((float(s.get("price") or 20.0) for s in stocks_quotes if s.get("symbol") == "^VIX"), 20.0)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+            f_ape = pool.submit(fetch_apewisdom_map)
             f_mh_us = pool.submit(fetch_market_headlines)
             f_mh_tw = pool.submit(fetch_tw_market_headlines)
+            f_cnn = pool.submit(fetch_cnn_fear_greed, vix_live)
+            f_pe = pool.submit(
+                fetch_index_pe_valuations,
+                existing_us_ins.get("indexValuations"),
+                existing_tw_ins.get("indexValuations"),
+            )
+            apewisdom = f_ape.result()
             market_headlines = f_mh_us.result()
             tw_market_headlines = f_mh_tw.result()
+            cnn_fg = f_cnn.result()
+            us_index_vals, tw_index_vals = f_pe.result()
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             ins_futures = [
-                pool.submit(build_stock_insight, yc, cfg, sq, apewisdom)
+                pool.submit(
+                    build_stock_insight,
+                    yc, cfg, sq, apewisdom,
+                    q_map.get(cfg["symbol"], {}), cnn_fg, vix_live, us_index_vals, False,
+                )
                 for cfg, sq in zip(WATCHLIST, stocks_quotes)
             ]
             tw_ins_futures = [
-                pool.submit(build_stock_insight, yc, cfg, sq, {})
+                pool.submit(
+                    build_stock_insight,
+                    yc, cfg, sq, {},
+                    q_map.get(cfg["symbol"], {}), cnn_fg, vix_live, tw_index_vals, True,
+                )
                 for cfg, sq in zip(TW_WATCHLIST, tw_stocks_quotes)
             ]
             stock_insights = dict(f.result() for f in ins_futures)
             tw_stock_insights = dict(f.result() for f in tw_ins_futures)
 
-        cio_advisory = build_cio_advisory(indices_data, stocks_quotes, stock_insights)
-        tw_cio_advisory = build_tw_cio_advisory(tw_indices_data, tw_stocks_quotes, tw_stock_insights, stocks_quotes)
+        cio_advisory = build_cio_advisory(indices_data, stocks_quotes, stock_insights, cnn_fg, us_index_vals)
+        tw_cio_advisory = build_tw_cio_advisory(
+            tw_indices_data, tw_stocks_quotes, tw_stock_insights, stocks_quotes, cnn_fg, tw_index_vals
+        )
 
         insights_payload = {
             "generatedAt": now_iso,
             "updatedAtTW": now_tw_str,
             "scheduleNote": "每 6 小時自動更新 ＋ 美股開盤前 10 分鐘 (09:20 ET) 強制更新",
+            "cnnFearGreed": cnn_fg,
+            "indexValuations": us_index_vals,
             "marketHeadlines": market_headlines,
             "stocks": stock_insights,
             "cioAdvisory": cio_advisory,
@@ -3430,12 +4206,17 @@ def main() -> None:
         (data_dir / "insights.json").write_text(
             json.dumps(insights_payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        print(f"[ok] Wrote data/insights.json ({len(market_headlines)} US headlines, {len(stock_insights)} stocks)")
+        print(
+            f"[ok] Wrote data/insights.json ({len(market_headlines)} US headlines, {len(stock_insights)} stocks, "
+            f"CNN={cnn_fg.get('score')}, PE={len(us_index_vals)} indices)"
+        )
 
         tw_insights_payload = {
             "generatedAt": now_iso,
             "updatedAtTW": now_tw_str,
             "scheduleNote": "每 6 小時自動更新 ＋ 台股盤中即時同步",
+            "cnnFearGreed": cnn_fg,
+            "indexValuations": tw_index_vals,
             "marketHeadlines": tw_market_headlines,
             "stocks": tw_stock_insights,
             "cioAdvisory": tw_cio_advisory,
@@ -3443,7 +4224,10 @@ def main() -> None:
         (data_dir / "tw_insights.json").write_text(
             json.dumps(tw_insights_payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        print(f"[ok] Wrote data/tw_insights.json ({len(tw_market_headlines)} TW headlines, {len(tw_stock_insights)} stocks)")
+        print(
+            f"[ok] Wrote data/tw_insights.json ({len(tw_market_headlines)} TW headlines, {len(tw_stock_insights)} stocks, "
+            f"PE={len(tw_index_vals)} indices)"
+        )
 
 
 if __name__ == "__main__":

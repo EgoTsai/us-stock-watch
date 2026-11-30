@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>美股 / 台股即時觀察站 — 三大指數・AI半導體與自選觀察名單・投資長操作建議</title>
-  <meta name="description" content="清爽簡潔的美股與台股雙市場線上觀察站：支援一鍵切換「美股即時觀察站（漲綠跌紅）」與「台股即時觀察站（漲紅跌綠）」，即時追蹤指數走勢、AI與半導體供應鏈、市值型ETF、6小時重點頭條、網友買賣情緒指數與投資長專業操作建議。" />
+  <title>美股 / 台股即時觀察站 — 大盤3年本益比估值・投資長左側低接評級與價位區間</title>
+  <meta name="description" content="清爽簡潔的美股與台股雙市場線上觀察站：內建大盤3年平均本益比估值線、CNN恐懼貪婪指數、投資長左側低接綜合評級與參考買進/壓力價位區間、6小時重點頭條與即時報價。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261128v1" />
+  <link rel="stylesheet" href="./styles.css?v=20261130v1" />
 </head>
 <body>
   <header class="site-header">
@@ -89,11 +89,14 @@
       </div>
     </section>
 
-    <!-- 1. 三大市場盤中即時 / 收盤走勢 -->
+    <!-- 1. 三大市場盤中即時 / 收盤走勢 + 3年本益比估值線 -->
     <section class="section-block" aria-labelledby="heading-indices">
       <div class="section-header">
-        <h2 class="section-title" id="heading-indices">美股三大市場走勢與報價</h2>
-        <span class="section-subtitle" id="indices-subtitle">盤中即時分時走勢 / 收盤表現 · 漲綠跌紅</span>
+        <div class="indices-title-row">
+          <h2 class="section-title" id="heading-indices">美股三大市場走勢與 3 年本益比估值</h2>
+          <span class="cnn-fg-pill" id="cnn-fg-pill" hidden></span>
+        </div>
+        <span class="section-subtitle" id="indices-subtitle">盤中即時分時走勢 / 3年PE估值尺 · 漲綠跌紅</span>
       </div>
       <div class="indices-grid" id="indices-container"></div>
     </section>
@@ -138,8 +141,8 @@
             <option value="change-asc">漲跌幅：跌 ➔ 漲</option>
             <option value="price-desc">最新價：高 ➔ 低</option>
             <option value="price-asc">最新價：低 ➔ 高</option>
-            <option value="buy-desc">網友情緒：想買 ➔ 想賣</option>
-            <option value="sell-desc">網友情緒：想賣 ➔ 想買</option>
+            <option value="buy-desc">投資長評級：低接優先 ➔ 觀望</option>
+            <option value="sell-desc">投資長評級：警戒優先 ➔ 低接</option>
             <option value="symbol-asc">代號：A ➔ Z</option>
             <option value="symbol-desc">代號：Z ➔ A</option>
           </select>
@@ -170,8 +173,8 @@
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
             </svg>
           </div>
-          <div class="col-sortable" role="button" tabindex="0" data-sort-col="sentiment" title="點擊依 6H 網友買賣情緒排序">
-            <span>6H 網友情緒 (買/賣)</span>
+          <div class="col-sortable" role="button" tabindex="0" data-sort-col="sentiment" title="點擊依投資長左側低接評分排序">
+            <span>投資長評級 / 低接區間</span>
             <svg class="sort-svg" viewBox="0 0 8 11" width="7" height="10" aria-hidden="true">
               <path class="sort-up" d="M4 0.8L7.2 4.4H0.8L4 0.8Z" />
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
@@ -194,11 +197,11 @@
     </section>
 
     <footer class="site-footer">
-      <span id="footer-color-rule">美股規範：<strong style="color: var(--up-text)">綠色＝上漲 / 想買居多</strong> · <strong style="color: var(--down-text)">紅色＝下跌 / 想賣居多</strong></span>
-      <span id="footer-schedule-note">排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與台股證交所行情 · 6H 頭條與投資長建議定時更新</span>
+      <span id="footer-color-rule">美股規範：<strong style="color: var(--up-text)">綠色＝上漲</strong> · <strong style="color: var(--down-text)">紅色＝下跌</strong> ｜ 估值／評級：<strong style="color: var(--val-bargain-text)">綠燈＝偏低可低接</strong> · <strong style="color: var(--val-expensive-text)">紅燈＝偏高勿追</strong></span>
+      <span id="footer-schedule-note">排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與台股證交所行情 · 3年PE估值與投資長評級定時更新</span>
     </footer>
   </main>
 
-  <script src="./app.js?v=20261128v1" defer></script>
+  <script src="./app.js?v=20261130v1" defer></script>
 </body>
 </html>

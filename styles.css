@@ -42,6 +42,32 @@
   --session-post-bg: #f1f5f9;
   --session-post-text: #475569;
 
+  /* Universal Left-Side Valuation & CIO Rating Traffic Lights (Green=Cheap/Buy, Amber=Wait, Red=Expensive/Caution) */
+  --val-bargain-text: #047857;
+  --val-bargain-bg: #d1fae5;
+  --val-bargain-border: #6ee7b7;
+  --val-bargain-solid: #10b981;
+
+  --val-low-text: #0f766e;
+  --val-low-bg: #ccfbf1;
+  --val-low-border: #5eead4;
+  --val-low-solid: #14b8a6;
+
+  --val-neutral-text: #334155;
+  --val-neutral-bg: #f1f5f9;
+  --val-neutral-border: #cbd5e1;
+  --val-neutral-solid: #64748b;
+
+  --val-high-text: #b45309;
+  --val-high-bg: #fef3c7;
+  --val-high-border: #fcd34d;
+  --val-high-solid: #f59e0b;
+
+  --val-expensive-text: #be123c;
+  --val-expensive-bg: #ffe4e6;
+  --val-expensive-border: #fda4af;
+  --val-expensive-solid: #ef4444;
+
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
 
   --radius-sm: 6px;
@@ -94,6 +120,31 @@
   --session-reg-text: #6ee7b7;
   --session-post-bg: rgba(148, 163, 184, 0.14);
   --session-post-text: #cbd5e1;
+
+  --val-bargain-text: #34d399;
+  --val-bargain-bg: rgba(16, 185, 129, 0.16);
+  --val-bargain-border: rgba(52, 211, 153, 0.36);
+  --val-bargain-solid: #10b981;
+
+  --val-low-text: #2dd4bf;
+  --val-low-bg: rgba(20, 184, 166, 0.15);
+  --val-low-border: rgba(45, 212, 191, 0.34);
+  --val-low-solid: #14b8a6;
+
+  --val-neutral-text: #cbd5e1;
+  --val-neutral-bg: rgba(148, 163, 184, 0.14);
+  --val-neutral-border: rgba(148, 163, 184, 0.28);
+  --val-neutral-solid: #94a3b8;
+
+  --val-high-text: #fbbf24;
+  --val-high-bg: rgba(245, 158, 11, 0.16);
+  --val-high-border: rgba(251, 191, 36, 0.34);
+  --val-high-solid: #f59e0b;
+
+  --val-expensive-text: #fb7185;
+  --val-expensive-bg: rgba(244, 63, 94, 0.16);
+  --val-expensive-border: rgba(251, 113, 133, 0.36);
+  --val-expensive-solid: #f43f5e;
 
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -328,7 +379,60 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 1. Indices Cards */
+/* 1. Indices Cards + CNN Fear & Greed Pill + 3Y P/E Valuation Gauge */
+.indices-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cnn-fg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--val-neutral-border);
+  background: var(--val-neutral-bg);
+  color: var(--val-neutral-text);
+}
+
+.cnn-fg-pill.bargain {
+  background: var(--val-bargain-bg);
+  color: var(--val-bargain-text);
+  border-color: var(--val-bargain-border);
+}
+
+.cnn-fg-pill.low {
+  background: var(--val-low-bg);
+  color: var(--val-low-text);
+  border-color: var(--val-low-border);
+}
+
+.cnn-fg-pill.high {
+  background: var(--val-high-bg);
+  color: var(--val-high-text);
+  border-color: var(--val-high-border);
+}
+
+.cnn-fg-pill.expensive {
+  background: var(--val-expensive-bg);
+  color: var(--val-expensive-text);
+  border-color: var(--val-expensive-border);
+}
+
+.cnn-fg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
 .indices-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -339,12 +443,174 @@ body {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 14px 16px 12px;
+  padding: 13px 16px 12px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+
+.index-pe-gauge {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-row);
+  border-radius: var(--radius-md);
+  padding: 8px 11px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pe-gauge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pe-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pe-head-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pe-status-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  line-height: 1.35;
+}
+
+.pe-status-pill.bargain {
+  background: var(--val-bargain-bg);
+  color: var(--val-bargain-text);
+  border-color: var(--val-bargain-border);
+}
+
+.pe-status-pill.low {
+  background: var(--val-low-bg);
+  color: var(--val-low-text);
+  border-color: var(--val-low-border);
+}
+
+.pe-status-pill.neutral {
+  background: var(--val-neutral-bg);
+  color: var(--val-neutral-text);
+  border-color: var(--val-neutral-border);
+}
+
+.pe-status-pill.high {
+  background: var(--val-high-bg);
+  color: var(--val-high-text);
+  border-color: var(--val-high-border);
+}
+
+.pe-status-pill.expensive {
+  background: var(--val-expensive-bg);
+  color: var(--val-expensive-text);
+  border-color: var(--val-expensive-border);
+}
+
+.pe-diff-text {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-diff-text.bargain { color: var(--val-bargain-text); }
+.pe-diff-text.low { color: var(--val-low-text); }
+.pe-diff-text.neutral { color: var(--text-muted); }
+.pe-diff-text.high { color: var(--val-high-text); }
+.pe-diff-text.expensive { color: var(--val-expensive-text); }
+
+.pe-gauge-viz {
+  position: relative;
+  height: 44px;
+  margin-top: 1px;
+  user-select: none;
+}
+
+.pe-avg-callout {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 20px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(16, 185, 129, 0.42) 0%,
+    rgba(20, 184, 166, 0.28) var(--avg-pos, 50%),
+    rgba(245, 158, 11, 0.34) calc(var(--avg-pos, 50%) + 12%),
+    rgba(239, 68, 68, 0.48) 100%
+  );
+}
+
+.pe-avg-tick {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 13px;
+  transform: translateX(-50%);
+  background: var(--text-secondary);
+  border-radius: 1px;
+  opacity: 0.85;
+}
+
+.pe-cur-dot {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.14);
+}
+
+.pe-cur-dot.bargain { background: var(--val-bargain-solid); box-shadow: 0 0 0 2px var(--val-bargain-bg); }
+.pe-cur-dot.low { background: var(--val-low-solid); box-shadow: 0 0 0 2px var(--val-low-bg); }
+.pe-cur-dot.neutral { background: var(--val-neutral-solid); box-shadow: 0 0 0 2px var(--val-neutral-bg); }
+.pe-cur-dot.high { background: var(--val-high-solid); box-shadow: 0 0 0 2px var(--val-high-bg); }
+.pe-cur-dot.expensive { background: var(--val-expensive-solid); box-shadow: 0 0 0 2px var(--val-expensive-bg); }
+
+.pe-cur-callout {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-cur-callout.bargain { color: var(--val-bargain-text); }
+.pe-cur-callout.low { color: var(--val-low-text); }
+.pe-cur-callout.neutral { color: var(--text-primary); }
+.pe-cur-callout.high { color: var(--val-high-text); }
+.pe-cur-callout.expensive { color: var(--val-expensive-text); }
 
 .index-top {
   display: flex;
@@ -597,7 +863,7 @@ body {
 .moomoo-col-header,
 .moomoo-row-main {
   display: grid;
-  grid-template-columns: 200px 88px 132px 108px 176px minmax(240px, 1fr) 54px;
+  grid-template-columns: 196px 82px 128px 104px 212px minmax(220px, 1fr) 54px;
   align-items: center;
   column-gap: 12px;
   padding: 0 16px;
@@ -854,49 +1120,155 @@ body {
   color: var(--down-text);
 }
 
-/* Col 5: 6H Netizen Sentiment Bar */
-.cell-sentiment {
+/* Col 5: Left-Side CIO Composite Rating & Dip-Buy Zone */
+.cell-sentiment,
+.cell-cio {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cio-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.cio-cell-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
 }
 
-.sent-row-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 0.75rem;
-  margin-bottom: 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.sent-dominant {
-  font-family: var(--font-mono);
+.cio-action-pill {
+  font-size: 0.7rem;
   font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  line-height: 1.38;
 }
 
-.sent-dominant.buy {
-  color: var(--up-text);
+.cio-action-pill.bargain {
+  background: var(--val-bargain-bg);
+  color: var(--val-bargain-text);
+  border-color: var(--val-bargain-border);
 }
 
-.sent-dominant.sell {
-  color: var(--down-text);
+.cio-action-pill.low,
+.cio-action-pill.bull {
+  background: var(--val-low-bg);
+  color: var(--val-low-text);
+  border-color: var(--val-low-border);
 }
 
-.sent-minor {
-  font-size: 0.68rem;
-  color: var(--text-muted);
+.cio-action-pill.neutral {
+  background: var(--val-neutral-bg);
+  color: var(--val-neutral-text);
+  border-color: var(--val-neutral-border);
 }
 
-.sent-dual-bar {
-  height: 5px;
-  width: 100%;
-  background: var(--down-solid);
+.cio-action-pill.high,
+.cio-action-pill.watch {
+  background: var(--val-high-bg);
+  color: var(--val-high-text);
+  border-color: var(--val-high-border);
+}
+
+.cio-action-pill.expensive,
+.cio-action-pill.alert {
+  background: var(--val-expensive-bg);
+  color: var(--val-expensive-text);
+  border-color: var(--val-expensive-border);
+}
+
+.cio-score-num {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cio-inzone-chip {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 0 5px;
   border-radius: 999px;
+  background: var(--val-bargain-bg);
+  color: var(--val-bargain-text);
+  border: 1px solid var(--val-bargain-border);
+  white-space: nowrap;
+  line-height: 1.45;
+}
+
+.cio-score-track {
+  height: 3px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--bg-group);
   overflow: hidden;
 }
 
-.sent-dual-buy {
+.cio-score-fill {
   height: 100%;
-  background: var(--up-solid);
+  border-radius: 999px;
+  background: var(--val-neutral-solid);
+}
+
+.cio-score-fill.bargain { background: var(--val-bargain-solid); }
+.cio-score-fill.low,
+.cio-score-fill.bull { background: var(--val-low-solid); }
+.cio-score-fill.high,
+.cio-score-fill.watch { background: var(--val-high-solid); }
+.cio-score-fill.expensive,
+.cio-score-fill.alert { background: var(--val-expensive-solid); }
+
+.cio-zone-line {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.cio-zone-line.in-zone {
+  color: var(--val-bargain-text);
+  font-weight: 600;
+}
+
+.drawer-cio-bar {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-row);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-cio-bar strong {
+  color: var(--text-primary);
+}
+
+.cio-zone-chip {
+  font-size: 0.71rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--val-bargain-text);
+  background: var(--val-bargain-bg);
+  border: 1px solid var(--val-bargain-border);
+  border-radius: 4px;
+  padding: 1px 6px;
 }
 
 /* Col 6: Inline Latest 6H Headline */
@@ -1557,7 +1929,8 @@ body {
     display: none;
   }
 
-  .cell-sentiment {
+  .cell-sentiment,
+  .cell-cio {
     grid-column: 1 / -1;
   }
 

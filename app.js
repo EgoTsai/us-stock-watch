@@ -67,6 +67,7 @@
   const elFlashTimeline = document.getElementById("flash-timeline-list");
   const flashFilterButtons = Array.from(document.querySelectorAll(".flash-filter-pill"));
   const elHeadingIndices = document.getElementById("heading-indices");
+  const elCnnFgPill = document.getElementById("cnn-fg-pill");
   const elIndicesSubtitle = document.getElementById("indices-subtitle");
   const elIndicesContainer = document.getElementById("indices-container");
   const elHeadingHeadlines = document.getElementById("heading-headlines");
@@ -151,8 +152,8 @@
       { value: "change-asc", label: "漲跌幅：跌 ➔ 漲" },
       { value: "price-desc", label: "最新價：高 ➔ 低" },
       { value: "price-asc", label: "最新價：低 ➔ 高" },
-      { value: "buy-desc", label: "網友情緒：想買 ➔ 想賣" },
-      { value: "sell-desc", label: "網友情緒：想賣 ➔ 想買" },
+      { value: "buy-desc", label: "投資長評級：低接優先 ➔ 觀望" },
+      { value: "sell-desc", label: "投資長評級：警戒優先 ➔ 低接" },
       { value: "symbol-asc", label: "代號：A ➔ Z" },
       { value: "symbol-desc", label: "代號：Z ➔ A" },
     ];
@@ -221,8 +222,8 @@
       elBrandTitle.textContent = isTw ? "台股即時觀察站" : "美股即時觀察站";
     }
     document.title = isTw
-      ? "台股即時觀察站 — 加權/0050/0052走勢・AI半導體供應鏈・投資長操作建議"
-      : "美股即時觀察站 — 三大指數・自選觀察名單・投資長操作建議";
+      ? "台股即時觀察站 — 大盤3年本益比估值・投資長左側低接評級與價位區間"
+      : "美股即時觀察站 — 大盤3年本益比估值・投資長左側低接評級與價位區間";
 
     if (elBtnMarketUs) elBtnMarketUs.classList.toggle("active", !isTw);
     if (elBtnMarketTw) elBtnMarketTw.classList.toggle("active", isTw);
@@ -243,7 +244,9 @@
       elFlashPillHoldings.textContent = isTw ? "關聯AI核心股" : "關聯觀察名單";
     }
     if (elHeadingIndices) {
-      elHeadingIndices.textContent = isTw ? "台股大盤與核心市值 / 科技指標走勢" : "美股三大市場走勢與報價";
+      elHeadingIndices.textContent = isTw
+        ? "台股大盤與核心 ETF 走勢・3 年本益比估值"
+        : "美股三大市場走勢與 3 年本益比估值";
     }
     if (elHeadingHeadlines) {
       elHeadingHeadlines.textContent = isTw ? "台股頭條重點整理" : "美股頭條重點整理";
@@ -270,13 +273,13 @@
     }
     if (elFooterColorRule) {
       elFooterColorRule.innerHTML = isTw
-        ? `台股規範：<strong style="color: var(--up-text)">紅色＝上漲 / 想買居多</strong> · <strong style="color: var(--down-text)">綠色＝下跌 / 想賣居多</strong>`
-        : `美股規範：<strong style="color: var(--up-text)">綠色＝上漲 / 想買居多</strong> · <strong style="color: var(--down-text)">紅色＝下跌 / 想賣居多</strong>`;
+        ? `台股規範：<strong style="color: var(--up-text)">紅色＝上漲</strong> · <strong style="color: var(--down-text)">綠色＝下跌</strong> ｜ 估值／評級：<strong style="color: var(--val-bargain-text)">綠燈＝偏低可低接</strong> · <strong style="color: var(--val-expensive-text)">紅燈＝偏高勿追</strong>`
+        : `美股規範：<strong style="color: var(--up-text)">綠色＝上漲</strong> · <strong style="color: var(--down-text)">紅色＝下跌</strong> ｜ 估值／評級：<strong style="color: var(--val-bargain-text)">綠燈＝偏低可低接</strong> · <strong style="color: var(--val-expensive-text)">紅燈＝偏高勿追</strong>`;
     }
     if (elFooterScheduleNote) {
       elFooterScheduleNote.textContent = isTw
-        ? "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步台股證交所官方行情 · 6H 頭條與投資長建議每 6 小時更新"
-        : "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與盤前/盤後 · 6H 頭條與投資長建議定時更新";
+        ? "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步台股證交所官方行情 · 3年PE估值與投資長評級每 6 小時更新"
+        : "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與盤前/盤後 · 3年PE估值與投資長評級定時更新";
     }
     syncSortOptionsForMarket();
   }
@@ -415,8 +418,74 @@
     return Math.max(0, Math.min(390, hh * 60 + mm - 570));
   }
 
+  function renderCnnFearGreedPill() {
+    if (!elCnnFgPill) return;
+    const fg = state.insightsData?.cnnFearGreed;
+    if (!fg || fg.score === undefined || fg.score === null) {
+      elCnnFgPill.hidden = true;
+      return;
+    }
+    const isTw = state.market === "tw";
+    const tone = fg.tone || "neutral";
+    const labelPrefix = isTw ? "美股 CNN 恐懼貪婪" : "CNN 恐懼貪婪";
+    const scoreTxt = Math.round(Number(fg.score));
+    elCnnFgPill.className = `cnn-fg-pill ${tone}`;
+    elCnnFgPill.innerHTML = `<span class="cnn-fg-dot"></span><span>${labelPrefix}：<strong>${scoreTxt}</strong> ${escapeHtml(fg.ratingZh || "")}</span>`;
+    elCnnFgPill.title = `CNN Fear & Greed Index：${Number(fg.score).toFixed(1)} (${fg.ratingZh || ""})｜前日 ${fg.prevClose ?? "--"}｜一週前 ${fg.prev1Week ?? "--"}｜更新：${fg.updatedDate || "--"} (${fg.source || "CNN"})`;
+    elCnnFgPill.hidden = false;
+  }
+
+  function buildIndexPeGaugeHtml(idx) {
+    const valMap = state.insightsData?.indexValuations || {};
+    const v = valMap[idx.symbol];
+    if (!v || !Number.isFinite(Number(v.currentPe)) || !Number.isFinite(Number(v.avg3yPe))) {
+      return "";
+    }
+    const cur = Number(v.currentPe);
+    const avg = Number(v.avg3yPe);
+    const min3 = Number.isFinite(Number(v.min3yPe)) ? Number(v.min3yPe) : Math.min(cur, avg) * 0.88;
+    const max3 = Number.isFinite(Number(v.max3yPe)) ? Number(v.max3yPe) : Math.max(cur, avg) * 1.12;
+    const rawMin = Math.min(min3, cur, avg);
+    const rawMax = Math.max(max3, cur, avg);
+    const pad = Math.max((rawMax - rawMin) * 0.12, 1.0);
+    const scaleMin = rawMin - pad;
+    const scaleMax = rawMax + pad;
+    const span = Math.max(scaleMax - scaleMin, 1.0);
+
+    const clampPct = (p, lo, hi) => Math.max(lo, Math.min(hi, p));
+    const avgPct = clampPct(((avg - scaleMin) / span) * 100, 10, 90);
+    const curPct = clampPct(((cur - scaleMin) / span) * 100, 6, 94);
+    const avgLabelPct = clampPct(avgPct, 18, 82);
+    const curLabelPct = clampPct(curPct, 16, 84);
+    const tone = escapeHtml(v.tone || "neutral");
+    const diffNum = Number(v.diffPct || 0);
+    const diffTxt = `${diffNum >= 0 ? "+" : ""}${diffNum.toFixed(1)}%`;
+    const tooltip = `${v.basis || "3年本益比估值"}｜目前 PE ${cur.toFixed(2)}x｜過去3年平均 ${avg.toFixed(2)}x（${diffTxt}）｜3年區間 ${min3.toFixed(1)}x–${max3.toFixed(1)}x｜更新：${v.asOf || "--"} (${v.source || ""})`;
+
+    return `
+      <div class="index-pe-gauge" title="${escapeHtml(tooltip)}">
+        <div class="pe-gauge-head">
+          <div class="pe-head-left">
+            <span class="pe-head-title">3年PE估值</span>
+            <span class="pe-status-pill ${tone}">${escapeHtml(v.status || "合理區間")}</span>
+          </div>
+          <span class="pe-diff-text ${tone}">較3年均 ${diffTxt}</span>
+        </div>
+        <div class="pe-gauge-viz">
+          <div class="pe-avg-callout" style="left: ${avgLabelPct.toFixed(1)}%">3年均 ${avg.toFixed(1)}x</div>
+          <div class="pe-track" style="--avg-pos: ${avgPct.toFixed(1)}%">
+            <span class="pe-avg-tick" style="left: ${avgPct.toFixed(1)}%"></span>
+            <span class="pe-cur-dot ${tone}" style="left: ${curPct.toFixed(1)}%"></span>
+          </div>
+          <div class="pe-cur-callout ${tone}" style="left: ${curLabelPct.toFixed(1)}%">▲ 現 ${cur.toFixed(1)}x</div>
+        </div>
+      </div>
+    `;
+  }
+
   // 1. Three Major Indices (US or TW)
   function renderIndices() {
+    renderCnnFearGreedPill();
     const indices = state.quotesData?.indices || [];
     if (!indices.length) return;
 
@@ -428,8 +497,8 @@
     const anyLive = indices.some((idx) => idx.isLive);
     const lastHm = indices[0].lastTimeET || "";
     elIndicesSubtitle.textContent = anyLive
-      ? `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · ${ruleTag}`
-      : `交易日 ${sessionDate} 正規盤收盤走勢 (${sessionRange}) · ${ruleTag}`;
+      ? `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · 3年PE估值線 · ${ruleTag}`
+      : `交易日 ${sessionDate} 正規盤收盤走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`;
 
     elIndicesContainer.innerHTML = indices
       .map((idx, i) => {
@@ -437,8 +506,10 @@
         const statusMetaHtml = idx.isLive
           ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
           : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
+        const peGaugeHtml = buildIndexPeGaugeHtml(idx);
         return `
           <article class="index-card" data-idx-symbol="${escapeHtml(idx.symbol)}">
+            ${peGaugeHtml}
             <div class="index-top">
               <div>
                 <div class="index-name">${escapeHtml(idx.name)}</div>
@@ -715,9 +786,19 @@
     } else if (state.sortBy === "price-asc") {
       copy.sort((a, b) => num(a.price) - num(b.price));
     } else if (state.sortBy === "buy-desc") {
-      copy.sort((a, b) => num(b.sentiment?.buyPct) - num(a.sentiment?.buyPct));
+      copy.sort((a, b) => {
+        const aBench = a.cioSignal?.isBenchmark ? 1 : 0;
+        const bBench = b.cioSignal?.isBenchmark ? 1 : 0;
+        if (aBench !== bBench) return aBench - bBench;
+        return num(b.cioSignal?.score ?? b.sentiment?.buyPct) - num(a.cioSignal?.score ?? a.sentiment?.buyPct);
+      });
     } else if (state.sortBy === "sell-desc") {
-      copy.sort((a, b) => num(b.sentiment?.sellPct) - num(a.sentiment?.sellPct));
+      copy.sort((a, b) => {
+        const aBench = a.cioSignal?.isBenchmark ? 1 : 0;
+        const bBench = b.cioSignal?.isBenchmark ? 1 : 0;
+        if (aBench !== bBench) return aBench - bBench;
+        return num(a.cioSignal?.score ?? a.sentiment?.buyPct) - num(b.cioSignal?.score ?? b.sentiment?.buyPct);
+      });
     } else if (state.sortBy === "symbol-asc") {
       copy.sort((a, b) =>
         String(a.displaySymbol || a.symbol).localeCompare(String(b.displaySymbol || b.symbol))
@@ -760,14 +841,28 @@
     });
   }
 
+  function isPriceInBuyZone(sig, price) {
+    if (!sig || sig.isBenchmark) return false;
+    const hi = Number(sig.buyHigh);
+    const px = Number(price);
+    return Number.isFinite(hi) && hi > 0 && Number.isFinite(px) && px > 0 && px <= hi * 1.005;
+  }
+
   function buildSingleRowHtml(item) {
     const dirClass = item.isUp ? "up" : "down";
     const sBadge = sessionBadgeClass(item.session);
     const sent = item.sentiment;
-    const isBuyMore = sent.buyPct >= sent.sellPct;
-    const sentDomClass = isBuyMore ? "buy" : "sell";
-    const sentDomText = isBuyMore ? `想買 ${sent.buyPct}%` : `想賣 ${sent.sellPct}%`;
-    const sentMinorText = isBuyMore ? `賣 ${sent.sellPct}%` : `買 ${sent.buyPct}%`;
+    const sig = item.cioSignal;
+    const liveInZone = isPriceInBuyZone(sig, item.price);
+    const sigScore = Number(sig?.score ?? sent.buyPct ?? 50);
+    const sigTone = escapeHtml(sig?.tone || "neutral");
+    const sigAction = escapeHtml(sig?.action || (sent.buyPct >= sent.sellPct ? "區間偏多" : "區間觀望"));
+    const sigZoneText = sig?.zoneText || `6H網友 想買 ${sent.buyPct}% / 賣 ${sent.sellPct}%`;
+    const sigTitle = sig?.factorsSummary
+      ? `投資長左側評分 ${sigScore}分｜${sigZoneText}｜${sig.factorsSummary}`
+      : `想買 ${sent.buyPct}% / 想賣 ${sent.sellPct}%`;
+    const inZoneChipHtml = liveInZone ? `<span class="cio-inzone-chip">入區</span>` : "";
+    const scoreTextHtml = sig && sig.isBenchmark && item.symbol === "BOXX" ? "基準" : `${sigScore}分`;
 
     const isExpanded = state.expandAll || state.expandedSymbols.has(item.symbol);
     const pinned = isPinnedRow(item);
@@ -790,6 +885,10 @@
           <a class="source-link" href="${escapeHtml(topHl.url)}" target="_blank" rel="noopener noreferrer">[${escapeHtml(topHl.source)} ↗]</a>
         </div>`
       : `<span class="quiet-note" style="padding:0">近 6 小時暫無重大新聞</span>`;
+
+    const drawerCioHtml = sig?.factorsSummary
+      ? `<div class="drawer-cio-bar"><strong>投資長左側判讀 (${sigScore}分 · ${sigAction})：</strong>${escapeHtml(sig.factorsSummary)}</div>`
+      : "";
 
     const drawerHeadlinesHtml = item.headlines.length
       ? `<ul class="drawer-news-list">
@@ -839,14 +938,18 @@
             <span class="chg-amt-sub ${dirClass}">${formatSignedNum(item.change)}</span>
           </div>
 
-          <div class="cell-sentiment">
-            <div class="sent-row-top">
-              <span class="sent-dominant ${sentDomClass}">${escapeHtml(sentDomText)}</span>
-              <span class="sent-minor">${escapeHtml(sentMinorText)}</span>
+          <div class="cell-cio" title="${escapeHtml(sigTitle)}">
+            <div class="cio-cell-top">
+              <div class="cio-cell-left">
+                <span class="cio-action-pill ${sigTone}">${sigAction}</span>
+                ${inZoneChipHtml}
+              </div>
+              <span class="cio-score-num">${scoreTextHtml}</span>
             </div>
-            <div class="sent-dual-bar" title="想買 ${sent.buyPct}% / 想賣 ${sent.sellPct}%">
-              <div class="sent-dual-buy" style="width: ${sent.buyPct}%"></div>
+            <div class="cio-score-track">
+              <div class="cio-score-fill ${sigTone}" style="width: ${Math.max(8, Math.min(100, sigScore))}%"></div>
             </div>
+            <div class="cio-zone-line ${liveInZone ? "in-zone" : ""}">${escapeHtml(sigZoneText)}</div>
           </div>
 
           <div class="cell-headline">
@@ -859,11 +962,12 @@
         </div>
 
         <div class="moomoo-row-drawer">
+          ${drawerCioHtml}
           <div class="drawer-meta-bar">
             <span>正規收盤：<strong>${formatNumber(item.regularPrice)}</strong> (${formatSignedPct(item.regularChangePct)})</span>
             <span>當日區間：<strong>${formatNumber(item.dayLow)} – ${formatNumber(item.dayHigh)}</strong></span>
             <span>52週高點：<strong>${formatNumber(item.high52w)}</strong></span>
-            <span>情緒結構：${escapeHtml(sent.summary || "綜合買賣力道")}</span>
+            <span>6H網友情緒：<strong>買${sent.buyPct}% / 賣${sent.sellPct}%</strong> (${escapeHtml(sent.summary || "綜合買賣力道")})</span>
           </div>
           ${drawerHeadlinesHtml}
         </div>
@@ -879,8 +983,9 @@
     let list = rawList.map((item, originalIdx) => {
       const ins = insightsMap[item.symbol] || {};
       const sentiment = ins.sentiment || { buyPct: 50, sellPct: 50, dominant: "buy", summary: "" };
+      const cioSignal = ins.cioSignal || null;
       const headlines = ins.headlines || [];
-      return { ...item, originalIdx, sentiment, headlines };
+      return { ...item, originalIdx, sentiment, cioSignal, headlines };
     });
 
     if (state.activeFilter === "holdings" && state.market === "tw") {
@@ -1116,6 +1221,16 @@
     const oilQ = sMap.get("CL=F") || {};
     const oilP = Number(oilQ.price) || 0.0;
     const oilChg = Number(oilQ.changePct) || 0.0;
+    const cnnFg = state.insightsData?.cnnFearGreed || {};
+    const spxPe = state.insightsData?.indexValuations?.["^GSPC"] || {};
+    let macroTag = "";
+    if (cnnFg.score !== undefined && cnnFg.score !== null) {
+      macroTag += `CNN 恐懼貪婪指數報 ${Math.round(Number(cnnFg.score))}（${cnnFg.ratingZh || ""}）`;
+    }
+    if (spxPe.currentPe && spxPe.avg3yPe) {
+      macroTag += `${macroTag ? "、" : ""}標普 PE ${Number(spxPe.currentPe).toFixed(1)}x（3年均 ${Number(spxPe.avg3yPe).toFixed(1)}x，${spxPe.status || ""}）`;
+    }
+    const macroPrefix = macroTag ? `${macroTag}。` : "";
 
     let regimeTag = "";
     let regimeTone = "neutral";
@@ -1125,20 +1240,20 @@
       regimeTag = `高波動謹慎期 (VIX ${vix.toFixed(2)})`;
       regimeTone = "caution";
       regimeSummary =
-        `VIX 處於 ${vix.toFixed(2)} (${formatSignedPct(vixChg)}) 高波動區，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)}。` +
-        `高 IV 環境嚴禁追價 3 倍槓桿 ETF（TQQQ/SOXL），資金宜以 BOXX ($${boxxP.toFixed(2)}) 等類現金作緩衝，僅鎖定觀察名單中具支撐或錯殺之核心標的分批佈局。`;
+        `${macroPrefix}VIX 處於 ${vix.toFixed(2)} (${formatSignedPct(vixChg)}) 高波動區，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)}。` +
+        `高 IV 環境嚴禁追價 3 倍槓桿 ETF（TQQQ/SOXL），資金宜以 BOXX ($${boxxP.toFixed(2)}) 作緩衝，嚴守左側紀律分批低接已落入支撐區之優質標的。`;
     } else if (vix >= 18) {
       regimeTag = `震盪分歧・精選標的期 (VIX ${vix.toFixed(2)})`;
       regimeTone = "neutral";
       regimeSummary =
-        `VIX 位於 ${vix.toFixed(2)} (${formatSignedPct(vixChg)})，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)}，市場呈現板塊輪動與事件驅動分化。` +
-        `WTI 原油報 $${oilP.toFixed(2)} (${formatSignedPct(oilChg)})；操作上宜依觀察名單前 6 大訊號強弱汰弱留強，避免在震盪中過度擴張槓桿。`;
+        `${macroPrefix}VIX 位於 ${vix.toFixed(2)} (${formatSignedPct(vixChg)})，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)}，市場呈現板塊輪動與事件驅動分化。` +
+        `WTI 原油報 $${oilP.toFixed(2)} (${formatSignedPct(oilChg)})；左側操作宜鎖定低接評分居前且回測支撐帶標的，避免在震盪中追高擴張槓桿。`;
     } else {
       regimeTag = `低波動順風期 (VIX ${vix.toFixed(2)})`;
       regimeTone = "bull";
       regimeSummary =
-        `VIX 回落至 ${vix.toFixed(2)} (${formatSignedPct(vixChg)}) 穩定區間，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)} 風險偏好健康。` +
-        `順勢抱牢大型科技與指數核心標的，槓桿型 ETF 遇急漲則宜紀律落袋調節，不隨市場情緒過度追高。`;
+        `${macroPrefix}VIX 回落至 ${vix.toFixed(2)} (${formatSignedPct(vixChg)}) 穩定區間，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)} 風險偏好健康。` +
+        `順勢抱牢核心部位，左側買盤耐心等待回測支撐區再行加碼，槓桿型 ETF 遇急漲則宜紀律落袋調節。`;
     }
 
     const scored = [];
@@ -1461,6 +1576,7 @@
     const cards = selected.slice(0, 6).map((it, i) => {
       const hl = pickCleanCioHeadline(it.symbol, it.allHeadlines, usedTitles);
       if (hl?.title) usedTitles.add(hl.title);
+      const sig = stockInsights[it.symbol]?.cioSignal || {};
       return {
         rank: i + 1,
         symbol: it.symbol,
@@ -1472,6 +1588,10 @@
         rangePct: it.rangePct,
         buyPct: it.buyPct,
         sellPct: it.sellPct,
+        cioScore: sig.score,
+        cioAction: sig.action,
+        zoneText: sig.zoneText || "",
+        inBuyZone: isPriceInBuyZone(sig, it.price),
         role: it.role,
         focusTag: it.focusTag,
         title: `${it.displaySymbol} ${it.name} ($${it.price.toFixed(2)})`,
@@ -1546,7 +1666,8 @@
               ${c.focusTag ? `<span class="cio-focus-tag">${escapeHtml(c.focusTag)}</span>` : ""}
               ${c.role ? `<span class="cio-meta-chip">${escapeHtml(c.role)}</span>` : ""}
               <span class="cio-meta-chip">52W ${dd52Formatted}</span>
-              <span class="cio-meta-chip">買${Number(c.buyPct ?? 50)}% / 賣${Number(c.sellPct ?? 50)}%</span>
+              ${Number.isFinite(Number(c.cioScore)) ? `<span class="cio-meta-chip">左側評分 ${Number(c.cioScore)}分</span>` : `<span class="cio-meta-chip">買${Number(c.buyPct ?? 50)}% / 賣${Number(c.sellPct ?? 50)}%</span>`}
+              ${c.zoneText ? `<span class="cio-zone-chip">${escapeHtml(c.zoneText)}</span>` : ""}
             </div>
           `
           : "";
@@ -2470,6 +2591,24 @@
       if (sparkEl && changedDirs.has(st.symbol)) {
         sparkEl.innerHTML = buildSparklineSvg(st.sparkline, st.isUp);
       }
+      const sig = state.insightsData?.stocks?.[st.symbol]?.cioSignal;
+      if (sig && !sig.isBenchmark) {
+        const inZoneNow = isPriceInBuyZone(sig, st.price);
+        const zoneLineEl = row.querySelector(".cio-zone-line");
+        if (zoneLineEl) zoneLineEl.classList.toggle("in-zone", inZoneNow);
+        const leftGrp = row.querySelector(".cio-cell-left");
+        if (leftGrp) {
+          const existingChip = leftGrp.querySelector(".cio-inzone-chip");
+          if (inZoneNow && !existingChip) {
+            const chip = document.createElement("span");
+            chip.className = "cio-inzone-chip";
+            chip.textContent = "入區";
+            leftGrp.appendChild(chip);
+          } else if (!inZoneNow && existingChip) {
+            existingChip.remove();
+          }
+        }
+      }
     }
   }
 
@@ -2593,7 +2732,9 @@
 
       const mCache = state.cache[curMarket];
       const nextBaseQ = pickFresherPayload(cdnQ, rawQ, localQ, mCache?.baseQuotes);
-      const nextI = pickFresherPayload(cdnI, liveI, localI, mCache?.insights);
+      const insCands = [cdnI, liveI, localI, mCache?.insights].filter(Boolean);
+      const richInsCands = insCands.filter((p) => p.indexValuations && Object.keys(p.indexValuations).length > 0);
+      const nextI = pickFresherPayload(...(richInsCands.length ? richInsCands : insCands));
       const nextF = pickFresherPayload(cdnF, liveF, localF, mCache?.flash);
 
       if (nextBaseQ) {
