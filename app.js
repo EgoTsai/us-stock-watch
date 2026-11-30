@@ -477,7 +477,7 @@
     }
     if (elHeadingIndices) {
       elHeadingIndices.textContent = isTw
-        ? "台股大盤與核心 ETF 走勢・3 年本益比估值"
+        ? "台股・日股・韓股大盤走勢與 3 年本益比估值"
         : "美股三大市場走勢與 3 年本益比估值";
     }
     if (elHeadingHeadlines) {
@@ -642,14 +642,44 @@
     }
   }
 
-  function parseSessionMinutesFromOpen(hmStr, isTw = false) {
+  function hmToMinutes(hmStr) {
     if (!hmStr || typeof hmStr !== "string" || !hmStr.includes(":")) return null;
     const [hh, mm] = hmStr.split(":").map((n) => parseInt(n, 10));
     if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
-    if (isTw) {
-      return Math.max(0, Math.min(270, hh * 60 + mm - 540));
+    return hh * 60 + mm;
+  }
+
+  function parseSessionMinutesFromOpen(hmStr, openHm = "09:30", closeHm = "16:00") {
+    const cur = hmToMinutes(hmStr);
+    const openM = hmToMinutes(openHm);
+    const closeM = hmToMinutes(closeHm);
+    if (cur === null || openM === null || closeM === null || closeM <= openM) return null;
+    return Math.max(0, Math.min(closeM - openM, cur - openM));
+  }
+
+  function getAsianIndexSessionState(sym) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Taipei",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(new Date());
+      const m = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      if (m.weekday === "Sat" || m.weekday === "Sun") return { isLive: false, inLunch: false };
+      const hm = parseInt(m.hour, 10) * 60 + parseInt(m.minute, 10);
+      if (sym === "^N225") {
+        if (hm >= 632 && hm < 690) return { isLive: false, inLunch: true };
+        return { isLive: (hm >= 480 && hm < 632) || (hm >= 690 && hm < 872), inLunch: false };
+      }
+      if (sym === "^KS11") {
+        return { isLive: hm >= 480 && hm < 872, inLunch: false };
+      }
+      return { isLive: hm >= 540 && hm < 812, inLunch: false };
+    } catch {
+      return { isLive: false, inLunch: false };
     }
-    return Math.max(0, Math.min(390, hh * 60 + mm - 570));
   }
 
   function computeTwMarketSentiment() {
@@ -769,13 +799,7 @@
     const tone = escapeHtml(v.tone || "neutral");
     const diffNum = Number(v.diffPct || 0);
     const diffTxt = `${diffNum >= 0 ? "+" : ""}${diffNum.toFixed(1)}%`;
-    const headTitle =
-      v.shortLabel ||
-      (idx.symbol === "^TWII"
-        ? "全市場3年PE"
-        : idx.symbol === "0050.TW" || idx.symbol === "0052.TW"
-        ? "權值3年PE"
-        : "3年PE估值");
+    const headTitle = v.shortLabel || "3年PE估值";
     const tooltip = `${v.basis || "3年本益比估值"}｜目前 PE ${cur.toFixed(2)}x｜過去3年平均 ${avg.toFixed(2)}x（${diffTxt}）｜3年區間 ${min3.toFixed(1)}x–${max3.toFixed(1)}x｜更新：${v.asOf || "--"} (${v.source || ""})`;
 
     return `
@@ -867,29 +891,44 @@
     const tzTag = isTw ? "TW" : "ET";
     const ruleTag = isTw ? "漲紅跌綠" : "漲綠跌紅";
     const sessionDate = indices[0].sessionDate || "";
-    const inRegWindowNow = isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR";
-    const anyLive = inRegWindowNow && indices.some((idx) => idx.isLive);
+    const usInRegWindow = !isTw && getEtSessionCodeNow() === "REGULAR";
+    const getIdxSess = (idx) => {
+      if (isTw) {
+        const st = getAsianIndexSessionState(idx.symbol);
+        return { isLive: Boolean(idx.isLive) && st.isLive, inLunch: st.inLunch };
+      }
+      return { isLive: Boolean(idx.isLive) && usInRegWindow, inLunch: false };
+    };
+    const anyLive = indices.some((idx) => getIdxSess(idx).isLive);
     const anyEarlyClose = !isTw && !anyLive && indices.some((idx) => isIndexEarlyClose(idx, false, false));
-    const sessionRange = isTw ? "09:00–13:30 TW" : anyEarlyClose ? "09:30–13:00 ET" : "09:30–16:00 ET";
+    const sessionRange = isTw ? "台09:00–13:30 / 日韓08:00–14:30 TW" : anyEarlyClose ? "09:30–13:00 ET" : "09:30–16:00 ET";
     const futSess = !isTw ? getUsFuturesSessionStatus() : null;
     const anyFutLive = !isTw && Boolean(futSess?.isLive) && indices.some((idx) => idx.futures?.price > 0);
-    const lastHm = indices[0].lastTimeET || "";
+    const liveIdxFirst = indices.find((idx) => getIdxSess(idx).isLive) || indices[0];
+    const lastHm = liveIdxFirst.lastTimeET || "";
 
     if (anyLive) {
-      elIndicesSubtitle.textContent = `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · 3年PE估值線 · ${ruleTag}`;
+      elIndicesSubtitle.textContent = isTw
+        ? `交易日 ${sessionDate} 亞股盤中即時走勢 (${lastHm} TW 更新) · 3年PE估值線 · ${ruleTag}`
+        : `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · 3年PE估值線 · ${ruleTag}`;
     } else if (anyFutLive) {
       elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · ${futSess.label}即時報價中 · 3年PE估值線 · ${ruleTag}`;
     } else {
-      elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "正規盤收盤"}走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`;
+      elIndicesSubtitle.textContent = isTw
+        ? `交易日 ${sessionDate} 亞股收盤走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`
+        : `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "正規盤收盤"}走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`;
     }
 
     elIndicesContainer.innerHTML = indices
       .map((idx, i) => {
         const dirClass = idx.isUp ? "up" : "down";
-        const idxIsLive = Boolean(idx.isLive) && inRegWindowNow;
+        const iSess = getIdxSess(idx);
+        const idxIsLive = iSess.isLive;
         const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
         const statusMetaHtml = idxIsLive
           ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
+          : iSess.inLunch
+          ? `<span>午休中 (11:30 TW 復盤)</span>`
           : earlyClose
           ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
           : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
@@ -939,10 +978,18 @@
     if (!rect.width || !rect.height || pts.length < 2) return;
 
     const isTw = state.market === "tw" || idxData.tzLabel === "TW";
-    const inRegWin = isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR";
+    const asianSess = isTw ? getAsianIndexSessionState(idxData.symbol) : null;
+    const inRegWin = isTw ? Boolean(asianSess?.isLive) : getEtSessionCodeNow() === "REGULAR";
     const chartIsLive = Boolean(idxData.isLive) && inRegWin;
+    const chartInLunch = Boolean(asianSess?.inLunch);
     const chartEarlyClose = isIndexEarlyClose(idxData, isTw, chartIsLive);
-    const totalSessionMins = isTw ? 270 : chartEarlyClose ? 210 : 390;
+    const defaultOpen = isTw ? (idxData.symbol === "^TWII" ? "09:00" : "08:00") : "09:30";
+    const defaultClose = isTw ? (idxData.symbol === "^TWII" ? "13:30" : "14:30") : chartEarlyClose ? "13:00" : "16:00";
+    const openHm = idxData.openHm || defaultOpen;
+    const closeHm = idxData.closeHm || defaultClose;
+    const openMins = hmToMinutes(openHm) ?? (isTw ? 540 : 570);
+    const closeMins = hmToMinutes(closeHm) ?? (isTw ? 810 : 960);
+    const totalSessionMins = Math.max(60, closeMins - openMins);
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
@@ -969,8 +1016,8 @@
     const range = maxVal - minVal;
 
     const xAt = (i) => {
-      if (chartIsLive) {
-        const m = parseSessionMinutesFromOpen(pts[i]?.et, isTw);
+      if (chartIsLive || chartInLunch) {
+        const m = parseSessionMinutesFromOpen(pts[i]?.et, openHm, closeHm);
         if (m !== null) {
           return padX + (m / totalSessionMins) * plotW;
         }
@@ -1045,11 +1092,11 @@
     ctx.fillStyle = isDark ? "#64748b" : "#94a3b8";
     ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = "left";
-    ctx.fillText(idxData.openHm || (isTw ? "09:00" : "09:30"), padX, h - 3);
+    ctx.fillText(openHm, padX, h - 3);
     ctx.textAlign = "center";
     ctx.fillText(idxData.midHm || (isTw ? "11:15" : chartEarlyClose ? "11:15" : "12:45"), w / 2, h - 3);
     ctx.textAlign = "right";
-    ctx.fillText(idxData.closeHm || (isTw ? "13:30" : chartEarlyClose ? "13:00" : "16:00"), w - padX, h - 3);
+    ctx.fillText(closeHm, w - padX, h - 3);
 
     if (hoverIndex !== null && pts[hoverIndex]) {
       const hp = pts[hoverIndex];
@@ -2835,6 +2882,8 @@
     "^IXIC": ".IXIC",
     "^GSPC": ".SPX",
     "^TWII": ".TWII",
+    "^N225": ".N225",
+    "^KS11": ".KS11",
     "0050.TW": "0050.TW",
     "0052.TW": "0052.TW",
   };
@@ -3165,13 +3214,17 @@
 
         const mktStatus = String(cq.curmktstatus || "").toUpperCase();
         const isFreshTick = !regMs || Date.now() - regMs < 45 * 60 * 1000;
-        const isLive = mktStatus === "REG_MKT" && inRegularWindow && isFreshTick;
+        const asianSt = isTw ? getAsianIndexSessionState(idxObj.symbol) : null;
+        const idxInRegWin = isTw ? Boolean(asianSt?.isLive) : etSessionNow === "REGULAR";
+        const idxInLunch = Boolean(asianSt?.inLunch);
+        const isLive = mktStatus === "REG_MKT" && idxInRegWin && isFreshTick;
         const cnbcDate = regMs ? (isTw ? formatTwDateStr(regMs) : formatEtDateStr(regMs)) : idxObj.sessionDate;
+        const fallbackCloseHm = idxObj.closeHm || (isTw ? (idxObj.symbol === "^TWII" ? "13:30" : "14:30") : "16:00");
         const cnbcHm = regMs
           ? isTw
             ? formatTwHmStr(regMs)
             : formatEtHmStr(regMs)
-          : idxObj.lastTimeET || (isTw ? "13:30" : "16:00");
+          : idxObj.lastTimeET || fallbackCloseHm;
 
         if (regTs >= (idxObj.quoteTs || 0) - 5 || cnbcDate > (idxObj.sessionDate || "") || idxObj.isLive !== isLive) {
           const rawPrev = parseCnbcNum(cq.previous_day_closing);
@@ -3201,8 +3254,15 @@
           idxObj.isUp = idxObj.change >= 0;
           idxObj.sessionDate = cnbcDate;
           idxObj.isLive = isLive;
-          idxObj.statusLabel = isLive ? "盤中即時" : idxObj.isEarlyClose ? "提早收盤 (13:00 ET)" : "收盤";
-          idxObj.lastTimeET = isLive ? cnbcHm : isTw ? "13:30" : idxObj.isEarlyClose ? "13:00" : "16:00";
+          idxObj.inLunch = idxInLunch;
+          idxObj.statusLabel = isLive
+            ? "盤中即時"
+            : idxInLunch
+            ? "午休 (11:30 復盤)"
+            : idxObj.isEarlyClose
+            ? "提早收盤 (13:00 ET)"
+            : "收盤";
+          idxObj.lastTimeET = isLive ? cnbcHm : idxInLunch ? cnbcHm : isTw ? fallbackCloseHm : idxObj.isEarlyClose ? "13:00" : "16:00";
           idxObj.quoteTs = regTs;
           anyUpdated = true;
 
@@ -3410,7 +3470,12 @@
       fetchJsonSafe(`${liveBase}/${qFile}${rawSuffix}`),
     ]);
     const mCache = state.cache[curMarket];
-    return pickFresherPayload(cdnQ, rawQ, mCache?.baseQuotes);
+    const qCands = [cdnQ, rawQ, mCache?.baseQuotes].filter(Boolean);
+    const prefQ =
+      curMarket === "tw"
+        ? qCands.filter((p) => (p.indices || []).some((x) => x.symbol === "^N225"))
+        : qCands;
+    return pickFresherPayload(...(prefQ.length ? prefQ : qCands));
   }
 
   function triggerTickFlash(el, dir) {
@@ -3450,11 +3515,14 @@
         pillEl.textContent = `${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})`;
       }
       const dateRowEl = card.querySelector(".index-date");
-      const idxIsLive = Boolean(idx.isLive) && (isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR");
+      const asianSt = isTw ? getAsianIndexSessionState(idx.symbol) : null;
+      const idxIsLive = Boolean(idx.isLive) && (isTw ? Boolean(asianSt?.isLive) : getEtSessionCodeNow() === "REGULAR");
       if (dateRowEl) {
         const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
         const statusMetaHtml = idxIsLive
           ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
+          : asianSt?.inLunch
+          ? `<span>午休中 (11:30 TW 復盤)</span>`
           : earlyClose
           ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
           : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
@@ -4913,10 +4981,20 @@
       if (state.market !== curMarket) return;
 
       const mCache = state.cache[curMarket];
-      const nextBaseQ = pickFresherPayload(cdnQ, rawQ, localQ, mCache?.baseQuotes);
+      const qCands = [cdnQ, rawQ, localQ, mCache?.baseQuotes].filter(Boolean);
+      const prefQCands =
+        curMarket === "tw"
+          ? qCands.filter((p) => (p.indices || []).some((x) => x.symbol === "^N225"))
+          : qCands;
+      const nextBaseQ = pickFresherPayload(...(prefQCands.length ? prefQCands : qCands));
       const insCands = [cdnI, liveI, localI, mCache?.insights].filter(Boolean);
-      const richInsCands = insCands.filter((p) => p.indexValuations && Object.keys(p.indexValuations).length > 0);
-      const nextI = pickFresherPayload(...(richInsCands.length ? richInsCands : insCands));
+      const richInsCands = insCands.filter((p) => {
+        const iv = p.indexValuations;
+        if (!iv || !Object.keys(iv).length) return false;
+        return curMarket === "tw" ? Boolean(iv["^N225"] && iv["^KS11"]) : true;
+      });
+      const fallbackRichIns = insCands.filter((p) => p.indexValuations && Object.keys(p.indexValuations).length > 0);
+      const nextI = pickFresherPayload(...(richInsCands.length ? richInsCands : fallbackRichIns.length ? fallbackRichIns : insCands));
       const nextF = pickFresherPayload(cdnF, liveF, localF, mCache?.flash);
 
       if (nextBaseQ) {

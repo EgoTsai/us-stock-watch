@@ -1512,7 +1512,9 @@ def fetch_index_pe_valuations(
         "^DJI": ("https://worldperatio.com/index/dow-jones/", "道瓊 3年歷史本益比", "3年PE估值"),
         "^IXIC": ("https://worldperatio.com/index/nasdaq-100/", "納斯達克 3年本益比基準", "3年PE估值"),
         "^GSPC": ("https://worldperatio.com/index/sp-500/", "標普500 3年歷史本益比", "3年PE估值"),
-        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股全市場上市公司 3年歷史本益比", "全市場3年PE"),
+        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股全市場 3年歷史本益比", "3年PE估值"),
+        "^N225": ("https://worldperatio.com/area/japan/", "日股全市場 3年歷史本益比", "3年PE估值"),
+        "^KS11": ("https://worldperatio.com/area/south-korea/", "韓股全市場 3年歷史本益比", "3年PE估值"),
     }
     cutoff_iso = (dt.date.today() - dt.timedelta(days=365 * 3)).isoformat()
     fm_ids = ["2330", "2454", "2317", "2308", "2382"]
@@ -1520,7 +1522,7 @@ def fetch_index_pe_valuations(
     wpe_res: dict[str, dict | None] = {}
     fm_res: dict[str, dict[str, float]] = {}
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=9) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=11) as pool:
         f_wpe = {sym: pool.submit(_fetch_worldperatio_3y, u, b, sl) for sym, (u, b, sl) in wpe_jobs.items()}
         f_fm = {sid: pool.submit(_fetch_finmind_stock_per, sid, cutoff_iso) for sid in fm_ids}
         for sym, fut in f_wpe.items():
@@ -1535,9 +1537,11 @@ def fetch_index_pe_valuations(
             us_vals[sym] = val
 
     tw_vals: dict[str, dict] = {}
-    if wpe_res.get("^TWII") or (existing_tw or {}).get("^TWII"):
-        tw_vals["^TWII"] = wpe_res.get("^TWII") or (existing_tw or {})["^TWII"]
-        tw_vals["^TWII"]["shortLabel"] = "全市場3年PE"
+    for sym in ("^TWII", "^N225", "^KS11"):
+        val = wpe_res.get(sym) or (existing_tw or {}).get(sym)
+        if val:
+            val["shortLabel"] = "3年PE估值"
+            tw_vals[sym] = val
 
     # Build apples-to-apples 3Y harmonic constituent-weighted P/E for 0050 & 0052
     valid_sets = [set(fm_res[s].keys()) for s in fm_ids if fm_res.get(s)]
@@ -3001,9 +3005,44 @@ def fetch_tech30_flash() -> list[dict]:
 
 
 TW_INDICES = [
-    {"symbol": "^TWII", "cnbcSymbol": ".TWII", "displaySymbol": "TAIEX", "name": "台股加權指數", "enName": "TAIEX Weighted Index"},
-    {"symbol": "0050.TW", "cnbcSymbol": "0050.TW", "displaySymbol": "0050", "name": "元大台灣50", "enName": "Yuanta Taiwan Top 50 ETF"},
-    {"symbol": "0052.TW", "cnbcSymbol": "0052.TW", "displaySymbol": "0052", "name": "富邦科技 (半導體領航)", "enName": "Fubon Taiwan Technology ETF"},
+    {
+        "symbol": "^TWII",
+        "cnbcSymbol": ".TWII",
+        "displaySymbol": "TAIEX",
+        "name": "台股加權指數",
+        "enName": "TAIEX Weighted Index",
+        "openMin": 9 * 60,
+        "closeMin": 13 * 60 + 30,
+        "openHm": "09:00",
+        "midHm": "11:15",
+        "closeHm": "13:30",
+    },
+    {
+        "symbol": "^N225",
+        "cnbcSymbol": ".N225",
+        "displaySymbol": "N225",
+        "name": "日經 225 指數",
+        "enName": "Nikkei 225 Index (Japan)",
+        "openMin": 8 * 60,
+        "closeMin": 14 * 60 + 30,
+        "lunchStartMin": 10 * 60 + 32,
+        "lunchEndMin": 11 * 60 + 30,
+        "openHm": "08:00",
+        "midHm": "11:15",
+        "closeHm": "14:30",
+    },
+    {
+        "symbol": "^KS11",
+        "cnbcSymbol": ".KS11",
+        "displaySymbol": "KOSPI",
+        "name": "韓國綜合指數",
+        "enName": "KOSPI Index (South Korea)",
+        "openMin": 8 * 60,
+        "closeMin": 14 * 60 + 30,
+        "openHm": "08:00",
+        "midHm": "11:15",
+        "closeHm": "14:30",
+    },
 ]
 
 TW_WATCHLIST = [
@@ -3406,6 +3445,14 @@ def build_tw_index_data(
     highs = quote_ind.get("high") or []
     lows = quote_ind.get("low") or []
 
+    open_min = int(idx_cfg.get("openMin", 9 * 60))
+    close_min = int(idx_cfg.get("closeMin", 13 * 60 + 30))
+    lunch_start = idx_cfg.get("lunchStartMin")
+    lunch_end = idx_cfg.get("lunchEndMin")
+    open_hm = str(idx_cfg.get("openHm", "09:00"))
+    mid_hm = str(idx_cfg.get("midHm", "11:15"))
+    close_hm = str(idx_cfg.get("closeHm", "13:30"))
+
     by_date: dict[str, list[tuple[int, float, float, float]]] = {}
     for i, ts in enumerate(timestamps):
         c = closes[i] if i < len(closes) else None
@@ -3417,7 +3464,7 @@ def build_tw_index_data(
         if d_tw.weekday() >= 5:
             continue
         hm = d_tw.hour * 60 + d_tw.minute
-        if 9 * 60 <= hm <= 13 * 60 + 35:
+        if open_min <= hm <= close_min + 5:
             d_key = d_tw.strftime("%Y-%m-%d")
             by_date.setdefault(d_key, []).append((ts, float(c), float(h), float(l)))
 
@@ -3432,10 +3479,12 @@ def build_tw_index_data(
     prev_bars = by_date[sorted_dates[target_idx - 1]] if target_idx > 0 else []
 
     q_reg_time = int(tq.get("ts") or q.get("regularMarketTime") or 0)
+    in_lunch = bool(lunch_start is not None and lunch_end is not None and lunch_start <= hm_now < lunch_end)
     is_live = bool(
         (target_date == today_key or bool(tq))
         and now_tw.weekday() < 5
-        and (9 * 60 <= hm_now < 13 * 60 + 32)
+        and (open_min <= hm_now < close_min + 2)
+        and not in_lunch
     )
 
     twse_last = tq.get("last")
@@ -3468,10 +3517,12 @@ def build_tw_index_data(
         prev_close = round(twse_prev, 2)
     elif cnbc_prev is not None and cnbc_prev > 0 and not cnbc_preopen_unch:
         prev_close = round(cnbc_prev, 2)
-    elif sym != "^TWII" and q.get("regularMarketPreviousClose") and abs(float(q["regularMarketPreviousClose"]) - close_price) > 1e-6:
+    elif sym not in ("^TWII", "^N225", "^KS11") and q.get("regularMarketPreviousClose") and abs(float(q["regularMarketPreviousClose"]) - close_price) > 1e-6:
         prev_close = round(float(q["regularMarketPreviousClose"]), 2)
     elif prev_bars:
         prev_close = round(prev_bars[-1][1], 2)
+    elif q.get("regularMarketPreviousClose"):
+        prev_close = round(float(q["regularMarketPreviousClose"]), 2)
     elif cnbc_prev is not None and cnbc_prev > 0:
         prev_close = round(cnbc_prev, 2)
     else:
@@ -3501,10 +3552,10 @@ def build_tw_index_data(
         live_hm = dt.datetime.fromtimestamp(live_ts, TW_TZ).strftime("%H:%M")
         if not points or abs(points[-1]["p"] - close_price) > 0.005 or points[-1]["et"] != live_hm:
             points.append({"t": live_ts, "et": live_hm, "p": close_price})
-    elif points and abs(points[-1]["p"] - close_price) > 0.01:
-        points.append({"t": points[-1]["t"] + 60, "et": "13:30", "p": close_price})
+    elif points and abs(points[-1]["p"] - close_price) > 0.01 and not in_lunch:
+        points.append({"t": points[-1]["t"] + 60, "et": close_hm, "p": close_price})
 
-    last_time_tw = points[-1]["et"] if points else ("13:30" if not is_live else now_tw.strftime("%H:%M"))
+    last_time_tw = points[-1]["et"] if points else (close_hm if not is_live else now_tw.strftime("%H:%M"))
     quote_ts = q_reg_time or (points[-1]["t"] if points else int(now_tw.timestamp()))
 
     return {
@@ -3514,12 +3565,13 @@ def build_tw_index_data(
         "enName": idx_cfg["enName"],
         "sessionDate": target_date,
         "isLive": is_live,
-        "statusLabel": "盤中即時" if is_live else "收盤",
+        "inLunch": in_lunch,
+        "statusLabel": "盤中即時" if is_live else ("午休 (11:30 復盤)" if in_lunch else "收盤"),
         "lastTimeET": last_time_tw,
         "tzLabel": "TW",
-        "openHm": "09:00",
-        "midHm": "11:15",
-        "closeHm": "13:30",
+        "openHm": open_hm,
+        "midHm": mid_hm,
+        "closeHm": close_hm,
         "quoteTs": int(quote_ts),
         "close": close_price,
         "prevClose": prev_close,
@@ -3923,6 +3975,8 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         tw_payload = json.loads(tw_path.read_text(encoding="utf-8"))
     except Exception:
         return False
+    if [x.get("symbol") for x in (tw_payload.get("indices") or [])] != [x["symbol"] for x in TW_INDICES]:
+        return False
 
     yc = YahooClient()
     tw_all_syms = list({x["symbol"] for x in TW_INDICES} | {x["symbol"] for x in TW_WATCHLIST})
@@ -4116,10 +4170,19 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
     hm_tw = now_tw.hour * 60 + now_tw.minute
     tw_is_live = bool(now_tw.weekday() < 5 and (9 * 60 <= hm_tw < 13 * 60 + 32))
     tw_today_str = now_tw.strftime("%Y-%m-%d")
+    tw_idx_cfg_map = {x["symbol"]: x for x in TW_INDICES}
     tw_idx_cnbc = {x["symbol"]: x.get("cnbcSymbol", x["symbol"]) for x in TW_INDICES}
 
     for idx_obj in tw_payload.get("indices") or []:
         sym = idx_obj.get("symbol", "")
+        icfg = tw_idx_cfg_map.get(sym, {})
+        o_min = int(icfg.get("openMin", 9 * 60))
+        c_min = int(icfg.get("closeMin", 13 * 60 + 30))
+        l_s = icfg.get("lunchStartMin")
+        l_e = icfg.get("lunchEndMin")
+        idx_lunch = bool(l_s is not None and l_e is not None and l_s <= hm_tw < l_e)
+        idx_live = bool(now_tw.weekday() < 5 and (o_min <= hm_tw < c_min + 2) and not idx_lunch)
+
         tq = twse_map.get(sym, {})
         cq = _cnbc_tw_lookup(cnbc_map, sym, tw_idx_cnbc.get(sym))
         q = q_map.get(sym, {})
@@ -4132,7 +4195,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             continue
         cnbc_prev_val = _parse_cnbc_float(cq.get("previous_day_closing"))
         raw_prev = tq.get("prev") or cnbc_prev_val
-        if not tw_is_live and raw_prev is not None and abs(last_p - raw_prev) < 1e-6 and idx_obj.get("prevClose") and abs(last_p - float(idx_obj["prevClose"])) > 1e-6:
+        if not idx_live and raw_prev is not None and abs(last_p - raw_prev) < 1e-6 and idx_obj.get("prevClose") and abs(last_p - float(idx_obj["prevClose"])) > 1e-6:
             prev_c = float(idx_obj["prevClose"])
         else:
             prev_c = raw_prev or float(idx_obj.get("prevClose") or last_p)
@@ -4144,10 +4207,11 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         idx_obj["change"] = round(chg, 2)
         idx_obj["changePct"] = round(chg_pct, 2)
         idx_obj["isUp"] = chg >= 0
-        idx_obj["isLive"] = tw_is_live
-        idx_obj["statusLabel"] = "盤中即時" if tw_is_live else "收盤"
+        idx_obj["isLive"] = idx_live
+        idx_obj["inLunch"] = idx_lunch
+        idx_obj["statusLabel"] = "盤中即時" if idx_live else ("午休 (11:30 復盤)" if idx_lunch else "收盤")
         idx_obj["quoteTs"] = q_ts
-        if tw_is_live:
+        if idx_live:
             idx_obj["sessionDate"] = tw_today_str
         hi_v = tq.get("high") or _parse_cnbc_float(cq.get("high"))
         lo_v = tq.get("low") or _parse_cnbc_float(cq.get("low"))
@@ -4155,7 +4219,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             idx_obj["high"] = round(max(float(hi_v), last_p), 2)
         if lo_v is not None and float(lo_v) > 0:
             idx_obj["low"] = round(min(float(lo_v), last_p), 2)
-        if tw_is_live:
+        if idx_live:
             live_hm = dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%H:%M")
             idx_obj["lastTimeET"] = live_hm
             pts = idx_obj.get("points") or []
