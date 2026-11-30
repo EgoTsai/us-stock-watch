@@ -325,12 +325,12 @@
     }
     if (elHeadingCio) {
       elHeadingCio.textContent = isTw
-        ? "投資長 (CIO & CRO) 台股 AI 供應鏈＆ETF 操作建議"
+        ? "投資長 (CIO & CRO) 台股觀察名單動態操作建議"
         : "投資長 (CIO & CRO) 觀察名單前 6 大操作建議";
     }
     if (elCioSubtitle) {
       elCioSubtitle.textContent = isTw
-        ? "依據加權指數、台積電 ADR 溢價、外資動向與 AI 伺服器供應鏈位階動態更新"
+        ? "依據你目前的台股自選觀察名單、加權3年PE、CNN情緒、技術位階與低接區間即時動態調整"
         : "動態掃描自選觀察名單即時價位、52週位階、6H頭條情緒與 VIX 波動率，精選前 6 大操作焦點";
     }
     if (elFooterColorRule) {
@@ -1670,11 +1670,317 @@
     };
   }
 
+  const TW_CIO_PROFILES = {
+    "2330.TW": { role: "先進製程與 CoWoS 獨佔龍頭", style: "core_semi", thesis: "2/3 奈米與先進封裝訂單能見度高，拉回支撐帶皆為中長線左側分批首選。" },
+    "2454.TW": { role: "AI 邊緣晶片 ＆ 雲端 ASIC", style: "core_semi", thesis: "受惠旗艦手機與雲端大廠自研 ASIC 專案放量，回測均線具波段承接價值。" },
+    "2317.TW": { role: "AI 伺服器整機櫃龍頭", style: "core_ai", thesis: "掌握輝達整機櫃主力份額且具估值保護，適合沿支撐帶左側分批佈局。" },
+    "2382.TW": { role: "CSP AI 伺服器主力", style: "core_ai", thesis: "雲端大廠伺服器出貨穩定，震盪回檔時留意季線與殖利率雙重支撐。" },
+    "3017.TW": { role: "AI 液冷散熱龍頭", style: "high_beta", thesis: "水冷板市佔高但股性活潑，左側買盤嚴守回檔支撐帶、忌盤中追高。" },
+    "6669.TW": { role: "純 CSP AI 伺服器", style: "high_beta", thesis: "深度綁定美系雲端大廠自研伺服器，高價高波動宜分批低接控管部位。" },
+    "2308.TW": { role: "AI 電源與液冷樞紐", style: "core_ai", thesis: "資料中心電源與散熱護城河穩固，深跌至年線附近常提供優質折價買點。" },
+    "3711.TW": { role: "先進封測龍頭", style: "core_semi", thesis: "承接 CoWoS 外溢與高階封測需求，拉回支撐帶分批佈局勝率佳。" },
+    "3661.TW": { role: "高階 ASIC 矽智財", style: "high_beta", thesis: "高彈性 IP 股受美股科技情緒牽動大，僅宜等回測支撐確認止穩後小倉分批。" },
+    "3443.TW": { role: "台積電生態系 ASIC", style: "high_beta", thesis: "與先進製程緊密連動，高本益比標的務必嚴格照低接區間分批操作。" },
+    "3231.TW": { role: "AI 伺服器組裝核心", style: "core_ai", thesis: "估值相對親民且受惠 GPU 基板與機櫃放量，拉回區間具防禦承接力。" },
+    "2345.TW": { role: "800G AI 交換器龍頭", style: "high_beta", thesis: "雲端高速網通升級核心贏家，波動較大宜採回檔分批策略。" },
+    "0050.TW": { role: "台灣前 50 大市值核心", style: "index", thesis: "涵蓋台積電與權值龍頭，大盤拉回或落入低接帶時最適合左側紀律加碼。" },
+    "006208.TW": { role: "低內扣台灣 50 指數", style: "index", thesis: "長線追蹤台灣 50 權值成長，逢指數回檔分批承接省心且具複利優勢。" },
+    "0052.TW": { role: "高含積量科技 ETF", style: "index", thesis: "高度聚焦台灣半導體與科技權值，適合看好先進製程但想分散個股波動者。" },
+    "00878.TW": { role: "防禦高股息 ETF", style: "defensive", thesis: "波動較低具息收保護，落入季年線下方低接帶可作為資金防禦配置。" },
+    "0056.TW": { role: "台灣高股息 ETF", style: "defensive", thesis: "高配息防禦屬性，適合拉回支撐區逢低布局、不追除息前高價。" },
+    "00919.TW": { role: "精選高息 ETF", style: "defensive", thesis: "高息族群波動相對溫和，以回檔支撐帶分批布局降低持有成本。" },
+    "00631L.TW": { role: "台股 2 倍做多槓桿 ETF", style: "leveraged", thesis: "日內 2 倍複利槓桿具高波動耗損，嚴守大盤回檔分批與急漲調節紀律。" },
+    "2327.TW": { role: "全球被動元件龍頭", style: "core_ai", thesis: "車用與 AI 高階電容產品組合升級，回測低接支撐帶具備波段修復空間。" },
+    "2603.TW": { role: "貨櫃航運龍頭", style: "high_beta", thesis: "景氣循環與運價波動顯著，操作嚴守不追高、僅於低檔支撐區做區間配置。" },
+    "2881.TW": { role: "金控獲利龍頭", style: "defensive", thesis: "金融防禦與股息護城河穩健，拉回均線支撐帶適合中長線低接。" },
+    "2303.TW": { role: "成熟製程晶圓代工", style: "defensive", thesis: "低估值與高股息保護明顯，適合區間低接、逢反彈至壓力帶調節。" },
+  };
+
+  function getTwCioProfile(sq) {
+    if (TW_CIO_PROFILES[sq.symbol]) return TW_CIO_PROFILES[sq.symbol];
+    const code = String(sq.displaySymbol || sq.symbol).toUpperCase();
+    const nm = String(sq.name || "");
+    if (/L$/.test(code) || nm.includes("正2") || nm.includes("反1") || nm.includes("2X")) {
+      return {
+        role: "槓桿型 ETF",
+        style: "leveraged",
+        thesis: "槓桿型商品波動放大且具震盪耗損，急跌嚴禁盲目重壓，急漲宜分批鎖利調節。",
+      };
+    }
+    if (/^(0056|00878|00919|00713|00929|2412|288)/.test(code) || nm.includes("高股息") || nm.includes("高息")) {
+      return {
+        role: "防禦 / 息收標的",
+        style: "defensive",
+        thesis: "偏防禦與息收屬性，左側買盤耐心等拉回支撐區分批承接即可。",
+      };
+    }
+    if (code.startsWith("00")) {
+      return {
+        role: "台股主題 ETF",
+        style: "index",
+        thesis: "一籃子分散個股風險，對照低接區間於大盤回檔時分批佈局最穩健。",
+      };
+    }
+    return {
+      role: "自選台股標的",
+      style: "equity",
+      thesis: "依即時均線位階、RSI 與量能紀律執行左側分批，不追盤中高乖離。",
+    };
+  }
+
+  function buildLiveTwCioAdvisory() {
+    const stocksQuotes = state.quotesData?.watchlist || [];
+    const indicesData = state.quotesData?.indices || [];
+    const stockInsights = state.insightsData?.stocks || {};
+    if (!stocksQuotes.length) {
+      return {
+        regimeTag: "目前台股自選名單為空",
+        regimeTone: "neutral",
+        regimeSummary: "請點擊上方「✏️ 新增修改觀察名單」加入想追蹤的台股或 ETF，投資長將立即為你的名單動態產出左側操作建議。",
+        cards: [],
+        scannerBullets: [],
+      };
+    }
+
+    const iMap = new Map(indicesData.map((x) => [x.symbol, x]));
+    const taiex = iMap.get("^TWII") || {};
+    const taiexP = Number(taiex.close) || 0;
+    const taiexChg = Number(taiex.changePct) || 0;
+    const cnnFg = state.insightsData?.cnnFearGreed || {};
+    const twPe = state.insightsData?.indexValuations?.["^TWII"] || {};
+
+    let macroTag = "";
+    if (twPe.currentPe && twPe.avg3yPe) {
+      macroTag += `台股大盤 PE ${Number(twPe.currentPe).toFixed(1)}x（3年均 ${Number(twPe.avg3yPe).toFixed(1)}x，${twPe.status || ""}）`;
+    }
+    if (cnnFg.score !== undefined && cnnFg.score !== null) {
+      macroTag += `${macroTag ? "、" : ""}美股 CNN 恐懼貪婪 ${Math.round(Number(cnnFg.score))}（${cnnFg.ratingZh || ""}）`;
+    }
+    const macroPrefix = macroTag ? `${macroTag}。` : "";
+
+    let regimeTag = "";
+    let regimeTone = "neutral";
+    let regimeSummary = "";
+    if (taiexChg <= -1.2) {
+      regimeTag = `外資調節震盪期 (加權 ${formatSignedPct(taiexChg)})`;
+      regimeTone = "caution";
+      regimeSummary =
+        `${macroPrefix}台股加權指數報 ${formatNumber(taiexP)}（${formatSignedPct(taiexChg)}），盤面出現回檔測試支撐。` +
+        `以下依你目前的 ${stocksQuotes.length} 檔自選觀察名單動態篩選優先標的，嚴守左側「買黑不買紅、落入低接區再分批」紀律。`;
+    } else if (taiexChg >= 1.0) {
+      regimeTag = `多頭攻堅順風期 (加權 ${formatSignedPct(taiexChg)})`;
+      regimeTone = "bull";
+      regimeSummary =
+        `${macroPrefix}加權指數走強至 ${formatNumber(taiexP)}（${formatSignedPct(taiexChg)}），盤面買盤活絡。` +
+        `以下依你目前的 ${stocksQuotes.length} 檔自選名單動態評比：已入低接帶標的續抱或溫和分批，急漲槓桿與偏高標的忌追價、逢壓留意調節。`;
+    } else {
+      regimeTag = `區間換手・個股表現期 (加權 ${formatSignedPct(taiexChg)})`;
+      regimeTone = "neutral";
+      regimeSummary =
+        `${macroPrefix}加權指數於 ${formatNumber(taiexP)}（${formatSignedPct(taiexChg)}）整理換手。` +
+        `以下完全依據你目前的 ${stocksQuotes.length} 檔自選觀察名單即時位階、RSI 與低接區間動態排序，優先聚焦最具行動價值的焦點標的。`;
+    }
+
+    const scored = [];
+    for (const sq of stocksQuotes) {
+      const price = Number(sq.price) || 0;
+      if (price <= 0) continue;
+
+      const sym = sq.symbol;
+      const prof = getTwCioProfile(sq);
+      const chg = Number(sq.changePct) || 0;
+      const dayHi = Number(sq.dayHigh) || price;
+      const dayLo = Number(sq.dayLow) || price;
+      const prevC = Number(sq.prevClose) || price;
+      const high52 = Math.max(Number(sq.high52w) || price, price);
+      const dd52w = high52 > 0 ? ((price - high52) / high52) * 100 : 0;
+      const rangePct = prevC > 0 && dayHi > dayLo ? ((dayHi - dayLo) / prevC) * 100 : 0;
+      const alphaTw = chg - taiexChg;
+
+      const ins = stockInsights[sym] || {};
+      const sig = ins.cioSignal || {};
+      const sent = ins.sentiment || {};
+      const buyPct = Number(sent.buyPct ?? 50);
+      const sellPct = Number(sent.sellPct ?? 50);
+      const allHeadlines = ins.headlines || [];
+      const cioScore = Number(sig.score ?? 50);
+      const inZone = isPriceInBuyZone(sig, price);
+      const zoneText = sig.zoneText || "";
+      const rsi14 = sig.rsi14;
+
+      // Priority score for selecting TOP 6 most actionable cards from user's TW watchlist
+      let priority = 0;
+      if (inZone && cioScore >= 68) priority += 26 + (cioScore - 65) * 0.85;
+      else if (inZone && cioScore >= 60) priority += 18 + (cioScore - 58) * 0.6;
+      else if (cioScore <= 38) priority += 20 + (42 - cioScore) * 0.7; // Overheated / leveraged trim alert!
+      else priority += cioScore * 0.25;
+
+      priority += Math.min(22, Math.abs(chg) * 3.8);
+      if (Math.abs(alphaTw) >= 1.5) priority += Math.min(10, Math.abs(alphaTw) * 1.8);
+      if (sig.eventRisk) priority += 18;
+      if (prof.style === "leveraged" && Math.abs(chg) >= 3.0) priority += 12;
+      if (prof.style === "core_semi" || prof.style === "index") priority += 4;
+      if (allHeadlines.length > 0 && allHeadlines[0]?.within6h) priority += 4;
+
+      // Determine left-side action & institutional commentary
+      let action = sig.action || "區間觀望";
+      let actionType = "hold";
+      let focusTag = "自選焦點";
+      let detail = "";
+      const rsiTxt = Number.isFinite(Number(rsi14)) ? `RSI ${Math.round(Number(rsi14))}，` : "";
+      const zoneHint = zoneText ? `建議對照參考區間「${zoneText}」。` : "";
+
+      if (sig.eventRisk) {
+        action = "利空衝擊・等止跌";
+        actionType = "alert";
+        focusTag = "事件風控警戒";
+        detail = `受消息面牽動修正 ${formatSignedPct(chg)}（${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}事件發酵期嚴禁左側硬接飛刀，靜待量縮止跌紅 K 再評估。`;
+      } else if (prof.style === "leveraged") {
+        if (chg >= 3.5) {
+          action = "急彈調節・落袋減碼";
+          actionType = "watch";
+          focusTag = "槓桿獲利管理";
+          detail = `單日強彈 ${formatSignedPct(chg)}（現報 NT$${formatNumber(price)}，${rsiTxt}區間 ${formatNumber(dayLo)}–${formatNumber(dayHi)}）。${prof.thesis}${zoneHint}`;
+        } else if (chg <= -3.5) {
+          action = "高波急殺・極深才釣";
+          actionType = "alert";
+          focusTag = "槓桿風控警示";
+          detail = `單日重挫 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，距 52 週高點 ${dd52w.toFixed(1)}%）。槓桿型 ETF 震盪耗損大，切忌半山腰重壓攤平；${zoneHint}`;
+        } else {
+          action = inZone ? "極深支撐・輕倉試釣" : "槓桿忌追高";
+          actionType = "watch";
+          focusTag = "槓桿紀律提示";
+          detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}${zoneHint}`;
+        }
+      } else if (inZone && cioScore >= 75) {
+        action = "左側低接・分批進場";
+        actionType = "bull";
+        focusTag = "左側低接首選";
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合評分達 ${cioScore} 分。${prof.thesis}${zoneHint}`;
+      } else if (inZone && cioScore >= 63) {
+        action = chg >= 3.5 ? "入區轉強・回測再接" : "分批佈局・已入低接帶";
+        actionType = "bull";
+        focusTag = "低接帶佈局";
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}跑贏大盤 ${formatSignedPct(alphaTw)}），位階處於低接參考帶內（評分 ${cioScore} 分）。${prof.thesis}${zoneHint}`;
+      } else if (cioScore <= 42 || (!inZone && chg >= 3.0)) {
+        action = "偏高警戒・耐心等回";
+        actionType = "watch";
+        focusTag = "防追高提醒";
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比已轉弱（評分 ${cioScore} 分）。${prof.thesis}切忌追高，${zoneHint}`;
+      } else if (chg <= -3.0) {
+        action = "急跌回測・盯支撐承接";
+        actionType = "watch";
+        focusTag = "急跌折價掃描";
+        detail = `單日拉回 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}待隔盤確認不破低點再按階梯分批，${zoneHint}`;
+      } else {
+        action = inZone ? "支撐觀察・逢黑小批" : "區間觀望・待拉回";
+        actionType = "hold";
+        focusTag = "自選位階追蹤";
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評分 ${cioScore} 分）。${prof.thesis}${zoneHint}`;
+      }
+
+      scored.push({
+        symbol: sym,
+        displaySymbol: sq.displaySymbol || sym,
+        name: sq.name || sym,
+        price: round2(price),
+        changePct: round2(chg),
+        dd52w: Number(dd52w.toFixed(1)),
+        rangePct: Number(rangePct.toFixed(1)),
+        buyPct,
+        sellPct,
+        cioScore,
+        cioAction: sig.action || action,
+        zoneText,
+        inBuyZone: inZone,
+        role: prof.role,
+        focusTag,
+        score: priority,
+        action,
+        actionType,
+        detail,
+        allHeadlines,
+      });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    const selected = scored.slice(0, Math.min(6, scored.length));
+
+    const usedTitles = new Set();
+    const cards = selected.map((it, i) => {
+      const hl = pickCleanCioHeadline(it.symbol, it.allHeadlines, usedTitles);
+      if (hl?.title) usedTitles.add(hl.title);
+      return {
+        rank: i + 1,
+        symbol: it.symbol,
+        displaySymbol: it.displaySymbol,
+        name: it.name,
+        price: it.price,
+        changePct: it.changePct,
+        dd52w: it.dd52w,
+        rangePct: it.rangePct,
+        buyPct: it.buyPct,
+        sellPct: it.sellPct,
+        cioScore: it.cioScore,
+        cioAction: it.cioAction,
+        zoneText: it.zoneText,
+        inBuyZone: it.inBuyZone,
+        role: it.role,
+        focusTag: it.focusTag,
+        title: `${it.displaySymbol} ${it.name} (NT$${formatNumber(it.price)})`,
+        action: it.action,
+        actionType: it.actionType,
+        detail: it.detail,
+        headlineTitle: hl?.title || "",
+        headlineSource: hl?.source || "",
+        headlineUrl: hl?.url || "",
+      };
+    });
+
+    const validList = stocksQuotes.filter((s) => Number(s.price) > 0);
+    const upCnt = validList.filter((s) => Number(s.changePct) > 0).length;
+    const downCnt = validList.filter((s) => Number(s.changePct) < 0).length;
+    const bestS = [...validList].sort((a, b) => Number(b.changePct) - Number(a.changePct))[0];
+    const worstS = [...validList].sort((a, b) => Number(a.changePct) - Number(b.changePct))[0];
+    const inZoneList = scored.filter((x) => x.inBuyZone && x.cioScore >= 63);
+
+    const scannerBullets = [];
+    if (bestS && worstS) {
+      scannerBullets.push(
+        `台股自選廣度：目前名單 ${validList.length} 檔中 ${upCnt} 檔上漲 / ${downCnt} 檔下跌` +
+          `（最強：${bestS.displaySymbol} ${bestS.name} ${formatSignedPct(bestS.changePct)} ｜ 最弱：${worstS.displaySymbol} ${worstS.name} ${formatSignedPct(worstS.changePct)}）。`
+      );
+    }
+    if (inZoneList.length) {
+      const topNames = inZoneList
+        .slice(0, 4)
+        .map((x) => `${x.displaySymbol} ${x.name}(${x.cioScore}分)`)
+        .join("、");
+      scannerBullets.push(
+        `左側低接雷達：目前名單共有 ${inZoneList.length} 檔已落入低接參考帶（優先關注：${topNames}）；新增或移除自選股時，上方建議會自動即時重算。`
+      );
+    } else {
+      scannerBullets.push(
+        "左側低接雷達：目前自選名單暫無標的落入高勝率低接帶，建議保留現金耐心等待拉回支撐區；新增或移除自選股時，上方建議會自動即時重算。"
+      );
+    }
+
+    return {
+      regimeTag,
+      regimeTone,
+      regimeSummary,
+      cards,
+      scannerBullets,
+    };
+  }
+
   // 6. Render CIO & CRO Institutional Tactical Advisory
   function renderCioAdvisory() {
     const cio =
       state.market === "us" && state.quotesData?.watchlist?.length
         ? buildLiveUsCioAdvisory()
+        : state.market === "tw" && state.quotesData
+        ? buildLiveTwCioAdvisory()
         : state.insightsData?.cioAdvisory;
 
     if (!cio) {
@@ -1682,6 +1988,8 @@
       return;
     }
 
+    const isTw = state.market === "tw";
+    const currencyPrefix = isTw ? "NT$" : "$";
     const cardsHtml = (cio.cards || [])
       .map((c) => {
         const rankNum = Number(c.rank);
@@ -1691,7 +1999,7 @@
           : "";
         const priceChip =
           hasRank && Number.isFinite(Number(c.price))
-            ? `<span class="cio-price-chip ${Number(c.changePct) >= 0 ? "up" : "down"}">$${formatNumber(c.price)} (${formatSignedPct(c.changePct)})</span>`
+            ? `<span class="cio-price-chip ${Number(c.changePct) >= 0 ? "up" : "down"}">${currencyPrefix}${formatNumber(c.price)} (${formatSignedPct(c.changePct)})</span>`
             : "";
         const displayTitle = hasRank && c.displaySymbol
           ? `${escapeHtml(c.displaySymbol)} ${escapeHtml(c.name || "")}`
@@ -1744,7 +2052,7 @@
       .join("");
 
     const scannerTitle =
-      state.market === "us" ? "觀察名單廣度與宏觀基準" : "觀察名單異動與逆向情緒掃描";
+      state.market === "us" ? "觀察名單廣度與宏觀基準" : "台股自選名單廣度與左側低接雷達";
 
     const scannerHtml = (cio.scannerBullets || []).length
       ? `
@@ -3103,6 +3411,7 @@
       applyCustomTwWatchlist(state.quotesData, "tw");
       renderFilterTabsForMarket();
       renderWatchlist();
+      renderCioAdvisory();
     }
   }
 
@@ -3270,6 +3579,7 @@
     syncCustomTwInsightsIntoState();
     renderFilterTabsForMarket();
     renderWatchlist();
+    renderCioAdvisory();
     renderTwManageModalContent();
   }
 
@@ -3490,6 +3800,7 @@
           state.cache[tickMarket].realtime = state.realtimeActive;
         }
         applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices);
+        renderCioAdvisory();
         renderHeaderMeta();
       }
     } catch {
@@ -3882,6 +4193,7 @@
       }
       renderFilterTabsForMarket();
       renderWatchlist();
+      renderCioAdvisory();
       renderTwManageModalContent();
       setTwModalStatus("已恢復預設 16 檔台股名單 ✓", "ok");
     });
