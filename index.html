@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261130v1" />
+  <link rel="stylesheet" href="./styles.css?v=20261130v2" />
 </head>
 <body>
   <header class="site-header">
@@ -202,6 +202,48 @@
     </footer>
   </main>
 
-  <script src="./app.js?v=20261130v1" defer></script>
+  <!-- 台股觀察名單管理彈窗 -->
+  <div class="wl-modal-backdrop" id="tw-watchlist-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tw-modal-title">
+    <div class="wl-modal-card">
+      <div class="wl-modal-head">
+        <h3 class="wl-modal-title" id="tw-modal-title">新增 / 修改台股觀察名單</h3>
+        <button type="button" class="wl-modal-close" id="btn-close-tw-modal" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="wl-modal-body">
+        <form class="wl-add-form" id="tw-add-ticker-form">
+          <input
+            type="text"
+            class="wl-add-input"
+            id="tw-add-ticker-input"
+            placeholder="輸入台股代號（例：00631L、0056、2881，可逗號多筆輸入）"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn wl-add-submit" id="btn-tw-add-submit">＋ 新增</button>
+        </form>
+        <div class="wl-add-status" id="tw-add-status" aria-live="polite"></div>
+
+        <div class="wl-quick-section">
+          <div class="wl-sub-label">熱門常用快速加入 / 切換</div>
+          <div class="wl-quick-chips" id="tw-quick-chips"></div>
+        </div>
+
+        <div class="wl-list-section">
+          <div class="wl-sub-label">目前自選名單（<span id="tw-modal-count">0</span> 檔 · 可上下調整順序或移除）</div>
+          <ul class="wl-manage-list" id="tw-manage-list"></ul>
+        </div>
+      </div>
+
+      <div class="wl-modal-foot">
+        <div class="wl-foot-left">
+          <button type="button" class="btn" id="btn-tw-reset-default" title="恢復預設 16 檔台股名單">↺ 恢復預設</button>
+          <button type="button" class="btn" id="btn-tw-copy-codes" title="複製目前所有代號（方便貼到其他裝置匯入）">複製代號</button>
+        </div>
+        <button type="button" class="btn wl-done-btn" id="btn-tw-modal-done">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=20261130v2" defer></script>
 </body>
 </html>
