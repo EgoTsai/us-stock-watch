@@ -41,9 +41,36 @@ USER_AGENT = (
 )
 
 INDICES = [
-    {"symbol": "^DJI", "displaySymbol": "DJI", "name": "道瓊工業指數", "enName": "Dow Jones Industrial Average"},
-    {"symbol": "^IXIC", "displaySymbol": "IXIC", "name": "納斯達克指數", "enName": "Nasdaq Composite"},
-    {"symbol": "^GSPC", "displaySymbol": "SPX", "name": "標普 500 指數", "enName": "S&P 500 Index"},
+    {
+        "symbol": "^DJI",
+        "displaySymbol": "DJI",
+        "name": "道瓊工業指數",
+        "enName": "Dow Jones Industrial Average",
+        "futuresSymbol": "YM=F",
+        "futuresCnbc": "@DJ.1",
+        "futuresName": "小道瓊",
+        "futuresCode": "YM",
+    },
+    {
+        "symbol": "^IXIC",
+        "displaySymbol": "IXIC",
+        "name": "納斯達克指數",
+        "enName": "Nasdaq Composite",
+        "futuresSymbol": "NQ=F",
+        "futuresCnbc": "@ND.1",
+        "futuresName": "小那指",
+        "futuresCode": "NQ",
+    },
+    {
+        "symbol": "^GSPC",
+        "displaySymbol": "SPX",
+        "name": "標普 500 指數",
+        "enName": "S&P 500 Index",
+        "futuresSymbol": "ES=F",
+        "futuresCnbc": "@SP.1",
+        "futuresName": "小標普",
+        "futuresCode": "ES",
+    },
 ]
 
 # Unified US Watchlist (21 tickers, no separate personal holdings section)
@@ -521,7 +548,100 @@ def get_market_session_overview() -> dict:
     }
 
 
-def build_index_data(yc: YahooClient, idx_cfg: dict, q_map: dict[str, dict]) -> dict:
+def get_us_futures_session_status() -> tuple[str, bool]:
+    """CME Equity Index Futures (YM/NQ/ES): Sun 18:00 ET - Fri 17:00 ET, daily break 17:00-18:00 ET."""
+    now_et = dt.datetime.now(NY_TZ)
+    wd = now_et.weekday()  # Mon=0 .. Sun=6
+    hm = now_et.hour * 60 + now_et.minute
+    if wd == 5:
+        return "期貨休市", False
+    if wd == 6 and hm < 18 * 60:
+        return "期貨休市", False
+    if wd == 4 and hm >= 17 * 60:
+        return "期貨休市", False
+    if 17 * 60 <= hm < 18 * 60:
+        return "期貨休市", False
+    if wd < 5 and 9 * 60 + 30 <= hm < 16 * 60:
+        return "期貨盤中", True
+    if wd < 5 and 4 * 60 <= hm < 9 * 60 + 30:
+        return "期貨盤前", True
+    if wd < 5 and 16 * 60 <= hm < 17 * 60:
+        return "期貨盤後", True
+    return "期貨夜盤", True
+
+
+def build_index_futures_obj(
+    idx_cfg: dict,
+    q_map: dict[str, dict],
+    cnbc_map: dict[str, dict] | None = None,
+) -> dict | None:
+    f_sym = idx_cfg.get("futuresSymbol")
+    f_cnbc = str(idx_cfg.get("futuresCnbc") or "").upper()
+    if not f_sym:
+        return None
+    cq = (cnbc_map or {}).get(f_cnbc, {})
+    q = q_map.get(f_sym, {})
+
+    cnbc_last = _parse_cnbc_float(cq.get("last"))
+    cnbc_prev = _parse_cnbc_float(cq.get("previous_day_closing"))
+    cnbc_chg = _parse_cnbc_float(cq.get("change"))
+    cnbc_pct = _parse_cnbc_float(cq.get("change_pct"))
+    cnbc_hi = _parse_cnbc_float(cq.get("high"))
+    cnbc_lo = _parse_cnbc_float(cq.get("low"))
+
+    price = cnbc_last if (cnbc_last is not None and cnbc_last > 0) else (
+        float(q["regularMarketPrice"]) if q.get("regularMarketPrice") else None
+    )
+    if price is None or price <= 0:
+        return None
+
+    prev_c = (
+        cnbc_prev
+        if (cnbc_prev is not None and cnbc_prev > 0)
+        else (float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else price)
+    )
+    chg = cnbc_chg if (cnbc_last is not None and cnbc_chg is not None) else (price - prev_c)
+    chg_pct = cnbc_pct if (cnbc_last is not None and cnbc_pct is not None) else ((chg / prev_c * 100.0) if prev_c else 0.0)
+    hi_v = cnbc_hi if (cnbc_hi is not None and cnbc_hi > 0) else (float(q["regularMarketDayHigh"]) if q.get("regularMarketDayHigh") else price)
+    lo_v = cnbc_lo if (cnbc_lo is not None and cnbc_lo > 0) else (float(q["regularMarketDayLow"]) if q.get("regularMarketDayLow") else price)
+
+    q_ts = 0
+    if cq.get("last_time"):
+        try:
+            q_ts = int(dt.datetime.fromisoformat(str(cq["last_time"]).replace("Z", "+00:00")).timestamp())
+        except Exception:
+            q_ts = 0
+    if q_ts <= 0:
+        q_ts = int(q.get("regularMarketTime") or time.time())
+
+    sess_label, fut_live = get_us_futures_session_status()
+    last_et = dt.datetime.fromtimestamp(q_ts, NY_TZ).strftime("%H:%M") if q_ts else ""
+
+    return {
+        "symbol": f_sym,
+        "cnbcSymbol": f_cnbc,
+        "code": idx_cfg.get("futuresCode", f_sym),
+        "name": idx_cfg.get("futuresName", f_sym),
+        "price": round(price, 2),
+        "prevClose": round(prev_c, 2),
+        "change": round(chg, 2),
+        "changePct": round(chg_pct, 2),
+        "high": round(max(hi_v, price), 2),
+        "low": round(min(lo_v, price), 2),
+        "isUp": chg >= 0,
+        "isLive": fut_live,
+        "sessionLabel": sess_label,
+        "lastTimeET": last_et,
+        "quoteTs": int(q_ts),
+    }
+
+
+def build_index_data(
+    yc: YahooClient,
+    idx_cfg: dict,
+    q_map: dict[str, dict],
+    cnbc_map: dict[str, dict] | None = None,
+) -> dict:
     sym = idx_cfg["symbol"]
     chart = yc.get_chart(sym, interval="5m", range_str="5d", prepost=False)
     q = q_map.get(sym, {})
@@ -611,11 +731,17 @@ def build_index_data(yc: YahooClient, idx_cfg: dict, q_map: dict[str, dict]) -> 
             open_val = round(float(q.get("regularMarketOpen") or prev_close), 2)
             points.insert(0, {"t": live_ts - 60, "et": "09:30", "p": open_val})
     else:
+        # Trim trailing flat duplicate bars after 13:00 on early-close sessions (e.g. Black Friday)
+        while len(points) >= 2 and points[-1]["et"] > "13:00" and abs(points[-1]["p"] - points[-2]["p"]) < 1e-4:
+            points.pop()
         if points and abs(points[-1]["p"] - close_price) > 0.01:
-            points.append({"t": points[-1]["t"] + 60, "et": "16:00", "p": close_price})
+            tail_et = "13:00" if points[-1]["et"] <= "13:15" else "16:00"
+            points.append({"t": points[-1]["t"] + 60, "et": tail_et, "p": close_price})
 
-    last_time_et = points[-1]["et"] if points else ("16:00" if not is_live else now_et.strftime("%H:%M"))
+    is_early_close = bool((not is_live) and len(points) >= 10 and points[-1]["et"] <= "13:15")
+    last_time_et = points[-1]["et"] if points else ("13:00" if is_early_close else ("16:00" if not is_live else now_et.strftime("%H:%M")))
     quote_ts = q_reg_time or (points[-1]["t"] if points else 0)
+    futures_obj = build_index_futures_obj(idx_cfg, q_map, cnbc_map)
 
     return {
         "symbol": sym,
@@ -624,8 +750,12 @@ def build_index_data(yc: YahooClient, idx_cfg: dict, q_map: dict[str, dict]) -> 
         "enName": idx_cfg["enName"],
         "sessionDate": target_date,
         "isLive": is_live,
-        "statusLabel": "盤中即時" if is_live else "收盤",
+        "isEarlyClose": is_early_close,
+        "statusLabel": "盤中即時" if is_live else ("提早收盤 (13:00 ET)" if is_early_close else "收盤"),
         "lastTimeET": last_time_et,
+        "openHm": "09:30",
+        "midHm": "11:15" if is_early_close else "12:45",
+        "closeHm": "13:00" if is_early_close else "16:00",
         "quoteTs": int(quote_ts),
         "close": close_price,
         "prevClose": prev_close,
@@ -635,6 +765,7 @@ def build_index_data(yc: YahooClient, idx_cfg: dict, q_map: dict[str, dict]) -> 
         "low": day_low,
         "isUp": change >= 0,
         "points": points,
+        "futures": futures_obj,
     }
 
 
@@ -3795,10 +3926,15 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
 
     yc = YahooClient()
     tw_all_syms = list({x["symbol"] for x in TW_INDICES} | {x["symbol"] for x in TW_WATCHLIST})
-    us_all_syms = [x["symbol"] for x in INDICES] + [x["symbol"] for x in WATCHLIST]
+    us_fut_syms = [x["futuresSymbol"] for x in INDICES if x.get("futuresSymbol")]
+    us_all_syms = [x["symbol"] for x in INDICES] + us_fut_syms + [x["symbol"] for x in WATCHLIST]
     all_symbols = us_all_syms + tw_all_syms
 
-    us_cnbc_map_cfg = {"^DJI": ".DJI", "^IXIC": ".IXIC", "^GSPC": ".SPX", "CL=F": "@CL.1", "^VIX": ".VIX"}
+    us_cnbc_map_cfg = {
+        "^DJI": ".DJI", "^IXIC": ".IXIC", "^GSPC": ".SPX",
+        "YM=F": "@DJ.1", "NQ=F": "@ND.1", "ES=F": "@SP.1",
+        "CL=F": "@CL.1", "^VIX": ".VIX",
+    }
     cnbc_syms = list(
         {us_cnbc_map_cfg.get(s, s) for s in us_all_syms}
         | {x.get("cnbcSymbol", x["symbol"]) for x in TW_INDICES}
@@ -3820,9 +3956,15 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
     cur_us_code = us_session_overview["sessionCode"]
     now_ts = int(time.time())
 
-    # 1. Patch US indices
+    # 1. Patch US indices & their live futures (YM=F, NQ=F, ES=F)
+    idx_cfg_by_sym = {x["symbol"]: x for x in INDICES}
     for idx_obj in us_payload.get("indices") or []:
         sym = idx_obj.get("symbol", "")
+        idx_cfg = idx_cfg_by_sym.get(sym)
+        if idx_cfg:
+            fut_obj = build_index_futures_obj(idx_cfg, q_map, cnbc_map)
+            if fut_obj:
+                idx_obj["futures"] = fut_obj
         q = q_map.get(sym, {})
         cq = cnbc_map.get(us_cnbc_map_cfg.get(sym, sym).upper(), {})
         reg_p = _parse_cnbc_float(cq.get("last"))
@@ -3834,7 +3976,9 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else idx_obj.get("prevClose", reg_p)
         )
         mkt_st = str(cq.get("curmktstatus") or q.get("marketState") or "").upper()
-        is_live = bool(cur_us_code == "REGULAR" and mkt_st in ("REG_MKT", "REGULAR"))
+        reg_ts_val = int(q.get("regularMarketTime") or 0)
+        is_fresh = (reg_ts_val == 0) or ((now_ts - reg_ts_val) < 45 * 60)
+        is_live = bool(cur_us_code == "REGULAR" and mkt_st in ("REG_MKT", "REGULAR") and is_fresh)
         chg = reg_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
         idx_obj["close"] = round(reg_p, 2)
@@ -3843,7 +3987,11 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         idx_obj["changePct"] = round(chg_pct, 2)
         idx_obj["isUp"] = chg >= 0
         idx_obj["isLive"] = is_live
-        idx_obj["statusLabel"] = "盤中即時" if is_live else "收盤"
+        idx_obj["statusLabel"] = (
+            "盤中即時"
+            if is_live
+            else ("提早收盤 (13:00 ET)" if idx_obj.get("isEarlyClose") else "收盤")
+        )
         hi_v = _parse_cnbc_float(cq.get("high")) or q.get("regularMarketDayHigh")
         lo_v = _parse_cnbc_float(cq.get("low")) or q.get("regularMarketDayLow")
         if hi_v is not None:
@@ -4111,18 +4259,23 @@ def main() -> None:
     if args.mode in ("all", "quotes", "insights"):
         yc = YahooClient()
         tw_all_syms = list({x["symbol"] for x in TW_INDICES} | {x["symbol"] for x in TW_WATCHLIST})
-        all_symbols = [x["symbol"] for x in INDICES] + [x["symbol"] for x in WATCHLIST] + tw_all_syms
-        cnbc_tw_syms = list({x.get("cnbcSymbol", x["symbol"]) for x in TW_INDICES} | {x["symbol"] for x in TW_WATCHLIST})
+        us_fut_syms = [x["futuresSymbol"] for x in INDICES if x.get("futuresSymbol")]
+        all_symbols = [x["symbol"] for x in INDICES] + us_fut_syms + [x["symbol"] for x in WATCHLIST] + tw_all_syms
+        cnbc_fetch_syms = list(
+            {x["futuresCnbc"] for x in INDICES if x.get("futuresCnbc")}
+            | {x.get("cnbcSymbol", x["symbol"]) for x in TW_INDICES}
+            | {x["symbol"] for x in TW_WATCHLIST}
+        )
         with concurrent.futures.ThreadPoolExecutor(max_workers=3) as fetch_pool:
             f_q = fetch_pool.submit(yc.get_quotes, all_symbols)
-            f_cnbc = fetch_pool.submit(fetch_cnbc_quote_map, cnbc_tw_syms)
+            f_cnbc = fetch_pool.submit(fetch_cnbc_quote_map, cnbc_fetch_syms)
             f_twse = fetch_pool.submit(fetch_twse_mis_quote_map, tw_all_syms)
             q_map = f_q.result()
             cnbc_tw_map = f_cnbc.result()
             twse_map = f_twse.result()
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
-            idx_futures = [pool.submit(build_index_data, yc, cfg, q_map) for cfg in INDICES]
+            idx_futures = [pool.submit(build_index_data, yc, cfg, q_map, cnbc_tw_map) for cfg in INDICES]
             stk_futures = [pool.submit(build_stock_quote, yc, cfg, q_map) for cfg in WATCHLIST]
             tw_idx_futures = [pool.submit(build_tw_index_data, yc, cfg, q_map, cnbc_tw_map, twse_map) for cfg in TW_INDICES]
             tw_stk_futures = [pool.submit(build_tw_stock_quote, yc, cfg, q_map, cnbc_tw_map, twse_map) for cfg in TW_WATCHLIST]

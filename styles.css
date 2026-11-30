@@ -68,6 +68,9 @@
   --val-expensive-border: #fda4af;
   --val-expensive-solid: #ef4444;
 
+  --star-fill: #f59e0b;
+  --star-empty: #cbd5e1;
+
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
 
   --radius-sm: 6px;
@@ -145,6 +148,9 @@
   --val-expensive-bg: rgba(244, 63, 94, 0.16);
   --val-expensive-border: rgba(251, 113, 133, 0.36);
   --val-expensive-solid: #f43f5e;
+
+  --star-fill: #fbbf24;
+  --star-empty: #334155;
 
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -686,6 +692,108 @@ body {
   border-color: var(--down-border);
 }
 
+/* US Index Live Futures Strip (YM / NQ / ES) */
+.index-futures-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.index-futures-bar.is-primary-live {
+  border-color: var(--border-strong);
+}
+
+.index-futures-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.index-futures-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.index-futures-dot.live {
+  background: var(--up-solid);
+  box-shadow: 0 0 0 2px var(--up-bg);
+}
+
+.index-futures-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--session-overnight-bg);
+  color: var(--session-overnight-text);
+  white-space: nowrap;
+}
+
+.index-futures-badge.pre {
+  background: var(--session-pre-bg);
+  color: var(--session-pre-text);
+}
+
+.index-futures-badge.regular {
+  background: var(--session-reg-bg);
+  color: var(--session-reg-text);
+}
+
+.index-futures-badge.closed {
+  background: var(--session-post-bg);
+  color: var(--session-post-text);
+}
+
+.index-futures-name {
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.index-futures-right {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.index-futures-price {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.index-futures-delta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.index-futures-delta.up {
+  color: var(--up-text);
+}
+
+.index-futures-delta.down {
+  color: var(--down-text);
+}
+
 .chart-wrap {
   position: relative;
   width: 100%;
@@ -870,7 +978,7 @@ body {
 .moomoo-col-header,
 .moomoo-row-main {
   display: grid;
-  grid-template-columns: 192px 82px 128px 104px 212px minmax(220px, 1fr) 54px;
+  grid-template-columns: 192px 82px 128px 104px 222px minmax(220px, 1fr) 54px;
   align-items: center;
   column-gap: 14px;
   padding: 0 16px;
@@ -1193,13 +1301,37 @@ body {
   border-color: var(--val-expensive-border);
 }
 
-.cio-score-num {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
+.cio-stars-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   white-space: nowrap;
+}
+
+.cio-stars-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.cio-star-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.cio-bench-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cio-meta-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .cio-inzone-chip {

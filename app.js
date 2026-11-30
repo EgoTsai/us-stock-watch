@@ -420,8 +420,8 @@
       { value: "change-asc", label: "漲跌幅：跌 ➔ 漲" },
       { value: "price-desc", label: "最新價：高 ➔ 低" },
       { value: "price-asc", label: "最新價：低 ➔ 高" },
-      { value: "buy-desc", label: "投資長評級：低接優先 ➔ 觀望" },
-      { value: "sell-desc", label: "投資長評級：警戒優先 ➔ 低接" },
+      { value: "buy-desc", label: "投資長星級：高星低接優先 ➔ 低星" },
+      { value: "sell-desc", label: "投資長星級：低星警戒優先 ➔ 高星" },
       { value: "symbol-asc", label: "代號：A ➔ Z" },
       { value: "symbol-desc", label: "代號：Z ➔ A" },
     ];
@@ -799,6 +799,64 @@
     `;
   }
 
+  function getUsFuturesSessionStatus() {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(new Date());
+      const m = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const wd = m.weekday;
+      const hm = parseInt(m.hour, 10) * 60 + parseInt(m.minute, 10);
+      if (wd === "Sat") return { label: "期貨休市", isLive: false, cls: "closed" };
+      if (wd === "Sun" && hm < 1080) return { label: "期貨休市", isLive: false, cls: "closed" };
+      if (wd === "Fri" && hm >= 1020) return { label: "期貨休市", isLive: false, cls: "closed" };
+      if (hm >= 1020 && hm < 1080) return { label: "期貨休市", isLive: false, cls: "closed" };
+      if (wd !== "Sun" && hm >= 570 && hm < 960) return { label: "期貨盤中", isLive: true, cls: "regular" };
+      if (wd !== "Sun" && hm >= 240 && hm < 570) return { label: "期貨盤前", isLive: true, cls: "pre" };
+      if (wd !== "Sun" && hm >= 960 && hm < 1020) return { label: "期貨盤後", isLive: true, cls: "" };
+      return { label: "期貨夜盤", isLive: true, cls: "" };
+    } catch {
+      return { label: "期貨", isLive: false, cls: "closed" };
+    }
+  }
+
+  function isIndexEarlyClose(idx, isTw, idxIsLive) {
+    if (isTw || idxIsLive) return false;
+    if (idx?.isEarlyClose) return true;
+    const pts = idx?.points || [];
+    return pts.length >= 10 && String(pts[pts.length - 1]?.et || "") <= "13:15";
+  }
+
+  function buildIndexFuturesBarHtml(idx, spotIsLive) {
+    const fut = idx?.futures;
+    if (!fut || !Number.isFinite(Number(fut.price)) || Number(fut.price) <= 0) return "";
+    const fSess = getUsFuturesSessionStatus();
+    const isLive = fSess.isLive;
+    const label = fSess.label;
+    const badgeCls = fSess.cls;
+    const dirCls = Number(fut.change) >= 0 ? "up" : "down";
+    const isPrimary = isLive && !spotIsLive;
+    const fullFutName = CNBC_FUTURES_MAP[idx?.symbol]?.fullName || fut.name;
+    const tip = `${fullFutName} (${fut.symbol})｜現價 ${formatNumber(fut.price)}｜漲跌 ${formatSignedNum(fut.change)} (${formatSignedPct(fut.changePct)})｜昨結 ${formatNumber(fut.prevClose)}｜區間 ${formatNumber(fut.low)}–${formatNumber(fut.high)}${fut.lastTimeET ? `｜${fut.lastTimeET} ET` : ""}`;
+    return `
+      <div class="index-futures-bar ${isPrimary ? "is-primary-live" : ""}" title="${escapeHtml(tip)}">
+        <div class="index-futures-left">
+          <span class="index-futures-dot ${isLive ? "live" : ""}" aria-hidden="true"></span>
+          <span class="index-futures-badge ${badgeCls}">${escapeHtml(label)}</span>
+          <span class="index-futures-name">${escapeHtml(fut.name)} ${escapeHtml(fut.code || "")}</span>
+        </div>
+        <div class="index-futures-right">
+          <span class="index-futures-price">${formatNumber(fut.price)}</span>
+          <span class="index-futures-delta ${dirCls}">${formatSignedNum(fut.change)} (${formatSignedPct(fut.changePct)})</span>
+        </div>
+      </div>
+    `;
+  }
+
   // 1. Three Major Indices (US or TW)
   function renderIndices() {
     renderCnnFearGreedPill();
@@ -808,23 +866,35 @@
     const isTw = state.market === "tw";
     const tzTag = isTw ? "TW" : "ET";
     const ruleTag = isTw ? "漲紅跌綠" : "漲綠跌紅";
-    const sessionRange = isTw ? "09:00–13:30 TW" : "09:30–16:00 ET";
     const sessionDate = indices[0].sessionDate || "";
     const inRegWindowNow = isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR";
     const anyLive = inRegWindowNow && indices.some((idx) => idx.isLive);
+    const anyEarlyClose = !isTw && !anyLive && indices.some((idx) => isIndexEarlyClose(idx, false, false));
+    const sessionRange = isTw ? "09:00–13:30 TW" : anyEarlyClose ? "09:30–13:00 ET" : "09:30–16:00 ET";
+    const futSess = !isTw ? getUsFuturesSessionStatus() : null;
+    const anyFutLive = !isTw && Boolean(futSess?.isLive) && indices.some((idx) => idx.futures?.price > 0);
     const lastHm = indices[0].lastTimeET || "";
-    elIndicesSubtitle.textContent = anyLive
-      ? `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · 3年PE估值線 · ${ruleTag}`
-      : `交易日 ${sessionDate} 正規盤收盤走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`;
+
+    if (anyLive) {
+      elIndicesSubtitle.textContent = `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · 3年PE估值線 · ${ruleTag}`;
+    } else if (anyFutLive) {
+      elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · ${futSess.label}即時報價中 · 3年PE估值線 · ${ruleTag}`;
+    } else {
+      elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "正規盤收盤"}走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`;
+    }
 
     elIndicesContainer.innerHTML = indices
       .map((idx, i) => {
         const dirClass = idx.isUp ? "up" : "down";
         const idxIsLive = Boolean(idx.isLive) && inRegWindowNow;
+        const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
         const statusMetaHtml = idxIsLive
           ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
+          : earlyClose
+          ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
           : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
         const peGaugeHtml = buildIndexPeGaugeHtml(idx);
+        const futuresBarHtml = !isTw ? buildIndexFuturesBarHtml(idx, idxIsLive) : "";
         return `
           <article class="index-card" data-idx-symbol="${escapeHtml(idx.symbol)}">
             ${peGaugeHtml}
@@ -838,6 +908,7 @@
               </span>
             </div>
             <div class="index-close">${formatNumber(idx.close)}</div>
+            ${futuresBarHtml}
             <div class="chart-wrap">
               <canvas class="index-canvas" id="index-canvas-${i}" data-idx="${i}"></canvas>
               <div class="chart-tooltip" id="index-tooltip-${i}"></div>
@@ -868,7 +939,10 @@
     if (!rect.width || !rect.height || pts.length < 2) return;
 
     const isTw = state.market === "tw" || idxData.tzLabel === "TW";
-    const totalSessionMins = isTw ? 270 : 390;
+    const inRegWin = isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR";
+    const chartIsLive = Boolean(idxData.isLive) && inRegWin;
+    const chartEarlyClose = isIndexEarlyClose(idxData, isTw, chartIsLive);
+    const totalSessionMins = isTw ? 270 : chartEarlyClose ? 210 : 390;
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
@@ -895,7 +969,7 @@
     const range = maxVal - minVal;
 
     const xAt = (i) => {
-      if (idxData.isLive) {
+      if (chartIsLive) {
         const m = parseSessionMinutesFromOpen(pts[i]?.et, isTw);
         if (m !== null) {
           return padX + (m / totalSessionMins) * plotW;
@@ -953,7 +1027,7 @@
     ctx.stroke();
 
     // Live pulsing tip dot during regular session
-    if (idxData.isLive && pts.length > 0) {
+    if (chartIsLive && pts.length > 0) {
       const lx = xAt(pts.length - 1);
       const ly = yAt(pts[pts.length - 1].p);
       ctx.save();
@@ -973,9 +1047,9 @@
     ctx.textAlign = "left";
     ctx.fillText(idxData.openHm || (isTw ? "09:00" : "09:30"), padX, h - 3);
     ctx.textAlign = "center";
-    ctx.fillText(idxData.midHm || (isTw ? "11:15" : "12:45"), w / 2, h - 3);
+    ctx.fillText(idxData.midHm || (isTw ? "11:15" : chartEarlyClose ? "11:15" : "12:45"), w / 2, h - 3);
     ctx.textAlign = "right";
-    ctx.fillText(idxData.closeHm || (isTw ? "13:30" : "16:00"), w - padX, h - 3);
+    ctx.fillText(idxData.closeHm || (isTw ? "13:30" : chartEarlyClose ? "13:00" : "16:00"), w - padX, h - 3);
 
     if (hoverIndex !== null && pts[hoverIndex]) {
       const hp = pts[hoverIndex];
@@ -1188,6 +1262,46 @@
     );
   }
 
+  function scoreToStars(score) {
+    const s = Number(score);
+    if (!Number.isFinite(s)) return 2.5;
+    if (s >= 86) return 5.0;
+    if (s >= 78) return 4.5;
+    if (s >= 70) return 4.0;
+    if (s >= 63) return 3.5;
+    if (s >= 55) return 3.0;
+    if (s >= 47) return 2.5;
+    if (s >= 40) return 2.0;
+    if (s >= 34) return 1.5;
+    if (s >= 22) return 1.0;
+    return 0.5;
+  }
+
+  function formatStarsText(stars) {
+    const n = Number(stars);
+    if (!Number.isFinite(n)) return "--";
+    return `${Number.isInteger(n) ? n.toFixed(0) : n.toFixed(1)}★`;
+  }
+
+  function buildCioStarsHtml(stars, isCompact = false) {
+    const val = Math.max(0.5, Math.min(5, Math.round((Number(stars) || 0) * 2) / 2));
+    const sz = isCompact ? 11 : 13;
+    const fullPath =
+      "M12 2.2l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.1l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.2z";
+    const halfPath = "M12 2.2L9.08 8.12L2.55 9.07L7.27 13.67L6.16 20.17L12 17.1Z";
+    let svgs = "";
+    for (let i = 1; i <= 5; i++) {
+      if (val >= i) {
+        svgs += `<svg class="cio-star-svg full" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${fullPath}" fill="var(--star-fill)"/></svg>`;
+      } else if (val >= i - 0.5) {
+        svgs += `<svg class="cio-star-svg half" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${fullPath}" fill="var(--star-empty)"/><path d="${halfPath}" fill="var(--star-fill)"/></svg>`;
+      } else {
+        svgs += `<svg class="cio-star-svg empty" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${fullPath}" fill="var(--star-empty)"/></svg>`;
+      }
+    }
+    return `<span class="cio-stars-row" title="${formatStarsText(val)} / 5★（星數越高越適合左側低接）">${svgs}</span>`;
+  }
+
   // Canonical intraday CIO display resolver shared by table rows, 8s DOM patches, and bottom CIO cards
   function resolveLiveCioDisplay(sig, livePrice, liveChgPct, symbol, isTw, name = "") {
     const px = Number(livePrice) || 0;
@@ -1198,6 +1312,7 @@
       return {
         isBenchmark: false,
         score: 50,
+        stars: 2.5,
         action: "載入中",
         tone: "neutral",
         inBuyZone: false,
@@ -1210,16 +1325,18 @@
     if (sig.isBenchmark) {
       if (symbol === "^VIX" && px > 0) {
         if (px >= 23) {
-          return { isBenchmark: true, score: 28, action: "高波警戒", tone: "alert", inBuyZone: false, showInZoneBadge: false, zoneText: ">23 嚴控槓桿・分批慢接", isLeveraged: false };
+          return { isBenchmark: true, score: 28, stars: 1.0, action: "高波警戒", tone: "alert", inBuyZone: false, showInZoneBadge: false, zoneText: ">23 嚴控槓桿・分批慢接", isLeveraged: false };
         }
         if (px >= 18) {
-          return { isBenchmark: true, score: 50, action: "震盪升溫", tone: "watch", inBuyZone: false, showInZoneBadge: false, zoneText: "18–23 精選支撐・勿追高", isLeveraged: false };
+          return { isBenchmark: true, score: 50, stars: 2.5, action: "震盪升溫", tone: "watch", inBuyZone: false, showInZoneBadge: false, zoneText: "18–23 精選支撐・勿追高", isLeveraged: false };
         }
-        return { isBenchmark: true, score: 72, action: "低波平靜", tone: "bull", inBuyZone: false, showInZoneBadge: false, zoneText: "<18 風險偏好健康", isLeveraged: false };
+        return { isBenchmark: true, score: 72, stars: 4.0, action: "低波平靜", tone: "bull", inBuyZone: false, showInZoneBadge: false, zoneText: "<18 風險偏好健康", isLeveraged: false };
       }
+      const benchScore = Number(sig.score ?? 50);
       return {
         isBenchmark: true,
-        score: Number(sig.score ?? 50),
+        score: benchScore,
+        stars: symbol === "BOXX" ? null : scoreToStars(benchScore),
         action: sig.action || "現金彈藥池",
         tone: sig.tone || "neutral",
         inBuyZone: false,
@@ -1299,6 +1416,7 @@
     return {
       isBenchmark: false,
       score: finalScore,
+      stars: scoreToStars(finalScore),
       action,
       tone,
       inBuyZone,
@@ -1315,15 +1433,20 @@
     const sig = item.cioSignal;
     const isTw = state.market === "tw";
     const liveCio = resolveLiveCioDisplay(sig, item.price, item.changePct, item.symbol, isTw, item.name);
-    const sigScore = liveCio.score;
+    const sigStars = liveCio.stars;
+    const isBoxxBench = Boolean(sig && sig.isBenchmark && item.symbol === "BOXX");
+    const starsText = isBoxxBench ? "現金基準" : formatStarsText(sigStars);
     const sigTone = escapeHtml(liveCio.tone || "neutral");
     const sigAction = escapeHtml(liveCio.action || "區間觀望");
     const sigZoneText = liveCio.zoneText || `6H網友 想買 ${sent.buyPct}% / 賣 ${sent.sellPct}%`;
     const sigTitle = sig?.factorsSummary
-      ? `投資長左側評分 ${sigScore}分｜${sigZoneText}｜${sig.factorsSummary}`
+      ? `投資長左側星級 ${starsText}${isBoxxBench ? "" : "（滿分 5★，星數越高＝越便宜越適合左側低接）"}｜${sigZoneText}｜${sig.factorsSummary}`
       : `想買 ${sent.buyPct}% / 想賣 ${sent.sellPct}%`;
     const inZoneChipHtml = liveCio.showInZoneBadge ? `<span class="cio-inzone-chip">入區</span>` : "";
-    const scoreTextHtml = sig && sig.isBenchmark && item.symbol === "BOXX" ? "基準" : `${sigScore}分`;
+    const starsDisplayHtml = isBoxxBench
+      ? `<span class="cio-bench-tag">現金基準</span>`
+      : buildCioStarsHtml(sigStars, false);
+    const barPct = isBoxxBench ? 50 : Math.max(10, Math.min(100, (Number(sigStars || 2.5) / 5) * 100));
 
     const isExpanded = state.expandAll || state.expandedSymbols.has(item.symbol);
     const pinned = isPinnedRow(item);
@@ -1348,7 +1471,7 @@
       : `<span class="quiet-note" style="padding:0">近 6 小時暫無重大新聞</span>`;
 
     const drawerCioHtml = sig?.factorsSummary
-      ? `<div class="drawer-cio-bar"><strong>投資長左側判讀 (${sigScore}分 · ${sigAction})：</strong>${escapeHtml(sig.factorsSummary)}</div>`
+      ? `<div class="drawer-cio-bar"><strong>投資長左側判讀 (${escapeHtml(starsText)} · ${sigAction})：</strong>${escapeHtml(sig.factorsSummary)}</div>`
       : "";
 
     const drawerHeadlinesHtml = item.headlines.length
@@ -1403,12 +1526,12 @@
             <div class="cio-cell-top">
               <div class="cio-cell-left">
                 <span class="cio-action-pill ${sigTone}">${sigAction}</span>
-                <span class="cio-score-num">${scoreTextHtml}</span>
+                <span class="cio-stars-wrap" aria-label="${escapeHtml(starsText)}">${starsDisplayHtml}</span>
                 ${inZoneChipHtml}
               </div>
             </div>
             <div class="cio-score-track">
-              <div class="cio-score-fill ${sigTone}" style="width: ${Math.max(8, Math.min(100, sigScore))}%"></div>
+              <div class="cio-score-fill ${sigTone}" style="width: ${barPct}%"></div>
             </div>
             <div class="cio-zone-line ${liveCio.showInZoneBadge ? "in-zone" : ""}">${escapeHtml(sigZoneText)}</div>
           </div>
@@ -1727,7 +1850,7 @@
       regimeTone = "neutral";
       regimeSummary =
         `${macroPrefix}VIX 位於 ${vix.toFixed(2)} (${formatSignedPct(vixChg)})，標普 ${formatSignedPct(spxChg)}、那指 ${formatSignedPct(ixicChg)}，市場呈現板塊輪動與事件分化。` +
-        `${oilP > 0 ? `WTI 原油報 $${oilP.toFixed(2)} (${formatSignedPct(oilChg)})；` : ""}以下完全依你目前的 ${stocksQuotes.length} 檔美股自選名單即時位階、左側評分與低接區間動態排序。`;
+        `${oilP > 0 ? `WTI 原油報 $${oilP.toFixed(2)} (${formatSignedPct(oilChg)})；` : ""}以下完全依你目前的 ${stocksQuotes.length} 檔美股自選名單即時位階、左側星級與低接區間動態排序。`;
     } else {
       regimeTag = `低波動順風期 (VIX ${vix.toFixed(2)})`;
       regimeTone = "bull";
@@ -1759,6 +1882,8 @@
       const sig = ins.cioSignal || {};
       const liveCio = resolveLiveCioDisplay(sig, price, chg, sym, false, sq.name);
       const cioScore = liveCio.score;
+      const cioStars = liveCio.stars;
+      const cioStarsTxt = formatStarsText(cioStars);
       const inZone = liveCio.inBuyZone;
       const zoneText = liveCio.zoneText !== "--" ? liveCio.zoneText : "";
       const rsi14 = sig.rsi14;
@@ -1852,22 +1977,22 @@
         action = "左側低接・分批進場";
         actionType = "bull";
         focusTag = "左側低接首選";
-        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合評分達 ${cioScore} 分。${prof.thesis}${zoneHint}`;
+        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合星級達 ${cioStarsTxt}。${prof.thesis}${zoneHint}`;
       } else if (inZone && cioScore >= 63) {
         action = chg >= 3.5 ? "入區轉強・回測再接" : "分批佈局・已入低接帶";
         actionType = "bull";
         focusTag = style === "index" ? "指數低接買點" : "低接帶佈局";
-        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%），位階處於低接參考帶內（左側評分 ${cioScore} 分）。${prof.thesis}${zoneHint}`;
+        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%），位階處於低接參考帶內（左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
       } else if (isIntradayFade) {
         action = "開高殺低・嚴禁接刀";
         actionType = "alert";
         focusTag = "盤中反轉警示";
-        detail = `盤中自高點 $${dayHi.toFixed(2)} 回吐至 $${price.toFixed(2)}（日內振幅 ${rangePct.toFixed(1)}%，左側評分 ${cioScore} 分）。${prof.thesis}賣壓尚未宣洩完畢，${zoneHint}`;
+        detail = `盤中自高點 $${dayHi.toFixed(2)} 回吐至 $${price.toFixed(2)}（日內振幅 ${rangePct.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}賣壓尚未宣洩完畢，${zoneHint}`;
       } else if (cioScore <= 44 || (!inZone && chg >= 3.5)) {
         action = cioScore < 34 ? "過熱警戒・耐心等回" : "偏高・耐心等拉回";
         actionType = cioScore < 34 ? "alert" : "watch";
         focusTag = "防追高提醒";
-        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比偏弱（評分 ${cioScore} 分）。${prof.thesis}切忌追高，${zoneHint}`;
+        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比偏弱（評級 ${cioStarsTxt}）。${prof.thesis}切忌追高，${zoneHint}`;
       } else if (chg <= -3.5) {
         action = "急跌回測・盯支撐承接";
         actionType = "watch";
@@ -1877,7 +2002,7 @@
         action = inZone ? "支撐觀察・逢黑小批" : "區間觀望・待拉回";
         actionType = "hold";
         focusTag = "自選位階追蹤";
-        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評分 ${cioScore} 分）。${prof.thesis}${zoneHint}`;
+        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
       }
 
       scored.push({
@@ -1892,6 +2017,7 @@
         buyPct,
         sellPct,
         cioScore,
+        cioStars,
         cioAction: liveCio.action,
         zoneText,
         inBuyZone: inZone,
@@ -1967,6 +2093,7 @@
         buyPct: it.buyPct,
         sellPct: it.sellPct,
         cioScore: it.cioScore,
+        cioStars: it.cioStars,
         cioAction: it.cioAction,
         zoneText: it.zoneText,
         inBuyZone: it.inBuyZone,
@@ -1999,7 +2126,7 @@
     if (inZoneList.length) {
       const topNames = inZoneList
         .slice(0, 4)
-        .map((x) => `${x.displaySymbol}(${x.cioScore}分)`)
+        .map((x) => `${x.displaySymbol}(${formatStarsText(x.cioStars)})`)
         .join("、");
       scannerBullets.push(
         `左側低接雷達：目前名單共有 ${inZoneList.length} 檔落入低接參考帶（優先關注：${topNames}）；VIX 報 ${vix.toFixed(2)} (${formatSignedPct(vixChg)})、停泊基準 BOXX 報 $${boxxP.toFixed(2)}，修改自選名單將立即重算建議。`
@@ -2151,6 +2278,8 @@
       const sellPct = Number(sent.sellPct ?? 50);
       const allHeadlines = ins.headlines || [];
       const cioScore = liveCio.score;
+      const cioStars = liveCio.stars;
+      const cioStarsTxt = formatStarsText(cioStars);
       const inZone = liveCio.inBuyZone;
       const zoneText = liveCio.zoneText !== "--" ? liveCio.zoneText : "";
       const rsi14 = sig.rsi14;
@@ -2203,17 +2332,17 @@
         action = "左側低接・分批進場";
         actionType = "bull";
         focusTag = "左側低接首選";
-        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合評分達 ${cioScore} 分。${prof.thesis}${zoneHint}`;
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合星級達 ${cioStarsTxt}。${prof.thesis}${zoneHint}`;
       } else if (inZone && cioScore >= 63) {
         action = chg >= 3.5 ? "入區轉強・回測再接" : "分批佈局・已入低接帶";
         actionType = "bull";
         focusTag = "低接帶佈局";
-        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}跑贏大盤 ${formatSignedPct(alphaTw)}），位階處於低接參考帶內（評分 ${cioScore} 分）。${prof.thesis}${zoneHint}`;
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}跑贏大盤 ${formatSignedPct(alphaTw)}），位階處於低接參考帶內（左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
       } else if (cioScore <= 42 || (!inZone && chg >= 3.0)) {
         action = "偏高警戒・耐心等回";
         actionType = "watch";
         focusTag = "防追高提醒";
-        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比已轉弱（評分 ${cioScore} 分）。${prof.thesis}切忌追高，${zoneHint}`;
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比已轉弱（評級 ${cioStarsTxt}）。${prof.thesis}切忌追高，${zoneHint}`;
       } else if (chg <= -3.0) {
         action = "急跌回測・盯支撐承接";
         actionType = "watch";
@@ -2223,7 +2352,7 @@
         action = inZone ? "支撐觀察・逢黑小批" : "區間觀望・待拉回";
         actionType = "hold";
         focusTag = "自選位階追蹤";
-        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評分 ${cioScore} 分）。${prof.thesis}${zoneHint}`;
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
       }
 
       scored.push({
@@ -2237,6 +2366,7 @@
         buyPct,
         sellPct,
         cioScore,
+        cioStars,
         cioAction: liveCio.action || action,
         zoneText,
         inBuyZone: inZone,
@@ -2269,6 +2399,7 @@
         buyPct: it.buyPct,
         sellPct: it.sellPct,
         cioScore: it.cioScore,
+        cioStars: it.cioStars,
         cioAction: it.cioAction,
         zoneText: it.zoneText,
         inBuyZone: it.inBuyZone,
@@ -2301,7 +2432,7 @@
     if (inZoneList.length) {
       const topNames = inZoneList
         .slice(0, 4)
-        .map((x) => `${x.displaySymbol} ${x.name}(${x.cioScore}分)`)
+        .map((x) => `${x.displaySymbol} ${x.name}(${formatStarsText(x.cioStars)})`)
         .join("、");
       scannerBullets.push(
         `左側低接雷達：目前名單共有 ${inZoneList.length} 檔已落入低接參考帶（優先關注：${topNames}）；新增或移除自選股時，上方建議會自動即時重算。`
@@ -2354,13 +2485,18 @@
 
         const dd52Val = Number(c.dd52w || 0);
         const dd52Formatted = Math.abs(dd52Val) < 0.05 ? "0.0%" : `${dd52Val > 0 ? "+" : ""}${dd52Val.toFixed(1)}%`;
+        const cardStars = Number.isFinite(Number(c.cioStars))
+          ? Number(c.cioStars)
+          : Number.isFinite(Number(c.cioScore))
+          ? scoreToStars(Number(c.cioScore))
+          : null;
         const metaRowHtml = hasRank
           ? `
             <div class="cio-meta-row">
               ${c.focusTag ? `<span class="cio-focus-tag">${escapeHtml(c.focusTag)}</span>` : ""}
               ${c.role ? `<span class="cio-meta-chip">${escapeHtml(c.role)}</span>` : ""}
               <span class="cio-meta-chip">52W ${dd52Formatted}</span>
-              ${Number.isFinite(Number(c.cioScore)) ? `<span class="cio-meta-chip">左側評分 ${Number(c.cioScore)}分</span>` : `<span class="cio-meta-chip">買${Number(c.buyPct ?? 50)}% / 賣${Number(c.sellPct ?? 50)}%</span>`}
+              ${cardStars !== null ? `<span class="cio-meta-chip cio-meta-stars"><span>左側</span>${buildCioStarsHtml(cardStars, true)}<span>${escapeHtml(formatStarsText(cardStars))}</span></span>` : `<span class="cio-meta-chip">買${Number(c.buyPct ?? 50)}% / 賣${Number(c.sellPct ?? 50)}%</span>`}
               ${c.zoneText ? `<span class="cio-zone-chip">${escapeHtml(c.zoneText)}</span>` : ""}
             </div>
           `
@@ -2703,6 +2839,12 @@
     "0052.TW": "0052.TW",
   };
 
+  const CNBC_FUTURES_MAP = {
+    "^DJI": { symbol: "YM=F", cnbcSymbol: "@DJ.1", code: "YM", name: "小道瓊", fullName: "小道瓊期貨" },
+    "^IXIC": { symbol: "NQ=F", cnbcSymbol: "@ND.1", code: "NQ", name: "小那指", fullName: "小那斯達克 100 期貨" },
+    "^GSPC": { symbol: "ES=F", cnbcSymbol: "@SP.1", code: "ES", name: "小標普", fullName: "小標普 500 期貨" },
+  };
+
   const CNBC_STOCK_MAP = {
     "CL=F": "@CL.1",
     "^VIX": ".VIX",
@@ -2883,13 +3025,24 @@
         if (pts.length === 1) {
           pts.unshift({ t: (quoteTs || Date.now() / 1000) - 60, et: "09:30", p: prevClose || closePrice });
         }
-      } else if (Math.abs(pts[pts.length - 1].p - closePrice) > 0.01) {
-        pts.push({ t: pts[pts.length - 1].t + 60, et: "16:00", p: closePrice });
+      } else {
+        // Trim trailing flat duplicate bars after 13:00 on early-close days (e.g. Black Friday)
+        while (pts.length >= 2 && pts[pts.length - 1].et > "13:00" && Math.abs(pts[pts.length - 1].p - pts[pts.length - 2].p) < 0.0005) {
+          pts.pop();
+        }
+        if (Math.abs(pts[pts.length - 1].p - closePrice) > 0.01) {
+          const tailEt = pts[pts.length - 1].et <= "13:15" ? "13:00" : "16:00";
+          pts.push({ t: pts[pts.length - 1].t + 60, et: tailEt, p: closePrice });
+        }
       }
 
+      const isEarlyClose = !isLive && pts.length >= 10 && pts[pts.length - 1].et <= "13:15";
       return {
         sessionDate: `${chosenYmd.slice(0, 4)}-${chosenYmd.slice(4, 6)}-${chosenYmd.slice(6, 8)}`,
         points: pts,
+        isEarlyClose,
+        midHm: isEarlyClose ? "11:15" : "12:45",
+        closeHm: isEarlyClose ? "13:00" : "16:00",
       };
     } catch {
       return null;
@@ -2923,6 +3076,7 @@
       const watchList = quotesObj.watchlist || [];
       const rawSyms = [
         ...idxList.map((idx) => CNBC_INDEX_MAP[idx.symbol] || idx.symbol),
+        ...(!isTw ? idxList.map((idx) => CNBC_FUTURES_MAP[idx.symbol]?.cnbcSymbol).filter(Boolean) : []),
         ...watchList.map((st) => CNBC_STOCK_MAP[st.symbol] || st.symbol),
       ];
       const expandedSyms = [];
@@ -2963,9 +3117,43 @@
       const etSessionNow = getEtSessionCodeNow();
       const inRegularWindow = isTw ? isTwRegularSessionNow() : etSessionNow === "REGULAR";
 
-      // 1. Update Three Major Indices (US or TW)
+      // 1. Update Three Major Indices (US or TW) + US Index Futures (YM / NQ / ES)
       const barTasks = [];
+      const futSessNow = !isTw ? getUsFuturesSessionStatus() : null;
       for (const idxObj of idxList) {
+        if (!isTw && CNBC_FUTURES_MAP[idxObj.symbol]) {
+          const fCfg = CNBC_FUTURES_MAP[idxObj.symbol];
+          const fcq = lookupCnbcQuote(qBySym, fCfg.cnbcSymbol, fCfg.cnbcSymbol);
+          const fPrice = fcq ? parseCnbcNum(fcq.last) : null;
+          if (fPrice !== null && fPrice > 0) {
+            const fPrev = parseCnbcNum(fcq.previous_day_closing) ?? idxObj.futures?.prevClose ?? fPrice;
+            const fChg = parseCnbcNum(fcq.change) ?? fPrice - fPrev;
+            const fPct = parseCnbcNum(fcq.change_pct) ?? (fPrev ? (fChg / fPrev) * 100 : 0);
+            const fHi = parseCnbcNum(fcq.high);
+            const fLo = parseCnbcNum(fcq.low);
+            const fMs = fcq.last_time ? Date.parse(fcq.last_time) : 0;
+            const fTs = fMs ? Math.floor(fMs / 1000) : Math.floor(Date.now() / 1000);
+            idxObj.futures = {
+              symbol: fCfg.symbol,
+              cnbcSymbol: fCfg.cnbcSymbol,
+              code: fCfg.code,
+              name: fCfg.name,
+              price: round2(fPrice),
+              prevClose: round2(fPrev),
+              change: round2(fChg),
+              changePct: round2(fPct),
+              high: round2(fHi !== null && fHi > 0 ? Math.max(fHi, fPrice) : Math.max(idxObj.futures?.high || fPrice, fPrice)),
+              low: round2(fLo !== null && fLo > 0 ? Math.min(fLo, fPrice) : Math.min(idxObj.futures?.low || fPrice, fPrice)),
+              isUp: fChg >= 0,
+              isLive: Boolean(futSessNow?.isLive),
+              sessionLabel: futSessNow?.label || "期貨",
+              lastTimeET: fMs ? formatEtHmStr(fMs) : idxObj.futures?.lastTimeET || "",
+              quoteTs: fTs,
+            };
+            anyUpdated = true;
+          }
+        }
+
         const cSym = (CNBC_INDEX_MAP[idxObj.symbol] || idxObj.symbol).toUpperCase();
         const cq = lookupCnbcQuote(qBySym, idxObj.symbol, cSym);
         if (!cq) continue;
@@ -3013,8 +3201,8 @@
           idxObj.isUp = idxObj.change >= 0;
           idxObj.sessionDate = cnbcDate;
           idxObj.isLive = isLive;
-          idxObj.statusLabel = isLive ? "盤中即時" : "收盤";
-          idxObj.lastTimeET = isLive ? cnbcHm : isTw ? "13:30" : "16:00";
+          idxObj.statusLabel = isLive ? "盤中即時" : idxObj.isEarlyClose ? "提早收盤 (13:00 ET)" : "收盤";
+          idxObj.lastTimeET = isLive ? cnbcHm : isTw ? "13:30" : idxObj.isEarlyClose ? "13:00" : "16:00";
           idxObj.quoteTs = regTs;
           anyUpdated = true;
 
@@ -3041,6 +3229,13 @@
                   if (barRes?.points?.length >= 2) {
                     idxObj.sessionDate = barRes.sessionDate;
                     idxObj.points = barRes.points;
+                    idxObj.isEarlyClose = Boolean(barRes.isEarlyClose);
+                    idxObj.midHm = barRes.midHm;
+                    idxObj.closeHm = barRes.closeHm;
+                    if (!isLive && barRes.isEarlyClose) {
+                      idxObj.lastTimeET = "13:00";
+                      idxObj.statusLabel = "提早收盤 (13:00 ET)";
+                    }
                   }
                 }
               )
@@ -3225,14 +3420,15 @@
     el.classList.add(dir > 0 ? "tick-flash-up" : "tick-flash-down");
   }
 
-  function applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices) {
+  function applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices, prevFutPrices = new Map()) {
     const indices = state.quotesData?.indices || [];
     const watchList = state.quotesData?.watchlist || [];
     const isTw = state.market === "tw";
     const tzTag = isTw ? "TW" : "ET";
 
-    // 1. Patch Index cards in-place (zero canvas flicker)
+    // 1. Patch Index cards & US Index Futures strips in-place (zero canvas flicker)
     let anyIdxMoved = false;
+    const futSessNow = !isTw ? getUsFuturesSessionStatus() : null;
     indices.forEach((idx, i) => {
       const card = elIndicesContainer.querySelector(`.index-card[data-idx-symbol="${CSS.escape(idx.symbol)}"]`);
       if (!card) return;
@@ -3254,12 +3450,44 @@
         pillEl.textContent = `${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})`;
       }
       const dateRowEl = card.querySelector(".index-date");
+      const idxIsLive = Boolean(idx.isLive) && (isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR");
       if (dateRowEl) {
-        const idxIsLive = Boolean(idx.isLive) && (isTw ? isTwRegularSessionNow() : getEtSessionCodeNow() === "REGULAR");
+        const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
         const statusMetaHtml = idxIsLive
           ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
+          : earlyClose
+          ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
           : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
         dateRowEl.innerHTML = `<span>${escapeHtml(idx.enName)} ·</span>${statusMetaHtml}`;
+      }
+      if (!isTw && idx.futures?.price > 0) {
+        const fut = idx.futures;
+        const fDir = Number(fut.change) >= 0 ? "up" : "down";
+        let futBar = card.querySelector(".index-futures-bar");
+        if (!futBar && closeEl) {
+          closeEl.insertAdjacentHTML("afterend", buildIndexFuturesBarHtml(idx, idxIsLive));
+        } else if (futBar) {
+          futBar.classList.toggle("is-primary-live", Boolean(futSessNow?.isLive) && !idxIsLive);
+          const fDot = futBar.querySelector(".index-futures-dot");
+          if (fDot) fDot.classList.toggle("live", Boolean(futSessNow?.isLive));
+          const fBadge = futBar.querySelector(".index-futures-badge");
+          if (fBadge && futSessNow) {
+            fBadge.className = `index-futures-badge ${futSessNow.cls}`.trim();
+            fBadge.textContent = futSessNow.label;
+          }
+          const fPriceEl = futBar.querySelector(".index-futures-price");
+          if (fPriceEl) {
+            fPriceEl.textContent = formatNumber(fut.price);
+            const oldFp = prevFutPrices.get(idx.symbol);
+            const fDiff = oldFp !== undefined ? fut.price - oldFp : 0;
+            if (Math.abs(fDiff) > 0.004) triggerTickFlash(fPriceEl, fDiff);
+          }
+          const fDeltaEl = futBar.querySelector(".index-futures-delta");
+          if (fDeltaEl) {
+            fDeltaEl.className = `index-futures-delta ${fDir}`;
+            fDeltaEl.textContent = `${formatSignedNum(fut.change)} (${formatSignedPct(fut.changePct)})`;
+          }
+        }
       }
       const footerSpans = card.querySelectorAll(".index-range-footer span");
       if (footerSpans.length >= 2) {
@@ -3336,19 +3564,25 @@
       const sig = state.insightsData?.stocks?.[st.symbol]?.cioSignal;
       if (sig) {
         const liveCio = resolveLiveCioDisplay(sig, st.price, st.changePct, st.symbol, isTw, st.name);
+        const isBoxxBench = Boolean(sig.isBenchmark && st.symbol === "BOXX");
         const pillEl = row.querySelector(".cio-action-pill");
         if (pillEl) {
           pillEl.className = `cio-action-pill ${liveCio.tone}`;
           pillEl.textContent = liveCio.action;
         }
-        const scoreEl = row.querySelector(".cio-score-num");
-        if (scoreEl) {
-          scoreEl.textContent = sig.isBenchmark && st.symbol === "BOXX" ? "基準" : `${liveCio.score}分`;
+        const starsEl = row.querySelector(".cio-stars-wrap");
+        if (starsEl) {
+          const starsTxt = isBoxxBench ? "現金基準" : formatStarsText(liveCio.stars);
+          starsEl.setAttribute("aria-label", starsTxt);
+          starsEl.innerHTML = isBoxxBench
+            ? `<span class="cio-bench-tag">現金基準</span>`
+            : buildCioStarsHtml(liveCio.stars, false);
         }
         const fillEl = row.querySelector(".cio-score-fill");
         if (fillEl) {
+          const barPct = isBoxxBench ? 50 : Math.max(10, Math.min(100, (Number(liveCio.stars || 2.5) / 5) * 100));
           fillEl.className = `cio-score-fill ${liveCio.tone}`;
-          fillEl.style.width = `${Math.max(8, Math.min(100, liveCio.score))}%`;
+          fillEl.style.width = `${barPct}%`;
         }
         const zoneLineEl = row.querySelector(".cio-zone-line");
         if (zoneLineEl) {
@@ -4564,6 +4798,7 @@
 
     try {
       const prevIdxPrices = new Map((state.quotesData.indices || []).map((x) => [x.symbol, x.close]));
+      const prevFutPrices = new Map((state.quotesData.indices || []).map((x) => [x.symbol, x.futures?.price]));
       const prevStockPrices = new Map((state.quotesData.watchlist || []).map((x) => [x.symbol, x.price]));
 
       // Every 3rd fast tick (~24s), also pull fresh live-data quotes.json (crucial for US 24H Overnight & TW TWSE 5s official quotes)
@@ -4598,7 +4833,7 @@
           state.cache[tickMarket].quotes = state.quotesData;
           state.cache[tickMarket].realtime = state.realtimeActive;
         }
-        applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices);
+        applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices, prevFutPrices);
         renderCnnFearGreedPill();
         renderCioAdvisory();
         renderHeaderMeta();

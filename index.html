@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261130v6" />
+  <link rel="stylesheet" href="./styles.css?v=20261130v7" />
 </head>
 <body>
   <header class="site-header">
@@ -138,8 +138,8 @@
             <option value="change-asc">漲跌幅：跌 ➔ 漲</option>
             <option value="price-desc">最新價：高 ➔ 低</option>
             <option value="price-asc">最新價：低 ➔ 高</option>
-            <option value="buy-desc">投資長評級：低接優先 ➔ 觀望</option>
-            <option value="sell-desc">投資長評級：警戒優先 ➔ 低接</option>
+            <option value="buy-desc">投資長星級：高星低接優先 ➔ 低星</option>
+            <option value="sell-desc">投資長星級：低星警戒優先 ➔ 高星</option>
             <option value="symbol-asc">代號：A ➔ Z</option>
             <option value="symbol-desc">代號：Z ➔ A</option>
           </select>
@@ -170,8 +170,8 @@
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
             </svg>
           </div>
-          <div class="col-sortable" role="button" tabindex="0" data-sort-col="sentiment" title="點擊依投資長左側低接評分排序">
-            <span>投資長評級 / 低接區間</span>
+          <div class="col-sortable" role="button" tabindex="0" data-sort-col="sentiment" title="點擊依投資長左側低接星級排序（星數越高＝越便宜、越適合左側低接）">
+            <span>投資長星級 / 低接區間</span>
             <svg class="sort-svg" viewBox="0 0 8 11" width="7" height="10" aria-hidden="true">
               <path class="sort-up" d="M4 0.8L7.2 4.4H0.8L4 0.8Z" />
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
@@ -244,6 +244,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261130v6" defer></script>
+  <script src="./app.js?v=20261130v7" defer></script>
 </body>
 </html>
