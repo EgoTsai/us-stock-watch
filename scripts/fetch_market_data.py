@@ -563,10 +563,14 @@ def build_index_data(yc: YahooClient, idx_cfg: dict, q_map: dict[str, dict]) -> 
     q_reg_time = int(q.get("regularMarketTime") or 0)
     q_reg_date = dt.datetime.fromtimestamp(q_reg_time, NY_TZ).strftime("%Y-%m-%d") if q_reg_time else ""
     market_state = (q.get("marketState") or "").upper()
+    tick_age_sec = (int(time.time()) - q_reg_time) if q_reg_time else 0
+    is_fresh_tick = (q_reg_time == 0) or (tick_age_sec < 45 * 60)
     is_live = bool(
         (target_date == today_key or q_reg_date == today_key)
         and now_et.weekday() < 5
-        and (market_state == "REGULAR" or (9 * 60 + 30 <= hm_now < 16 * 60))
+        and (9 * 60 + 30 <= hm_now < 16 * 60)
+        and (market_state == "REGULAR" or is_fresh_tick)
+        and is_fresh_tick
     )
 
     if q_reg_date == target_date and q.get("regularMarketPrice") is not None:
@@ -1273,6 +1277,7 @@ def _format_pe_valuation(
     as_of: str,
     source: str,
     basis: str,
+    short_label: str = "3年PE估值",
 ) -> dict:
     diff_pct = ((cur_pe - avg3y) / avg3y * 100.0) if avg3y > 0 else 0.0
     span = max(max3y - min3y, 0.5)
@@ -1300,10 +1305,11 @@ def _format_pe_valuation(
         "asOf": as_of,
         "source": source,
         "basis": basis,
+        "shortLabel": short_label,
     }
 
 
-def _fetch_worldperatio_3y(url: str, basis: str) -> dict | None:
+def _fetch_worldperatio_3y(url: str, basis: str, short_label: str = "3年PE估值") -> dict | None:
     try:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         html_txt = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
@@ -1337,6 +1343,7 @@ def _fetch_worldperatio_3y(url: str, basis: str) -> dict | None:
             as_of=as_of,
             source="WorldPERatio",
             basis=basis,
+            short_label=short_label,
         )
     except Exception as exc:
         print(f"[warn] _fetch_worldperatio_3y({url}) failed: {exc}", file=sys.stderr)
@@ -1371,10 +1378,10 @@ def fetch_index_pe_valuations(
 ) -> tuple[dict[str, dict], dict[str, dict]]:
     """Fetch 3-year average vs current P/E valuations for all 3 US & 3 TW index cards."""
     wpe_jobs = {
-        "^DJI": ("https://worldperatio.com/index/dow-jones/", "道瓊 3年歷史本益比"),
-        "^IXIC": ("https://worldperatio.com/index/nasdaq-100/", "納斯達克 3年本益比基準"),
-        "^GSPC": ("https://worldperatio.com/index/sp-500/", "標普500 3年歷史本益比"),
-        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股大盤 3年歷史本益比"),
+        "^DJI": ("https://worldperatio.com/index/dow-jones/", "道瓊 3年歷史本益比", "3年PE估值"),
+        "^IXIC": ("https://worldperatio.com/index/nasdaq-100/", "納斯達克 3年本益比基準", "3年PE估值"),
+        "^GSPC": ("https://worldperatio.com/index/sp-500/", "標普500 3年歷史本益比", "3年PE估值"),
+        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股全市場上市公司 3年歷史本益比", "全市場3年PE"),
     }
     cutoff_iso = (dt.date.today() - dt.timedelta(days=365 * 3)).isoformat()
     fm_ids = ["2330", "2454", "2317", "2308", "2382"]
@@ -1383,7 +1390,7 @@ def fetch_index_pe_valuations(
     fm_res: dict[str, dict[str, float]] = {}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=9) as pool:
-        f_wpe = {sym: pool.submit(_fetch_worldperatio_3y, u, b) for sym, (u, b) in wpe_jobs.items()}
+        f_wpe = {sym: pool.submit(_fetch_worldperatio_3y, u, b, sl) for sym, (u, b, sl) in wpe_jobs.items()}
         f_fm = {sid: pool.submit(_fetch_finmind_stock_per, sid, cutoff_iso) for sid in fm_ids}
         for sym, fut in f_wpe.items():
             wpe_res[sym] = fut.result()
@@ -1399,13 +1406,14 @@ def fetch_index_pe_valuations(
     tw_vals: dict[str, dict] = {}
     if wpe_res.get("^TWII") or (existing_tw or {}).get("^TWII"):
         tw_vals["^TWII"] = wpe_res.get("^TWII") or (existing_tw or {})["^TWII"]
+        tw_vals["^TWII"]["shortLabel"] = "全市場3年PE"
 
     # Build apples-to-apples 3Y harmonic constituent-weighted P/E for 0050 & 0052
     valid_sets = [set(fm_res[s].keys()) for s in fm_ids if fm_res.get(s)]
     common_dates = sorted(set.intersection(*valid_sets)) if len(valid_sets) == len(fm_ids) else []
     etf_weights = {
-        "0050.TW": ({"2330": 0.62, "2317": 0.11, "2454": 0.11, "2308": 0.09, "2382": 0.07}, "台灣50權值 3年加權本益比"),
-        "0052.TW": ({"2330": 0.72, "2454": 0.09, "2317": 0.07, "2308": 0.07, "2382": 0.05}, "科技權值 3年加權本益比"),
+        "0050.TW": ({"2330": 0.62, "2317": 0.11, "2454": 0.11, "2308": 0.09, "2382": 0.07}, "台灣50前五大AI權值 3年加權本益比"),
+        "0052.TW": ({"2330": 0.72, "2454": 0.09, "2317": 0.07, "2308": 0.07, "2382": 0.05}, "科技前五大AI權值 3年加權本益比"),
     }
     for etf_sym, (weights, basis) in etf_weights.items():
         series: list[float] = []
@@ -1423,9 +1431,11 @@ def fetch_index_pe_valuations(
                 as_of=common_dates[-1],
                 source="FinMind權值加權",
                 basis=basis,
+                short_label="權值3年PE",
             )
         elif (existing_tw or {}).get(etf_sym):
             tw_vals[etf_sym] = (existing_tw or {})[etf_sym]
+            tw_vals[etf_sym]["shortLabel"] = "權值3年PE"
 
     return us_vals, tw_vals
 
@@ -1634,6 +1644,7 @@ def compute_left_side_cio_signal(
     is_leveraged = sym in ("TQQQ", "SOXL", "UCO")
     is_turnaround = sym in ("INTC",)
     is_defensive_etf = sym in ("IAU", "00878.TW")
+    is_broad_etf = sym in ("VOO", "QQQ", "SPY", "IVV", "VTI", "VT", "0050.TW", "006208.TW", "0052.TW")
 
     ma20 = float(tech.get("ma20") or price)
     ma60 = float(tech.get("ma60") or ma20)
@@ -1655,11 +1666,16 @@ def compute_left_side_cio_signal(
     def _clamp(val: float, lo: float, hi: float) -> float:
         return max(lo, min(hi, val))
 
+    # Broad market ETFs move with lower beta than single tech stocks, so scale dip responsiveness
+    beta_mult = 1.45 if is_broad_etf else 1.0
     score = 48.0
-    score += _clamp(-vs_ma60 * 0.52, -10.0, 10.5)
-    score += _clamp(-vs_ma200 * 0.24, -5.0, 5.5)
+    score += _clamp(-vs_ma60 * 0.52 * beta_mult, -10.0, 10.5)
+    score += _clamp(-vs_ma200 * 0.24 * beta_mult, -5.0, 6.0)
     score += _clamp((50.0 - rsi14) * 0.50, -11.0, 11.0)
-    score += _clamp((-dd52w - 4.0) * 0.24, -4.5, 6.5)
+    score += _clamp((-dd52w - (2.5 if is_broad_etf else 4.0)) * 0.24 * beta_mult, -4.5, 6.5)
+    if is_broad_etf and vs_ma200 <= 1.2:
+        # Broad index ETFs testing or below MA200 are prime left-side accumulation spots
+        score += 3.5
 
     # 2. Valuation & Wall Street Consensus (or Index 3Y P/E anchor for ETFs)
     target_mean = consensus.get("targetMean")
@@ -1667,13 +1683,14 @@ def compute_left_side_cio_signal(
     fwd_pe = consensus.get("forwardPE") or q_raw.get("forwardPE")
     upside_pct: float | None = None
     val_note = ""
+    has_own_pe_anchor = False
 
     if target_mean and target_mean > 0:
         upside_pct = (target_mean - price) / price * 100.0
-        score += _clamp((upside_pct - 10.0) * 0.14, -8.0, 7.5)
+        score += _clamp((upside_pct - 10.0) * 0.14, -7.0, 7.5)
         rec_zh = "強力買進" if (rec_mean and rec_mean <= 1.6) else ("買進" if (rec_mean and rec_mean <= 2.2) else "中性持有")
         if rec_mean:
-            score += _clamp((2.05 - rec_mean) * 5.0, -6.5, 3.5)
+            score += _clamp((2.05 - rec_mean) * 5.0, -5.5, 3.5)
         t_str = f"NT${int(round(target_mean)):,}" if is_tw else f"${target_mean:.0f}"
         val_note = f"機構目標 {t_str}({upside_pct:+.0f}%·{rec_zh})"
     else:
@@ -1687,15 +1704,16 @@ def compute_left_side_cio_signal(
         }
         pe_ref = (index_vals or {}).get(idx_map.get(sym, ""))
         if pe_ref:
+            has_own_pe_anchor = True
             pe_diff = float(pe_ref.get("diffPct") or 0.0)
-            score += _clamp(-pe_diff * 0.42, -7.0, 7.5)
+            score += _clamp(-pe_diff * 0.48, -7.0, 8.0)
             val_note = f"指數PE {pe_ref['currentPe']:.1f}x(3年均{pe_ref['avg3yPe']:.1f}x)"
 
     if fwd_pe is not None and isinstance(fwd_pe, (int, float)) and fwd_pe > 0:
         if fwd_pe <= 16.0:
             score += 2.5
         elif fwd_pe >= 70.0:
-            score -= 5.0
+            score -= 3.0
 
     # 3. Macro & Contrarian Sentiment (CNN Fear & Greed + Netizen Contrarian)
     cnn_weight = 0.20 if not is_tw else 0.14
@@ -1703,7 +1721,9 @@ def compute_left_side_cio_signal(
 
     if is_tw and (index_vals or {}).get("^TWII"):
         tw_pe_diff = float(index_vals["^TWII"].get("diffPct") or 0.0)
-        score += _clamp(-tw_pe_diff * 0.16, -5.0, 4.5)
+        # Avoid double-counting index P/E for TW ETFs that already use their own constituent 3Y P/E anchor
+        tw_pe_w = 0.06 if has_own_pe_anchor else 0.16
+        score += _clamp(-tw_pe_diff * tw_pe_w, -5.0, 4.5)
 
     score += _clamp((50.0 - net_buy) * 0.14, -3.5, 3.5)
 
@@ -1777,7 +1797,7 @@ def compute_left_side_cio_signal(
 
     # Zone-alignment & CRO guardrails: never label "左側低接" when price is still above buy zone!
     if not in_buy_zone and dist_to_buy_pct > 0.5:
-        score = min(score - min(12.0, dist_to_buy_pct * 2.0), 71.0)
+        score = min(score - min(8.5, dist_to_buy_pct * 1.4), 71.0)
     if is_leveraged:
         score = min(score, 52.0 if vix >= 23.0 else 65.0)
         if chg >= 3.5:
@@ -1786,6 +1806,11 @@ def compute_left_side_cio_signal(
         score = min(score, 58.0)
     elif sym in ("IBIT", "CL=F"):
         score = min(score, 75.0)
+
+    # Guardrail: reserve "過熱警戒 (<34)" strictly for genuinely overbought / extended names
+    is_truly_overheated = (rsi14 >= 65.0) or (vs_ma60 >= 12.0) or (dd52w >= -4.0 and vs_ma20 >= 4.0)
+    if not is_leveraged and not event_risk and not is_truly_overheated and score < 36.0:
+        score = 36.0 + max(0.0, min(6.0, (-dd52w - 8.0) * 0.25))
 
     final_score = int(round(_clamp(score, 12.0, 92.0)))
 
@@ -3302,14 +3327,22 @@ def build_tw_index_data(
         ),
         2,
     )
-    if twse_prev is not None and twse_prev > 0:
+    cnbc_preopen_unch = (
+        not is_live
+        and cnbc_last is not None
+        and cnbc_prev is not None
+        and abs(cnbc_last - cnbc_prev) < 1e-6
+    )
+    if twse_prev is not None and twse_prev > 0 and (is_live or abs(close_price - twse_prev) > 1e-6):
         prev_close = round(twse_prev, 2)
-    elif cnbc_prev is not None and cnbc_prev > 0:
+    elif cnbc_prev is not None and cnbc_prev > 0 and not cnbc_preopen_unch:
         prev_close = round(cnbc_prev, 2)
-    elif sym != "^TWII" and q.get("regularMarketPreviousClose"):
+    elif sym != "^TWII" and q.get("regularMarketPreviousClose") and abs(float(q["regularMarketPreviousClose"]) - close_price) > 1e-6:
         prev_close = round(float(q["regularMarketPreviousClose"]), 2)
     elif prev_bars:
         prev_close = round(prev_bars[-1][1], 2)
+    elif cnbc_prev is not None and cnbc_prev > 0:
+        prev_close = round(cnbc_prev, 2)
     else:
         prev_close = close_price
 
@@ -3319,10 +3352,10 @@ def build_tw_index_data(
     bar_high = max((b[2] for b in bars), default=close_price)
     bar_low = min((b[3] for b in bars), default=close_price)
     for hi_cand in (twse_hi, cnbc_hi):
-        if hi_cand is not None:
+        if hi_cand is not None and hi_cand > 0:
             bar_high = max(bar_high, hi_cand, close_price)
     for lo_cand in (twse_lo, cnbc_lo):
-        if lo_cand is not None:
+        if lo_cand is not None and lo_cand > 0:
             bar_low = min(bar_low, lo_cand, close_price)
     day_high = round(bar_high, 2)
     day_low = round(bar_low, 2)
@@ -3392,22 +3425,34 @@ def build_tw_stock_quote(
     cnbc_hi = _parse_cnbc_float(cq.get("high"))
     cnbc_lo = _parse_cnbc_float(cq.get("low"))
 
+    now_tw = dt.datetime.now(TW_TZ)
+    hm_now = now_tw.hour * 60 + now_tw.minute
+    is_live = bool(now_tw.weekday() < 5 and (9 * 60 <= hm_now < 13 * 60 + 32))
+    session_label = "盤中" if is_live else "收盤"
+
     reg_price = (
         twse_last
         if twse_last is not None
         else (cnbc_last if cnbc_last is not None else float(q.get("regularMarketPrice") or meta.get("regularMarketPrice") or 0.0))
     )
-    prev_close = (
-        twse_prev
-        if twse_prev is not None
-        else (cnbc_prev if cnbc_prev is not None else float(q.get("regularMarketPreviousClose") or meta.get("previousClose") or reg_price))
+    yh_prev = float(q.get("regularMarketPreviousClose") or meta.get("previousClose") or 0.0)
+    cnbc_preopen_unch = (
+        not is_live
+        and cnbc_last is not None
+        and cnbc_prev is not None
+        and abs(cnbc_last - cnbc_prev) < 1e-6
     )
+    if twse_prev is not None and twse_prev > 0 and (is_live or abs(reg_price - twse_prev) > 1e-6):
+        prev_close = twse_prev
+    elif cnbc_prev is not None and cnbc_prev > 0 and not cnbc_preopen_unch:
+        prev_close = cnbc_prev
+    elif yh_prev > 0 and abs(yh_prev - reg_price) > 1e-6:
+        prev_close = yh_prev
+    elif cnbc_prev is not None and cnbc_prev > 0:
+        prev_close = cnbc_prev
+    else:
+        prev_close = yh_prev or reg_price
     reg_time = int(tq.get("ts") or q.get("regularMarketTime") or meta.get("regularMarketTime") or int(time.time()))
-
-    now_tw = dt.datetime.now(TW_TZ)
-    hm_now = now_tw.hour * 60 + now_tw.minute
-    is_live = bool(now_tw.weekday() < 5 and (9 * 60 <= hm_now < 13 * 60 + 32))
-    session_label = "盤中" if is_live else "收盤"
 
     change = reg_price - prev_close
     change_pct = (change / prev_close * 100.0) if prev_close else 0.0
@@ -3449,13 +3494,13 @@ def build_tw_stock_quote(
 
     day_high = (
         twse_hi
-        if twse_hi is not None
-        else (cnbc_hi if cnbc_hi is not None else float(q.get("regularMarketDayHigh") or meta.get("regularMarketDayHigh") or reg_price))
+        if (twse_hi is not None and twse_hi > 0)
+        else (cnbc_hi if (cnbc_hi is not None and cnbc_hi > 0) else float(q.get("regularMarketDayHigh") or meta.get("regularMarketDayHigh") or reg_price))
     )
     day_low = (
         twse_lo
-        if twse_lo is not None
-        else (cnbc_lo if cnbc_lo is not None else float(q.get("regularMarketDayLow") or meta.get("regularMarketDayLow") or reg_price))
+        if (twse_lo is not None and twse_lo > 0)
+        else (cnbc_lo if (cnbc_lo is not None and cnbc_lo > 0) else float(q.get("regularMarketDayLow") or meta.get("regularMarketDayLow") or reg_price))
     )
 
     return {
@@ -3789,7 +3834,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else idx_obj.get("prevClose", reg_p)
         )
         mkt_st = str(cq.get("curmktstatus") or q.get("marketState") or "").upper()
-        is_live = mkt_st in ("REG_MKT", "REGULAR")
+        is_live = bool(cur_us_code == "REGULAR" and mkt_st in ("REG_MKT", "REGULAR"))
         chg = reg_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
         idx_obj["close"] = round(reg_p, 2)
@@ -3834,7 +3879,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         mkt_state = str(q.get("marketState") or cq.get("curmktstatus") or "").upper()
 
         cands: list[tuple[int, float, str]] = []
-        reg_lbl = "盤中" if mkt_state in ("REGULAR", "REG_MKT") else "收盤"
+        reg_lbl = "盤中" if (cur_us_code == "REGULAR" and mkt_state in ("REGULAR", "REG_MKT")) else "收盤"
         cands.append((reg_ts or 1, float(reg_p), reg_lbl))
 
         for field_p, field_t, lbl in [
@@ -3937,7 +3982,12 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             last_p = float(q["regularMarketPrice"])
         if last_p is None or last_p <= 0:
             continue
-        prev_c = tq.get("prev") or _parse_cnbc_float(cq.get("previous_day_closing")) or float(idx_obj.get("prevClose") or last_p)
+        cnbc_prev_val = _parse_cnbc_float(cq.get("previous_day_closing"))
+        raw_prev = tq.get("prev") or cnbc_prev_val
+        if not tw_is_live and raw_prev is not None and abs(last_p - raw_prev) < 1e-6 and idx_obj.get("prevClose") and abs(last_p - float(idx_obj["prevClose"])) > 1e-6:
+            prev_c = float(idx_obj["prevClose"])
+        else:
+            prev_c = raw_prev or float(idx_obj.get("prevClose") or last_p)
         chg = last_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
         q_ts = int(tq.get("ts") or q.get("regularMarketTime") or now_ts)
@@ -3953,9 +4003,9 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             idx_obj["sessionDate"] = tw_today_str
         hi_v = tq.get("high") or _parse_cnbc_float(cq.get("high"))
         lo_v = tq.get("low") or _parse_cnbc_float(cq.get("low"))
-        if hi_v is not None:
+        if hi_v is not None and float(hi_v) > 0:
             idx_obj["high"] = round(max(float(hi_v), last_p), 2)
-        if lo_v is not None:
+        if lo_v is not None and float(lo_v) > 0:
             idx_obj["low"] = round(min(float(lo_v), last_p), 2)
         if tw_is_live:
             live_hm = dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%H:%M")
@@ -3977,7 +4027,12 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             last_p = float(q["regularMarketPrice"])
         if last_p is None or last_p <= 0:
             continue
-        prev_c = tq.get("prev") or _parse_cnbc_float(cq.get("previous_day_closing")) or float(st.get("prevClose") or last_p)
+        cnbc_prev_val = _parse_cnbc_float(cq.get("previous_day_closing"))
+        raw_prev = tq.get("prev") or cnbc_prev_val
+        if not tw_is_live and raw_prev is not None and abs(last_p - raw_prev) < 1e-6 and st.get("prevClose") and abs(last_p - float(st["prevClose"])) > 1e-6:
+            prev_c = float(st["prevClose"])
+        else:
+            prev_c = raw_prev or float(st.get("prevClose") or last_p)
         chg = last_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
         q_ts = int(tq.get("ts") or q.get("regularMarketTime") or now_ts)
@@ -3993,9 +4048,9 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         st["updatedAt"] = dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%m/%d %H:%M")
         hi_v = tq.get("high") or _parse_cnbc_float(cq.get("high")) or q.get("regularMarketDayHigh")
         lo_v = tq.get("low") or _parse_cnbc_float(cq.get("low")) or q.get("regularMarketDayLow")
-        if hi_v is not None:
+        if hi_v is not None and float(hi_v) > 0:
             st["dayHigh"] = round(max(float(hi_v), last_p), 2)
-        if lo_v is not None:
+        if lo_v is not None and float(lo_v) > 0:
             st["dayLow"] = round(min(float(lo_v), last_p), 2)
         sp = st.get("sparkline") or []
         if sp:

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261130v5" />
+  <link rel="stylesheet" href="./styles.css?v=20261130v6" />
 </head>
 <body>
   <header class="site-header">
@@ -120,11 +120,8 @@
       </div>
 
       <div class="watchlist-toolbar">
-        <div class="filter-tabs" id="watchlist-filter-tabs" role="tablist" aria-label="觀察名單分類">
-          <button type="button" class="tab-btn active" id="tab-all" data-filter="all">全部 (21)</button>
-          <button type="button" class="tab-btn" id="tab-tech" data-filter="tech">科技巨頭 (5)</button>
-          <button type="button" class="tab-btn" id="tab-semi" data-filter="semi">半導體 (7)</button>
-          <button type="button" class="tab-btn" id="tab-macro" data-filter="macro">ETF / 期貨 / 波動率 (9)</button>
+        <div class="filter-tabs" id="watchlist-filter-tabs" role="region" aria-label="觀察名單管理">
+          <button type="button" class="btn btn-manage-wl" id="btn-manage-watchlist">✏️ 新增修改觀察名單 (21)</button>
         </div>
 
         <div class="toolbar-right">
@@ -202,11 +199,11 @@
     </footer>
   </main>
 
-  <!-- 台股觀察名單管理彈窗 -->
+  <!-- 自選觀察名單管理彈窗（支援美股 / 台股） -->
   <div class="wl-modal-backdrop" id="tw-watchlist-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tw-modal-title">
     <div class="wl-modal-card">
       <div class="wl-modal-head">
-        <h3 class="wl-modal-title" id="tw-modal-title">新增 / 修改台股觀察名單</h3>
+        <h3 class="wl-modal-title" id="tw-modal-title">新增 / 修改觀察名單</h3>
         <button type="button" class="wl-modal-close" id="btn-close-tw-modal" aria-label="關閉">✕</button>
       </div>
 
@@ -217,7 +214,7 @@
               type="text"
               class="wl-add-input"
               id="tw-add-ticker-input"
-              placeholder="輸入台股中文名稱或代號（例：國巨、長榮、正二、00631L）"
+              placeholder="輸入中文名稱或代號（例：蘋果、AAPL、PLTR、SMH）"
               autocomplete="off"
             />
             <button type="submit" class="btn wl-add-submit" id="btn-tw-add-submit">＋ 新增</button>
@@ -232,14 +229,14 @@
         </div>
 
         <div class="wl-list-section">
-          <div class="wl-sub-label">目前自選名單（<span id="tw-modal-count">0</span> 檔 · 可上下調整順序或移除）</div>
+          <div class="wl-sub-label">目前自選名單（<span id="tw-modal-count">0</span> 檔 · 可改名、調整順序或移除）</div>
           <ul class="wl-manage-list" id="tw-manage-list"></ul>
         </div>
       </div>
 
       <div class="wl-modal-foot">
         <div class="wl-foot-left">
-          <button type="button" class="btn" id="btn-tw-reset-default" title="恢復預設 16 檔台股名單">↺ 恢復預設</button>
+          <button type="button" class="btn" id="btn-tw-reset-default" title="恢復預設觀察名單">↺ 恢復預設</button>
           <button type="button" class="btn" id="btn-tw-copy-codes" title="複製目前所有代號（方便貼到其他裝置匯入）">複製代號</button>
         </div>
         <button type="button" class="btn wl-done-btn" id="btn-tw-modal-done">完成</button>
@@ -247,6 +244,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261130v5" defer></script>
+  <script src="./app.js?v=20261130v6" defer></script>
 </body>
 </html>
