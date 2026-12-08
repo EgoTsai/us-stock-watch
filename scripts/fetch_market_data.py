@@ -570,6 +570,40 @@ def get_us_futures_session_status() -> tuple[str, bool]:
     return "期貨夜盤", True
 
 
+def _resolve_cnbc_prev_close(
+    reg_p: float,
+    cnbc_prev: float | None,
+    cnbc_chg: float | None,
+    fallback_prev: float | None,
+    is_live: bool,
+) -> float:
+    """Resolve true prior-session close, recovering from CNBC after-midnight rollover
+    (where CNBC resets previous_day_closing == last while preserving true change) and pre-open UNCH."""
+    if (
+        cnbc_prev is not None
+        and abs(reg_p - cnbc_prev) < 1e-6
+        and cnbc_chg is not None
+        and abs(cnbc_chg) > 1e-6
+    ):
+        recovered = reg_p - cnbc_chg
+        if recovered > 0:
+            return recovered
+    if (
+        (not is_live)
+        and cnbc_prev is not None
+        and abs(reg_p - cnbc_prev) < 1e-6
+        and fallback_prev is not None
+        and fallback_prev > 0
+        and abs(reg_p - fallback_prev) > 1e-4
+    ):
+        return float(fallback_prev)
+    if cnbc_prev is not None and cnbc_prev > 0:
+        return float(cnbc_prev)
+    if fallback_prev is not None and fallback_prev > 0:
+        return float(fallback_prev)
+    return float(reg_p)
+
+
 def build_index_futures_obj(
     idx_cfg: dict,
     q_map: dict[str, dict],
@@ -595,11 +629,9 @@ def build_index_futures_obj(
     if price is None or price <= 0:
         return None
 
-    prev_c = (
-        cnbc_prev
-        if (cnbc_prev is not None and cnbc_prev > 0)
-        else (float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else price)
-    )
+    sess_label, fut_live = get_us_futures_session_status()
+    fallback_prev = float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else None
+    prev_c = _resolve_cnbc_prev_close(price, cnbc_prev, cnbc_chg, fallback_prev, fut_live)
     chg = cnbc_chg if (cnbc_last is not None and cnbc_chg is not None) else (price - prev_c)
     chg_pct = cnbc_pct if (cnbc_last is not None and cnbc_pct is not None) else ((chg / prev_c * 100.0) if prev_c else 0.0)
     hi_v = cnbc_hi if (cnbc_hi is not None and cnbc_hi > 0) else (float(q["regularMarketDayHigh"]) if q.get("regularMarketDayHigh") else price)
@@ -614,7 +646,6 @@ def build_index_futures_obj(
     if q_ts <= 0:
         q_ts = int(q.get("regularMarketTime") or time.time())
 
-    sess_label, fut_live = get_us_futures_session_status()
     last_et = dt.datetime.fromtimestamp(q_ts, NY_TZ).strftime("%H:%M") if q_ts else ""
 
     return {
@@ -705,6 +736,13 @@ def build_index_data(
         close_price = round(bars[-1][1], 2) if bars else round(float(q.get("regularMarketPrice") or 0), 2)
         prev_close = round(prev_bars[-1][1], 2) if prev_bars else round(float(q.get("regularMarketPreviousClose") or close_price), 2)
 
+    if not is_live and abs(close_price - prev_close) < 1e-6:
+        q_chg = q.get("regularMarketChange")
+        if q_chg is not None and abs(float(q_chg)) > 1e-6:
+            prev_close = round(close_price - float(q_chg), 2)
+        elif prev_bars and abs(close_price - float(prev_bars[-1][1])) > 1e-6:
+            prev_close = round(prev_bars[-1][1], 2)
+
     change = round(close_price - prev_close, 2)
     change_pct = round((change / prev_close * 100) if prev_close else 0.0, 2)
     bar_high = max((b[2] for b in bars), default=close_price)
@@ -777,6 +815,13 @@ def build_stock_quote(yc: YahooClient, item_cfg: dict, q_map: dict[str, dict]) -
 
     reg_price = q.get("regularMarketPrice") or meta.get("regularMarketPrice") or 0.0
     reg_prev_close = q.get("regularMarketPreviousClose") or meta.get("previousClose") or meta.get("chartPreviousClose") or reg_price
+    if (
+        reg_price
+        and abs(float(reg_price) - float(reg_prev_close)) < 1e-6
+        and q.get("regularMarketChange") is not None
+        and abs(float(q["regularMarketChange"])) > 1e-6
+    ):
+        reg_prev_close = float(reg_price) - float(q["regularMarketChange"])
     reg_time = int(q.get("regularMarketTime") or meta.get("regularMarketTime") or 0)
     market_state = (q.get("marketState") or "").upper()
 
@@ -3494,6 +3539,7 @@ def build_tw_index_data(
 
     cnbc_last = _parse_cnbc_float(cq.get("last"))
     cnbc_prev = _parse_cnbc_float(cq.get("previous_day_closing"))
+    cnbc_chg = _parse_cnbc_float(cq.get("change"))
     cnbc_hi = _parse_cnbc_float(cq.get("high"))
     cnbc_lo = _parse_cnbc_float(cq.get("low"))
 
@@ -3507,14 +3553,24 @@ def build_tw_index_data(
         ),
         2,
     )
+    cnbc_rolled_over = (
+        cnbc_last is not None
+        and cnbc_prev is not None
+        and abs(cnbc_last - cnbc_prev) < 1e-6
+        and cnbc_chg is not None
+        and abs(cnbc_chg) > 1e-6
+    )
     cnbc_preopen_unch = (
         not is_live
         and cnbc_last is not None
         and cnbc_prev is not None
         and abs(cnbc_last - cnbc_prev) < 1e-6
+        and not cnbc_rolled_over
     )
     if twse_prev is not None and twse_prev > 0 and (is_live or abs(close_price - twse_prev) > 1e-6):
         prev_close = round(twse_prev, 2)
+    elif cnbc_rolled_over and (cnbc_last - cnbc_chg) > 0:
+        prev_close = round(cnbc_last - cnbc_chg, 2)
     elif cnbc_prev is not None and cnbc_prev > 0 and not cnbc_preopen_unch:
         prev_close = round(cnbc_prev, 2)
     elif sym not in ("^TWII", "^N225", "^KS11") and q.get("regularMarketPreviousClose") and abs(float(q["regularMarketPreviousClose"]) - close_price) > 1e-6:
@@ -3605,6 +3661,7 @@ def build_tw_stock_quote(
 
     cnbc_last = _parse_cnbc_float(cq.get("last"))
     cnbc_prev = _parse_cnbc_float(cq.get("previous_day_closing"))
+    cnbc_chg = _parse_cnbc_float(cq.get("change"))
     cnbc_hi = _parse_cnbc_float(cq.get("high"))
     cnbc_lo = _parse_cnbc_float(cq.get("low"))
 
@@ -3619,14 +3676,24 @@ def build_tw_stock_quote(
         else (cnbc_last if cnbc_last is not None else float(q.get("regularMarketPrice") or meta.get("regularMarketPrice") or 0.0))
     )
     yh_prev = float(q.get("regularMarketPreviousClose") or meta.get("previousClose") or 0.0)
+    cnbc_rolled_over = (
+        cnbc_last is not None
+        and cnbc_prev is not None
+        and abs(cnbc_last - cnbc_prev) < 1e-6
+        and cnbc_chg is not None
+        and abs(cnbc_chg) > 1e-6
+    )
     cnbc_preopen_unch = (
         not is_live
         and cnbc_last is not None
         and cnbc_prev is not None
         and abs(cnbc_last - cnbc_prev) < 1e-6
+        and not cnbc_rolled_over
     )
     if twse_prev is not None and twse_prev > 0 and (is_live or abs(reg_price - twse_prev) > 1e-6):
         prev_close = twse_prev
+    elif cnbc_rolled_over and (cnbc_last - cnbc_chg) > 0:
+        prev_close = cnbc_last - cnbc_chg
     elif cnbc_prev is not None and cnbc_prev > 0 and not cnbc_preopen_unch:
         prev_close = cnbc_prev
     elif yh_prev > 0 and abs(yh_prev - reg_price) > 1e-6:
@@ -4026,15 +4093,31 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             reg_p = float(q["regularMarketPrice"]) if q.get("regularMarketPrice") is not None else None
         if reg_p is None or reg_p <= 0:
             continue
-        prev_c = _parse_cnbc_float(cq.get("previous_day_closing")) or (
-            float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else idx_obj.get("prevClose", reg_p)
+        cnbc_prev = _parse_cnbc_float(cq.get("previous_day_closing"))
+        cnbc_chg = _parse_cnbc_float(cq.get("change"))
+        cnbc_pct = _parse_cnbc_float(cq.get("change_pct"))
+        fallback_prev = (
+            float(q["regularMarketPreviousClose"])
+            if q.get("regularMarketPreviousClose")
+            else idx_obj.get("prevClose")
         )
         mkt_st = str(cq.get("curmktstatus") or q.get("marketState") or "").upper()
         reg_ts_val = int(q.get("regularMarketTime") or 0)
         is_fresh = (reg_ts_val == 0) or ((now_ts - reg_ts_val) < 45 * 60)
         is_live = bool(cur_us_code == "REGULAR" and mkt_st in ("REG_MKT", "REGULAR") and is_fresh)
-        chg = reg_p - prev_c
-        chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
+        prev_c = _resolve_cnbc_prev_close(reg_p, cnbc_prev, cnbc_chg, fallback_prev, is_live)
+        cnbc_rolled = (
+            cnbc_prev is not None
+            and abs(reg_p - cnbc_prev) < 1e-6
+            and cnbc_chg is not None
+            and abs(cnbc_chg) > 1e-6
+        )
+        chg = cnbc_chg if cnbc_rolled else (reg_p - prev_c)
+        chg_pct = (
+            cnbc_pct
+            if (cnbc_rolled and cnbc_pct is not None)
+            else ((chg / prev_c * 100.0) if prev_c else 0.0)
+        )
         idx_obj["close"] = round(reg_p, 2)
         idx_obj["prevClose"] = round(prev_c, 2)
         idx_obj["change"] = round(chg, 2)
@@ -4074,14 +4157,21 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         if reg_p <= 0:
             continue
 
-        reg_prev = _parse_cnbc_float(cq.get("previous_day_closing")) or (
-            float(q["regularMarketPreviousClose"]) if q.get("regularMarketPreviousClose") else float(st.get("prevClose") or reg_p)
+        cnbc_prev = _parse_cnbc_float(cq.get("previous_day_closing"))
+        cnbc_reg_chg = _parse_cnbc_float(cq.get("change"))
+        cnbc_reg_pct = _parse_cnbc_float(cq.get("change_pct"))
+        fallback_prev = (
+            float(q["regularMarketPreviousClose"])
+            if q.get("regularMarketPreviousClose")
+            else (float(st["prevClose"]) if st.get("prevClose") else None)
         )
         reg_ts = int(q.get("regularMarketTime") or 0)
         mkt_state = str(q.get("marketState") or cq.get("curmktstatus") or "").upper()
+        is_reg_live = bool(cur_us_code == "REGULAR" and mkt_state in ("REGULAR", "REG_MKT"))
+        reg_prev = _resolve_cnbc_prev_close(reg_p, cnbc_prev, cnbc_reg_chg, fallback_prev, is_reg_live)
 
         cands: list[tuple[int, float, str]] = []
-        reg_lbl = "盤中" if (cur_us_code == "REGULAR" and mkt_state in ("REGULAR", "REG_MKT")) else "收盤"
+        reg_lbl = "盤中" if is_reg_live else "收盤"
         cands.append((reg_ts or 1, float(reg_p), reg_lbl))
 
         for field_p, field_t, lbl in [
@@ -4109,7 +4199,9 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
                     ext_ts = 0
             if ext_p is not None and ext_p > 0 and ext_ts > 0:
                 ext_type = str(ext.get("type") or "").upper()
-                cands.append((ext_ts, ext_p, "盤前" if "PRE" in ext_type else "盤後"))
+                ext_ts_lbl = classify_et_session(ext_ts)
+                ext_lbl = "夜盤" if ext_ts_lbl == "夜盤" else ("盤前" if ("PRE" in ext_type or ext_ts_lbl == "盤前") else "盤後")
+                cands.append((ext_ts, ext_p, ext_lbl))
 
         cands.sort(key=lambda x: x[0])
         latest_ts, latest_price, session_label = cands[-1]
@@ -4122,10 +4214,24 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         elif sym == "^VIX":
             session_label = "盤中" if mkt_state in ("REGULAR", "REG_MKT") else "收盤"
 
-        if session_label == "夜盤" and q.get("overnightMarketChange") is not None and q.get("overnightMarketChangePercent") is not None:
+        use_yh_overnight_chg = (
+            session_label == "夜盤"
+            and q.get("overnightMarketPrice") is not None
+            and abs(latest_price - float(q["overnightMarketPrice"])) < 0.015
+            and q.get("overnightMarketChange") is not None
+            and q.get("overnightMarketChangePercent") is not None
+        )
+        use_yh_pre_chg = (
+            session_label == "盤前"
+            and q.get("preMarketPrice") is not None
+            and abs(latest_price - float(q["preMarketPrice"])) < 0.015
+            and q.get("preMarketChange") is not None
+            and q.get("preMarketChangePercent") is not None
+        )
+        if use_yh_overnight_chg:
             chg = float(q["overnightMarketChange"])
             chg_pct = float(q["overnightMarketChangePercent"])
-        elif session_label == "盤前" and q.get("preMarketChange") is not None and q.get("preMarketChangePercent") is not None:
+        elif use_yh_pre_chg:
             chg = float(q["preMarketChange"])
             chg_pct = float(q["preMarketChangePercent"])
         else:
@@ -4133,10 +4239,20 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             chg = latest_price - base_c
             chg_pct = (chg / base_c * 100.0) if base_c else 0.0
 
-        reg_chg_pct = ((reg_p - reg_prev) / reg_prev * 100.0) if reg_prev else 0.0
+        cnbc_stock_rolled = (
+            cnbc_prev is not None
+            and abs(reg_p - cnbc_prev) < 1e-6
+            and cnbc_reg_chg is not None
+            and abs(cnbc_reg_chg) > 1e-6
+        )
+        reg_chg_pct = (
+            cnbc_reg_pct
+            if (cnbc_stock_rolled and cnbc_reg_pct is not None)
+            else (((reg_p - reg_prev) / reg_prev * 100.0) if reg_prev else 0.0)
+        )
         ext_diff_pct = (
             float(q["overnightMarketChangePercent"])
-            if (session_label == "夜盤" and q.get("overnightMarketChangePercent") is not None)
+            if use_yh_overnight_chg
             else (
                 ((latest_price - reg_p) / reg_p * 100.0)
                 if (reg_p and session_label not in ("盤中", "收盤", "期貨盤中", "期貨夜盤", "期貨盤前", "期貨收盤"))
@@ -4194,11 +4310,15 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         if last_p is None or last_p <= 0:
             continue
         cnbc_prev_val = _parse_cnbc_float(cq.get("previous_day_closing"))
+        cnbc_chg_val = _parse_cnbc_float(cq.get("change"))
         raw_prev = tq.get("prev") or cnbc_prev_val
-        if not idx_live and raw_prev is not None and abs(last_p - raw_prev) < 1e-6 and idx_obj.get("prevClose") and abs(last_p - float(idx_obj["prevClose"])) > 1e-6:
-            prev_c = float(idx_obj["prevClose"])
-        else:
-            prev_c = raw_prev or float(idx_obj.get("prevClose") or last_p)
+        prev_c = _resolve_cnbc_prev_close(
+            last_p,
+            raw_prev,
+            cnbc_chg_val if not tq.get("prev") else None,
+            float(idx_obj["prevClose"]) if idx_obj.get("prevClose") else None,
+            idx_live,
+        )
         chg = last_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
         q_ts = int(tq.get("ts") or q.get("regularMarketTime") or now_ts)
@@ -4240,11 +4360,15 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         if last_p is None or last_p <= 0:
             continue
         cnbc_prev_val = _parse_cnbc_float(cq.get("previous_day_closing"))
+        cnbc_chg_val = _parse_cnbc_float(cq.get("change"))
         raw_prev = tq.get("prev") or cnbc_prev_val
-        if not tw_is_live and raw_prev is not None and abs(last_p - raw_prev) < 1e-6 and st.get("prevClose") and abs(last_p - float(st["prevClose"])) > 1e-6:
-            prev_c = float(st["prevClose"])
-        else:
-            prev_c = raw_prev or float(st.get("prevClose") or last_p)
+        prev_c = _resolve_cnbc_prev_close(
+            last_p,
+            raw_prev,
+            cnbc_chg_val if not tq.get("prev") else None,
+            float(st["prevClose"]) if st.get("prevClose") else None,
+            tw_is_live,
+        )
         chg = last_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
         q_ts = int(tq.get("ts") or q.get("regularMarketTime") or now_ts)

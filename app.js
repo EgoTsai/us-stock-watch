@@ -3116,6 +3116,49 @@
     return null;
   }
 
+  function resolveCnbcPrevClose(regPrice, cnbcPrev, cnbcChg, fallbackPrev, isLive) {
+    if (
+      cnbcPrev !== null &&
+      Math.abs(regPrice - cnbcPrev) < 1e-6 &&
+      cnbcChg !== null &&
+      Math.abs(cnbcChg) > 1e-6
+    ) {
+      const recovered = regPrice - cnbcChg;
+      if (recovered > 0) return recovered;
+    }
+    if (
+      !isLive &&
+      cnbcPrev !== null &&
+      Math.abs(regPrice - cnbcPrev) < 1e-6 &&
+      fallbackPrev !== null &&
+      fallbackPrev !== undefined &&
+      fallbackPrev > 0 &&
+      Math.abs(regPrice - fallbackPrev) > 0.005
+    ) {
+      return fallbackPrev;
+    }
+    if (cnbcPrev !== null && cnbcPrev > 0) return cnbcPrev;
+    if (fallbackPrev !== null && fallbackPrev !== undefined && fallbackPrev > 0) return fallbackPrev;
+    return regPrice;
+  }
+
+  function parseCnbcLastTimeInfo(rawLastTime) {
+    const trimmed = String(rawLastTime || "").trim();
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+    const ms = !isDateOnly && trimmed ? Date.parse(trimmed) : 0;
+    const ts = ms ? Math.floor(ms / 1000) : 0;
+    return { isDateOnly, dateStr: isDateOnly ? trimmed : "", ms, ts };
+  }
+
+  function classifyEtExtendedSession(extMs, extType) {
+    const etHm = extMs ? formatEtHmStr(extMs) : "";
+    const mins = hmToMinutes(etHm);
+    if (mins !== null && (mins >= 20 * 60 || mins < 4 * 60)) return "夜盤";
+    if (mins !== null && mins >= 4 * 60 && mins < 9 * 60 + 30) return "盤前";
+    if (mins !== null && mins >= 16 * 60 && mins < 20 * 60) return "盤後";
+    return String(extType || "").toUpperCase().includes("PRE") ? "盤前" : "盤後";
+  }
+
   async function applyRealtimeBrowserQuotes(quotesObj, options = {}) {
     if (!quotesObj || typeof quotesObj !== "object") return false;
     const { fetchBars = true, marketOverride = null } = options;
@@ -3175,8 +3218,16 @@
           const fcq = lookupCnbcQuote(qBySym, fCfg.cnbcSymbol, fCfg.cnbcSymbol);
           const fPrice = fcq ? parseCnbcNum(fcq.last) : null;
           if (fPrice !== null && fPrice > 0) {
-            const fPrev = parseCnbcNum(fcq.previous_day_closing) ?? idxObj.futures?.prevClose ?? fPrice;
-            const fChg = parseCnbcNum(fcq.change) ?? fPrice - fPrev;
+            const fRawPrev = parseCnbcNum(fcq.previous_day_closing);
+            const fRawChg = parseCnbcNum(fcq.change);
+            const fPrev = resolveCnbcPrevClose(
+              fPrice,
+              fRawPrev,
+              fRawChg,
+              idxObj.futures?.prevClose,
+              Boolean(futSessNow?.isLive)
+            );
+            const fChg = fRawChg ?? fPrice - fPrev;
             const fPct = parseCnbcNum(fcq.change_pct) ?? (fPrev ? (fChg / fPrev) * 100 : 0);
             const fHi = parseCnbcNum(fcq.high);
             const fLo = parseCnbcNum(fcq.low);
@@ -3208,17 +3259,24 @@
         if (!cq) continue;
 
         const regPrice = parseCnbcNum(cq.last);
-        const regMs = cq.last_time ? Date.parse(cq.last_time) : 0;
-        const regTs = regMs ? Math.floor(regMs / 1000) : 0;
+        const ltInfo = parseCnbcLastTimeInfo(cq.last_time);
+        const regMs = ltInfo.ms;
+        const regTs = ltInfo.ts;
         if (regPrice === null) continue;
 
         const mktStatus = String(cq.curmktstatus || "").toUpperCase();
-        const isFreshTick = !regMs || Date.now() - regMs < 45 * 60 * 1000;
+        const isFreshTick = !ltInfo.isDateOnly && (!regMs || Date.now() - regMs < 45 * 60 * 1000);
         const asianSt = isTw ? getAsianIndexSessionState(idxObj.symbol) : null;
         const idxInRegWin = isTw ? Boolean(asianSt?.isLive) : etSessionNow === "REGULAR";
         const idxInLunch = Boolean(asianSt?.inLunch);
         const isLive = mktStatus === "REG_MKT" && idxInRegWin && isFreshTick;
-        const cnbcDate = regMs ? (isTw ? formatTwDateStr(regMs) : formatEtDateStr(regMs)) : idxObj.sessionDate;
+        const cnbcDate = ltInfo.isDateOnly
+          ? ltInfo.dateStr
+          : regMs
+          ? isTw
+            ? formatTwDateStr(regMs)
+            : formatEtDateStr(regMs)
+          : idxObj.sessionDate;
         const fallbackCloseHm = idxObj.closeHm || (isTw ? (idxObj.symbol === "^TWII" ? "13:30" : "14:30") : "16:00");
         const cnbcHm = regMs
           ? isTw
@@ -3226,22 +3284,34 @@
             : formatEtHmStr(regMs)
           : idxObj.lastTimeET || fallbackCloseHm;
 
-        if (regTs >= (idxObj.quoteTs || 0) - 5 || cnbcDate > (idxObj.sessionDate || "") || idxObj.isLive !== isLive) {
-          const rawPrev = parseCnbcNum(cq.previous_day_closing);
-          const isTwPreopenUnch =
-            isTw &&
+        const rawPrev = parseCnbcNum(cq.previous_day_closing);
+        const cnbcChg = parseCnbcNum(cq.change);
+        const cnbcChgPct = parseCnbcNum(cq.change_pct);
+        const needsZeroChangeHeal =
+          !isLive &&
+          (Math.abs(idxObj.change || 0) < 1e-6 || Math.abs((idxObj.close || 0) - (idxObj.prevClose || 0)) < 1e-6) &&
+          cnbcChg !== null &&
+          Math.abs(cnbcChg) > 1e-6;
+
+        if (
+          regTs >= (idxObj.quoteTs || 0) - 5 ||
+          cnbcDate > (idxObj.sessionDate || "") ||
+          idxObj.isLive !== isLive ||
+          needsZeroChangeHeal
+        ) {
+          const prevC = resolveCnbcPrevClose(regPrice, rawPrev, cnbcChg, idxObj.prevClose, isLive);
+          const isUnchProtected =
             !isLive &&
             rawPrev !== null &&
             Math.abs(regPrice - rawPrev) < 1e-6 &&
-            idxObj.prevClose &&
-            Math.abs(regPrice - idxObj.prevClose) > 0.005;
-          const prevC = isTwPreopenUnch ? idxObj.prevClose : rawPrev ?? idxObj.prevClose ?? regPrice;
-          const chg = isTwPreopenUnch ? regPrice - prevC : parseCnbcNum(cq.change) ?? regPrice - prevC;
-          const chgPct = isTwPreopenUnch
+            (cnbcChg === null || Math.abs(cnbcChg) < 1e-6) &&
+            Math.abs(prevC - rawPrev) > 0.005;
+          const chg = isUnchProtected ? regPrice - prevC : cnbcChg ?? regPrice - prevC;
+          const chgPct = isUnchProtected
             ? prevC
               ? (chg / prevC) * 100
               : 0
-            : parseCnbcNum(cq.change_pct) ?? (prevC ? (chg / prevC) * 100 : 0);
+            : cnbcChgPct ?? (prevC ? (chg / prevC) * 100 : 0);
           const hi = parseCnbcNum(cq.high);
           const lo = parseCnbcNum(cq.low);
 
@@ -3263,7 +3333,7 @@
             ? "提早收盤 (13:00 ET)"
             : "收盤";
           idxObj.lastTimeET = isLive ? cnbcHm : idxInLunch ? cnbcHm : isTw ? fallbackCloseHm : idxObj.isEarlyClose ? "13:00" : "16:00";
-          idxObj.quoteTs = regTs;
+          idxObj.quoteTs = regTs || idxObj.quoteTs || 0;
           anyUpdated = true;
 
           if (isTw || !fetchBars) {
@@ -3311,28 +3381,30 @@
         if (!cq) continue;
 
         const regPrice = parseCnbcNum(cq.last);
-        const regMs = cq.last_time ? Date.parse(cq.last_time) : 0;
-        const regTs = regMs ? Math.floor(regMs / 1000) : 0;
+        const ltInfo = parseCnbcLastTimeInfo(cq.last_time);
+        const regMs = ltInfo.ms;
+        const regTs = ltInfo.ts;
         if (regPrice === null) continue;
 
         const rawPrevClose = parseCnbcNum(cq.previous_day_closing);
+        const cnbcRegChg = parseCnbcNum(cq.change);
+        const cnbcRegChgPct = parseCnbcNum(cq.change_pct);
         const mktStatus = String(cq.curmktstatus || "").toUpperCase();
-        const isFreshStockTick = !regMs || Date.now() - regMs < 45 * 60 * 1000;
+        const isFreshStockTick = !ltInfo.isDateOnly && (!regMs || Date.now() - regMs < 45 * 60 * 1000);
         const isStockRegLive = mktStatus === "REG_MKT" && inRegularWindow && isFreshStockTick;
-        const isTwPreopenUnch =
-          isTw &&
+        const prevClose = resolveCnbcPrevClose(regPrice, rawPrevClose, cnbcRegChg, st.prevClose, isStockRegLive);
+        const isUnchProtected =
           !isStockRegLive &&
           rawPrevClose !== null &&
           Math.abs(regPrice - rawPrevClose) < 1e-6 &&
-          st.prevClose &&
-          Math.abs(regPrice - st.prevClose) > 0.005;
-        const prevClose = isTwPreopenUnch ? st.prevClose : rawPrevClose ?? st.prevClose ?? regPrice;
-        const regChg = isTwPreopenUnch ? regPrice - prevClose : parseCnbcNum(cq.change) ?? regPrice - prevClose;
-        const regChgPct = isTwPreopenUnch
+          (cnbcRegChg === null || Math.abs(cnbcRegChg) < 1e-6) &&
+          Math.abs(prevClose - rawPrevClose) > 0.005;
+        const regChg = isUnchProtected ? regPrice - prevClose : cnbcRegChg ?? regPrice - prevClose;
+        const regChgPct = isUnchProtected
           ? prevClose
             ? (regChg / prevClose) * 100
             : 0
-          : parseCnbcNum(cq.change_pct) ?? (prevClose ? (regChg / prevClose) * 100 : 0);
+          : cnbcRegChgPct ?? (prevClose ? (regChg / prevClose) * 100 : 0);
 
         let bestTs = regTs;
         let bestPrice = regPrice;
@@ -3347,8 +3419,7 @@
           if (extP !== null && extTs > regTs + 10) {
             bestTs = extTs;
             bestPrice = extP;
-            const extType = String(ext.type || "").toUpperCase();
-            bestSession = extType.includes("PRE") ? "盤前" : "盤後";
+            bestSession = classifyEtExtendedSession(extMs, ext.type);
             useExtended = true;
           }
         }
@@ -3372,7 +3443,7 @@
 
           if (useExtended) {
             extDiffPct = parseCnbcNum(ext.change_pct) ?? (regPrice ? ((bestPrice - regPrice) / regPrice) * 100 : 0);
-            if (bestSession === "盤前") {
+            if (bestSession === "盤前" || bestSession === "夜盤") {
               chg = parseCnbcNum(ext.change) ?? bestPrice - regPrice;
               chgPct = extDiffPct;
             } else {
@@ -3394,7 +3465,7 @@
           st.extChangePct = extDiffPct !== null ? round2(extDiffPct) : null;
           st.isUp = st.changePct >= 0;
           st.session = bestSession;
-          st.quoteTs = bestTs;
+          st.quoteTs = bestTs || st.quoteTs || 0;
           if (bestTs > 0) st.updatedAt = formatTwShortStr(bestTs * 1000);
           if (hi !== null && hi > 0) st.dayHigh = round2(Math.max(hi, bestPrice));
           if (lo !== null && lo > 0) st.dayLow = round2(Math.min(lo, bestPrice));
@@ -3403,6 +3474,29 @@
             st.sparkline[st.sparkline.length - 1] = st.price;
           }
           anyUpdated = true;
+        } else {
+          if (
+            !isStockRegLive &&
+            cnbcRegChg !== null &&
+            Math.abs(cnbcRegChg) > 1e-6 &&
+            Math.abs((st.regularPrice || st.price || 0) - (st.prevClose || 0)) < 1e-6
+          ) {
+            st.prevClose = round2(prevClose);
+            st.regularPrice = round2(regPrice);
+            st.regularChangePct = round2(regChgPct);
+            if (st.session === "收盤") {
+              st.change = round2(regChg);
+              st.changePct = round2(regChgPct);
+              st.isUp = st.changePct >= 0;
+            }
+            anyUpdated = true;
+          }
+          if (!isTw && st.session === "盤前" && etSessionNow === "OVERNIGHT" && st.quoteTs) {
+            if (classifyEtExtendedSession(st.quoteTs * 1000, "PRE_MKT") === "夜盤") {
+              st.session = "夜盤";
+              anyUpdated = true;
+            }
+          }
         }
       }
 
@@ -4114,13 +4208,8 @@
     const isRegLive = String(rawCnbc?.curmktstatus || "").toUpperCase() === "REG_MKT" && isTwRegularSessionNow();
     const lastPrice = cnbcLast !== null ? cnbcLast : lastBar ? lastBar.close : 0;
     const cnbcPrev = rawCnbc ? parseCnbcNum(rawCnbc.previous_day_closing) : null;
-    const isPreopenUnch = !isRegLive && cnbcLast !== null && cnbcPrev !== null && Math.abs(cnbcLast - cnbcPrev) < 1e-6;
-    const prevClose =
-      cnbcLast !== null && cnbcPrev !== null && !isPreopenUnch
-        ? cnbcPrev
-        : prevBar && prevBar.close > 0
-        ? prevBar.close
-        : cnbcPrev ?? lastPrice;
+    const cnbcChg = rawCnbc ? parseCnbcNum(rawCnbc.change) : null;
+    const prevClose = resolveCnbcPrevClose(lastPrice, cnbcPrev, cnbcChg, prevBar?.close, isRegLive);
 
     const change = round2(lastPrice - prevClose);
     const changePct = prevClose > 0 ? round2((change / prevClose) * 100) : 0;
@@ -4220,15 +4309,18 @@
     const lastBar = dailyBars[dailyBars.length - 1] || null;
     const prevBar = dailyBars.length >= 2 ? dailyBars[dailyBars.length - 2] : lastBar;
     const etNow = getEtSessionCodeNow();
-    const regMs = rawCnbc?.last_time ? Date.parse(rawCnbc.last_time) : 0;
-    const regTs = regMs ? Math.floor(regMs / 1000) : Math.floor(Date.now() / 1000);
+    const ltInfo = parseCnbcLastTimeInfo(rawCnbc?.last_time);
+    const regMs = ltInfo.ms;
+    const regTs = ltInfo.ts || Math.floor(Date.now() / 1000);
     const mktSt = String(rawCnbc?.curmktstatus || "").toUpperCase();
-    const isFresh = !regMs || Date.now() - regMs < 45 * 60 * 1000;
+    const isFresh = !ltInfo.isDateOnly && (!regMs || Date.now() - regMs < 45 * 60 * 1000);
     const isRegLive = mktSt === "REG_MKT" && etNow === "REGULAR" && isFresh;
 
     const baseRegPrice = regPrice !== null ? regPrice : lastBar ? lastBar.close : 0;
-    const prevClose = parseCnbcNum(rawCnbc?.previous_day_closing) ?? (prevBar?.close || baseRegPrice);
-    const regChg = parseCnbcNum(rawCnbc?.change) ?? baseRegPrice - prevClose;
+    const rawPrev = parseCnbcNum(rawCnbc?.previous_day_closing);
+    const cnbcChg = parseCnbcNum(rawCnbc?.change);
+    const prevClose = resolveCnbcPrevClose(baseRegPrice, rawPrev, cnbcChg, prevBar?.close, isRegLive);
+    const regChg = cnbcChg ?? baseRegPrice - prevClose;
     const regChgPct = parseCnbcNum(rawCnbc?.change_pct) ?? (prevClose ? (regChg / prevClose) * 100 : 0);
 
     let bestPrice = baseRegPrice;
@@ -4243,13 +4335,12 @@
       const extP = parseCnbcNum(ext.last);
       const extMs = ext.last_time ? Date.parse(ext.last_time) : 0;
       const extTs = extMs ? Math.floor(extMs / 1000) : 0;
-      if (extP !== null && extTs > regTs + 10) {
+      if (extP !== null && extTs > (ltInfo.ts || 0) + 10) {
         bestPrice = extP;
         bestTs = extTs;
-        const extType = String(ext.type || "").toUpperCase();
-        bestSession = extType.includes("PRE") ? "盤前" : "盤後";
+        bestSession = classifyEtExtendedSession(extMs, ext.type);
         extDiffPct = parseCnbcNum(ext.change_pct) ?? (baseRegPrice ? ((bestPrice - baseRegPrice) / baseRegPrice) * 100 : 0);
-        if (bestSession === "盤前") {
+        if (bestSession === "盤前" || bestSession === "夜盤") {
           chg = parseCnbcNum(ext.change) ?? bestPrice - baseRegPrice;
           chgPct = extDiffPct;
         } else {
