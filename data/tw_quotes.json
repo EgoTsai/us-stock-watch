@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-08T05:52:50.941004+00:00",
-  "updatedAtTW": "2026-12-08 13:52:50",
+  "generatedAt": "2026-12-08T11:20:56.530239+00:00",
+  "updatedAtTW": "2026-12-08 19:20:56",
   "refreshIntervalSeconds": 45,
   "marketSession": {
-    "statusText": "台股盤後定價交易 (13:30–14:30 TW)",
-    "sessionCode": "POST",
-    "etTime": "2026-12-08 00:52 ET",
-    "twTime": "2026-12-08 13:52 台灣時間"
+    "statusText": "台股已收盤 · 聚焦台積電ADR與美股連動",
+    "sessionCode": "CLOSED",
+    "etTime": "2026-12-08 06:20 ET",
+    "twTime": "2026-12-08 19:20 台灣時間"
   },
   "indices": [
     {
@@ -23,7 +23,7 @@
       "openHm": "09:00",
       "midHm": "11:15",
       "closeHm": "13:30",
-      "quoteTs": 1796707995,
+      "quoteTs": 1796707980,
       "close": 38976.81,
       "prevClose": 38886.28,
       "change": 90.53,
@@ -315,20 +315,20 @@
       "name": "日經 225 指數",
       "enName": "Nikkei 225 Index (Japan)",
       "sessionDate": "2026-12-08",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "13:38",
+      "statusLabel": "收盤",
+      "lastTimeET": "14:30",
       "tzLabel": "TW",
       "openHm": "08:00",
       "midHm": "11:15",
       "closeHm": "14:30",
-      "quoteTs": 1796708305,
-      "close": 59854.24,
+      "quoteTs": 1796712303,
+      "close": 60012.33,
       "prevClose": 59623.36,
-      "change": 230.88,
-      "changePct": 0.39,
-      "high": 59930.47,
+      "change": 388.97,
+      "changePct": 0.65,
+      "high": 60012.33,
       "low": 58608.7,
       "isUp": true,
       "points": [
@@ -620,17 +620,62 @@
         {
           "t": 1796708100,
           "et": "13:35",
-          "p": 59854.53
+          "p": 59880.35
         },
         {
-          "t": 1796708295,
-          "et": "13:38",
-          "p": 59846.17
+          "t": 1796708400,
+          "et": "13:40",
+          "p": 59913.11
         },
         {
-          "t": 1796708305,
-          "et": "13:38",
-          "p": 59854.24
+          "t": 1796708700,
+          "et": "13:45",
+          "p": 59969.9
+        },
+        {
+          "t": 1796709000,
+          "et": "13:50",
+          "p": 59978.75
+        },
+        {
+          "t": 1796709300,
+          "et": "13:55",
+          "p": 59942.16
+        },
+        {
+          "t": 1796709600,
+          "et": "14:00",
+          "p": 59925.43
+        },
+        {
+          "t": 1796709900,
+          "et": "14:05",
+          "p": 59967.1
+        },
+        {
+          "t": 1796710200,
+          "et": "14:10",
+          "p": 59972.52
+        },
+        {
+          "t": 1796710500,
+          "et": "14:15",
+          "p": 59997.33
+        },
+        {
+          "t": 1796710800,
+          "et": "14:20",
+          "p": 59994.12
+        },
+        {
+          "t": 1796711100,
+          "et": "14:25",
+          "p": 59997.68
+        },
+        {
+          "t": 1796711400,
+          "et": "14:30",
+          "p": 60012.33
         }
       ]
     },
@@ -640,20 +685,20 @@
       "name": "韓國綜合指數",
       "enName": "KOSPI Index (South Korea)",
       "sessionDate": "2026-12-08",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "13:33",
+      "statusLabel": "收盤",
+      "lastTimeET": "14:00",
       "tzLabel": "TW",
       "openHm": "08:00",
       "midHm": "11:15",
       "closeHm": "14:30",
-      "quoteTs": 1796708000,
-      "close": 5297.37,
+      "quoteTs": 1796711440,
+      "close": 5328.41,
       "prevClose": 5223.94,
-      "change": 73.43,
-      "changePct": 1.41,
-      "high": 5309.92,
+      "change": 104.47,
+      "changePct": 2.0,
+      "high": 5328.41,
       "low": 5105.98,
       "isUp": true,
       "points": [
@@ -990,17 +1035,37 @@
         {
           "t": 1796707800,
           "et": "13:30",
-          "p": 5296.29
+          "p": 5302.07
         },
         {
-          "t": 1796707990,
-          "et": "13:33",
-          "p": 5299.11
+          "t": 1796708100,
+          "et": "13:35",
+          "p": 5301.06
         },
         {
-          "t": 1796708000,
-          "et": "13:33",
-          "p": 5297.37
+          "t": 1796708400,
+          "et": "13:40",
+          "p": 5300.87
+        },
+        {
+          "t": 1796708700,
+          "et": "13:45",
+          "p": 5306.86
+        },
+        {
+          "t": 1796709000,
+          "et": "13:50",
+          "p": 5309.75
+        },
+        {
+          "t": 1796709300,
+          "et": "13:55",
+          "p": 5300.74
+        },
+        {
+          "t": 1796709600,
+          "et": "14:00",
+          "p": 5328.41
         }
       ]
     }
@@ -1019,9 +1084,9 @@
       "changePct": -0.47,
       "isUp": false,
       "session": "收盤",
-      "quoteTs": 1796707802,
+      "quoteTs": 1796711400,
       "prevClose": 2140.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 2130.0,
       "regularChangePct": -0.47,
       "extChangePct": null,
@@ -1093,9 +1158,9 @@
       "changePct": 1.34,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707802,
+      "quoteTs": 1796711400,
       "prevClose": 3725.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 3775.0,
       "regularChangePct": 1.34,
       "extChangePct": null,
@@ -1166,9 +1231,9 @@
       "changePct": 1.4,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707807,
+      "quoteTs": 1796711400,
       "prevClose": 214.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 217.0,
       "regularChangePct": 1.4,
       "extChangePct": null,
@@ -1239,9 +1304,9 @@
       "changePct": 1.72,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707810,
+      "quoteTs": 1796711400,
       "prevClose": 262.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 266.5,
       "regularChangePct": 1.72,
       "extChangePct": null,
@@ -1313,9 +1378,9 @@
       "changePct": 1.75,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707832,
+      "quoteTs": 1796711400,
       "prevClose": 2570.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 2615.0,
       "regularChangePct": 1.75,
       "extChangePct": null,
@@ -1387,9 +1452,9 @@
       "changePct": 4.51,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707813,
+      "quoteTs": 1796711400,
       "prevClose": 1440.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 1505.0,
       "regularChangePct": 4.51,
       "extChangePct": null,
@@ -1460,9 +1525,9 @@
       "changePct": -0.38,
       "isUp": false,
       "session": "收盤",
-      "quoteTs": 1796707801,
+      "quoteTs": 1796711400,
       "prevClose": 91.65,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 91.3,
       "regularChangePct": -0.38,
       "extChangePct": null,
@@ -1534,9 +1599,9 @@
       "changePct": -0.24,
       "isUp": false,
       "session": "收盤",
-      "quoteTs": 1796707803,
+      "quoteTs": 1796711400,
       "prevClose": 206.3,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 205.8,
       "regularChangePct": -0.24,
       "extChangePct": null,
@@ -1608,9 +1673,9 @@
       "changePct": -0.46,
       "isUp": false,
       "session": "收盤",
-      "quoteTs": 1796707812,
+      "quoteTs": 1796711400,
       "prevClose": 1080.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 1075.0,
       "regularChangePct": -0.46,
       "extChangePct": null,
@@ -1681,9 +1746,9 @@
       "changePct": -0.74,
       "isUp": false,
       "session": "收盤",
-      "quoteTs": 1796707805,
+      "quoteTs": 1796711400,
       "prevClose": 542.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 538.0,
       "regularChangePct": -0.74,
       "extChangePct": null,
@@ -1755,9 +1820,9 @@
       "changePct": 1.59,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707807,
+      "quoteTs": 1796711400,
       "prevClose": 4085.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 4150.0,
       "regularChangePct": 1.59,
       "extChangePct": null,
@@ -1829,9 +1894,9 @@
       "changePct": -1.08,
       "isUp": false,
       "session": "收盤",
-      "quoteTs": 1796707802,
+      "quoteTs": 1796711400,
       "prevClose": 6460.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 6390.0,
       "regularChangePct": -1.08,
       "extChangePct": null,
@@ -1903,9 +1968,9 @@
       "changePct": 1.27,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707807,
+      "quoteTs": 1796711400,
       "prevClose": 157.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 159.0,
       "regularChangePct": 1.27,
       "extChangePct": null,
@@ -1977,9 +2042,9 @@
       "changePct": 3.78,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707815,
+      "quoteTs": 1796711400,
       "prevClose": 1455.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 1510.0,
       "regularChangePct": 3.78,
       "extChangePct": null,
@@ -2051,9 +2116,9 @@
       "changePct": 0.0,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707808,
+      "quoteTs": 1796711400,
       "prevClose": 53.0,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 53.0,
       "regularChangePct": 0.0,
       "extChangePct": null,
@@ -2125,9 +2190,9 @@
       "changePct": 0.42,
       "isUp": true,
       "session": "收盤",
-      "quoteTs": 1796707803,
+      "quoteTs": 1796711400,
       "prevClose": 28.38,
-      "updatedAt": "12/08 13:30",
+      "updatedAt": "12/08 14:30",
       "regularPrice": 28.5,
       "regularChangePct": 0.42,
       "extChangePct": null,
