@@ -1403,16 +1403,38 @@
   function scoreToStars(score) {
     const s = Number(score);
     if (!Number.isFinite(s)) return 2.5;
-    if (s >= 86) return 5.0;
-    if (s >= 78) return 4.5;
-    if (s >= 70) return 4.0;
-    if (s >= 63) return 3.5;
+    if (s >= 88) return 5.0;
+    if (s >= 80) return 4.5;
+    if (s >= 72) return 4.0;
+    if (s >= 64) return 3.5;
     if (s >= 55) return 3.0;
-    if (s >= 47) return 2.5;
-    if (s >= 40) return 2.0;
-    if (s >= 34) return 1.5;
-    if (s >= 22) return 1.0;
+    if (s >= 45) return 2.5;
+    if (s >= 36) return 2.0;
+    if (s >= 26) return 1.5;
+    if (s >= 18) return 1.0;
     return 0.5;
+  }
+
+  const LIVE_SHOCK_NEG_KW = [
+    "當機", "癱瘓", "故障", "辭職", "卸任", "換帥", "讓出執行長", "執行長下台",
+    "封殺", "禁令", "出口管制", "反壟斷", "訴訟", "怒告", "調查", "清查",
+    "下修", "降評", "暴雷", "會計風暴", "財報重述", "虧損擴大", "警鐘", "危機",
+    "outage", "resign", "ban", "antitrust", "downgrade", "probe", "lawsuit", "sec ", "doj ",
+  ];
+
+  function getLiveVixPrice() {
+    const wl = state.quotesData?.watchlist || state.cache.us.baseQuotes?.watchlist || [];
+    const vq = wl.find((s) => s.symbol === "^VIX");
+    return Number(vq?.price) || 19.0;
+  }
+
+  function isHeadlineNoisyForSym(sym, title) {
+    const low = String(title || "").toLowerCase();
+    if (sym === "AMD") {
+      const hasSmci = ["美超微", "梁見後", "smci", "supermicro", "super micro"].some((b) => low.includes(b));
+      if (hasSmci && !low.includes("amd") && !low.includes("蘇姿丰")) return true;
+    }
+    return false;
   }
 
   function formatStarsText(stars) {
@@ -1485,71 +1507,147 @@
     }
 
     const isLev = isLeveragedTicker(symbol, name);
+    const symUp = String(symbol || "").toUpperCase();
+    const isBroadEtf = isTw
+      ? /^(0050|006208|0052)(\.TW)?$/.test(symUp)
+      : /^(VOO|SPY|IVV|VTI|VT|QQQ|QQQM|DIA)$/.test(symUp);
+    const isCommodity = symUp === "CL=F";
+    const isCrypto = /^(IBIT|MSTR|COIN)$/.test(symUp);
+    const liveVix = !isTw ? getLiveVixPrice() : 19.0;
+
     const buyHi = Number(sig.buyHigh);
     const inBuyZone = isPriceInBuyZone(sig, px);
     let score = Number(sig.score ?? 50);
 
+    // Live structural trend & 52W drawdown check
+    const ma20 = Number(sig.ma20) || 0;
+    const ma60 = Number(sig.ma60) || 0;
+    const ma200 = Number(sig.ma200) || 0;
+    const vsMa200 = ma200 > 0 && px > 0 ? ((px - ma200) / ma200) * 100 : 0;
+    const wlQuote = (state.quotesData?.watchlist || []).find((s) => s.symbol === symbol);
+    const high52 = Math.max(Number(wlQuote?.high52w) || px, px);
+    const dd52w = high52 > 0 && px > 0 ? ((px - high52) / high52) * 100 : 0;
+    const brokenTrend = Boolean(sig.brokenTrend) || (!isBroadEtf && ma200 > 0 && vsMa200 <= -15 && (ma20 === 0 || ma20 < ma60));
+    const severeKnife = Boolean(sig.severeKnife) || (!isBroadEtf && ((ma200 > 0 && vsMa200 <= -25) || dd52w <= -40));
+
+    // Live event-shock detection using cleaned headlines
+    const stockHls = (state.insightsData?.stocks?.[symbol]?.headlines || [])
+      .slice(0, 3)
+      .filter((h) => !isHeadlineNoisyForSym(symUp, h?.title));
+    const hlLow = stockHls.map((h) => String(h?.title || "")).join(" ").toLowerCase();
+    const hasNegShock = LIVE_SHOCK_NEG_KW.some((k) => hlLow.includes(k));
+    const liveEventRisk =
+      Boolean(sig.eventRisk) ||
+      (hasNegShock && (chg <= -2.5 || (dd52w <= -25 && vsMa200 <= -15)));
+
     // Adjust score dynamically when live intraday price diverges from snapshot price
+    // (cap upward dip boost to +5 and disable boost during active -3.5%+ waterfall crashes!)
     if (Number.isFinite(buyHi) && buyHi > 0 && px > 0) {
       const origDist = Number.isFinite(Number(sig.distToBuyPct)) ? Number(sig.distToBuyPct) : 0;
       const liveDist = ((px - buyHi) / buyHi) * 100;
       const deltaDist = liveDist - origDist;
       if (Math.abs(deltaDist) >= 0.4) {
-        score = clamp(score - clamp(deltaDist * 1.5, -12, 14), 12, 92);
+        let adj = -clamp(deltaDist * 1.35, -5, 14);
+        if (adj > 0 && !isBroadEtf && (chg <= -3.5 || severeKnife)) adj = 0;
+        score = clamp(score + adj, 12, 92);
       }
       if (!inBuyZone && liveDist > 0.5) {
-        score = Math.min(score, 71);
+        score = Math.min(score, 69);
       }
     }
 
-    if (isLev) {
-      score = Math.min(score, 65);
-      if (chg >= 3.5) score = Math.min(score, 36);
+    // Intraday chase ("買黑不買紅") & active waterfall guardrails
+    const chaseAlert = !isLev && !isBroadEtf && !isCommodity && chg >= 4.0;
+    if (chaseAlert) {
+      score = Math.min(score - clamp((chg - 3.0) * 2.0, 4, 14), 60);
+    } else if (!isBroadEtf && !isLev && chg <= -4.0) {
+      score -= clamp((-chg - 3.0) * 1.4, 2, 7);
     }
 
     const rsi = Number.isFinite(Number(sig.rsi14)) ? Number(sig.rsi14) : 50;
     const liveDistPct = Number.isFinite(buyHi) && buyHi > 0 && px > 0 ? ((px - buyHi) / buyHi) * 100 : 0;
-    const trulyOverheated = rsi >= 65 || liveDistPct >= 10;
-    if (!isLev && !sig.eventRisk && !trulyOverheated && score < 35) {
-      score = 35;
-    }
-
-    const finalScore = Math.round(clamp(score, 12, 92));
     let action = "區間觀望";
     let tone = "neutral";
-    if (sig.eventRisk) {
-      action = "利空等止跌";
-      tone = "alert";
-    } else if (isLev) {
+
+    if (isLev) {
       if (chg >= 3.5) {
+        score = Math.min(score, 32);
         action = "急彈調節";
         tone = "watch";
-      } else if (inBuyZone) {
+      } else if (inBuyZone && liveVix < 23 && chg > -3.5) {
+        score = Math.min(score, 56);
         action = "極深試釣";
         tone = "watch";
       } else {
+        score = Math.min(score, liveVix >= 23 || chg <= -3.5 ? 36 : 42);
         action = isTw ? "槓桿忌追高" : "高波禁追刀";
         tone = "alert";
       }
-    } else if (finalScore >= 76 && inBuyZone) {
-      action = "左側低接";
-      tone = "bargain";
-    } else if (finalScore >= 63) {
-      action = inBuyZone ? "分批佈局" : "拉回待接";
-      tone = "low";
-    } else if (finalScore >= 47) {
-      action = "區間觀望";
-      tone = "neutral";
-    } else if (finalScore >= 34) {
-      action = "偏高・等回";
-      tone = "high";
+    } else if (liveEventRisk) {
+      score = Math.min(score, 40);
+      action = "利空等止跌";
+      tone = "alert";
+    } else if (isCommodity) {
+      score = Math.min(score, 58);
+      if (chg >= 2.0) {
+        score = Math.min(score, 38);
+        action = "油價衝高";
+        tone = "alert";
+      } else {
+        action = chg <= -1.5 ? "油價回落" : "通膨觀察";
+        tone = chg <= -1.5 ? "low" : "neutral";
+      }
+    } else if (severeKnife && (chg <= -2.5 || rsi < 25)) {
+      score = Math.min(score, 52);
+      action = "深跌等止跌";
+      tone = "watch";
+    } else if (isCrypto && dd52w <= -35) {
+      score = Math.min(score, 56);
+      action = "深跌觀察";
+      tone = "watch";
+    } else if (chaseAlert) {
+      action = "急漲勿追";
+      tone = "watch";
     } else {
-      action = "過熱警戒";
-      tone = "expensive";
+      if (severeKnife) score = Math.min(score, 66);
+      else if (brokenTrend) score = Math.min(score, 75);
+      if (!isBroadEtf && chg <= -3.5) score = Math.min(score, 75);
+      if (!isBroadEtf && chg <= -5.0) score = Math.min(score, 68);
+
+      const trulyOverheated = rsi >= 65 || liveDistPct >= 10;
+      if (!trulyOverheated && score < 35) score = 35;
+
+      const sChk = Math.round(clamp(score, 12, 92));
+      if (sChk >= 78 && inBuyZone) {
+        action = "左側低接";
+        tone = "bargain";
+      } else if (sChk >= 66) {
+        action = inBuyZone ? "分批佈局" : "拉回待接";
+        tone = "low";
+      } else if (sChk >= 55) {
+        action = inBuyZone ? "支撐觀察" : "區間觀望";
+        tone = "neutral";
+      } else if (sChk >= 44) {
+        action = "區間觀望";
+        tone = "neutral";
+      } else if (sChk >= 34) {
+        action = "偏高・等回";
+        tone = "high";
+      } else {
+        action = "過熱警戒";
+        tone = "expensive";
+      }
     }
 
-    // Only show green "入區" badge when price is inside buy zone AND CIO score supports buying (>=63 分批佈局/左側低接, or deep leveraged dip)
-    const showInZoneBadge = inBuyZone && (finalScore >= 63 || isLev);
+    const finalScore = Math.round(clamp(score, 12, 92));
+    // Only show green "入區" badge when price is inside buy zone AND stance supports buying (not alert / knife / chase)
+    const showInZoneBadge =
+      inBuyZone &&
+      !liveEventRisk &&
+      !chaseAlert &&
+      tone !== "alert" &&
+      action !== "深跌等止跌" &&
+      (finalScore >= 64 || (isLev && action === "極深試釣"));
 
     return {
       isBenchmark: false,
@@ -1561,6 +1659,10 @@
       showInZoneBadge,
       zoneText: sig.zoneText || "--",
       isLeveraged: isLev,
+      eventRisk: liveEventRisk,
+      brokenTrend,
+      severeKnife,
+      chaseAlert,
     };
   }
 
@@ -1876,6 +1978,7 @@
       if (usedTitles && usedTitles.has(t)) continue;
       const low = t.toLowerCase();
       if (CIO_HEADLINE_NOISE.some((bad) => low.includes(bad))) continue;
+      if (isHeadlineNoisyForSym(String(sym || "").toUpperCase(), t)) continue;
       if (
         (sym === "CL=F" || sym === "UCO") &&
         !["原油", "油價", "wti", "opec", "crude", "oil", "brent"].some((k) => low.includes(k))
@@ -2082,34 +2185,38 @@
       let actionType = "hold";
       let focusTag = "自選焦點";
       let detail = "";
+      let isRiskAlert = false;
 
-      if (sig.eventRisk) {
+      if (liveCio.eventRisk) {
         action = "利空衝擊・等止跌";
         actionType = "alert";
         focusTag = "事件風控警戒";
-        detail = `受消息面牽動修正 ${formatSignedPct(chg)}（${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}事件發酵期嚴禁左側接飛刀，待量縮止跌再評估。`;
+        isRiskAlert = true;
+        detail = `受消息面與破線修正牽動（現報 $${price.toFixed(2)}，${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}事件發酵期嚴禁左側接飛刀，待量縮止跌站穩均價再評估。`;
       } else if (style === "leveraged") {
+        isRiskAlert = true;
         if (chg >= 3.5) {
           action = "急彈調節・落袋減碼";
           actionType = "watch";
           focusTag = "槓桿獲利管理";
-          detail = `單日強彈 ${formatSignedPct(chg)}（現報 $${price.toFixed(2)}，區間 $${dayLo.toFixed(2)}–$${dayHi.toFixed(2)}）。槓桿 ETF 不宜長抱吃震盪耗損，建議逢急漲分批鎖利調節。${zoneHint}`;
-        } else if (chg <= -3.5 || (isIntradayFade && rangePct >= 6.0)) {
+          detail = `單日強彈 ${formatSignedPct(chg)}（現報 $${price.toFixed(2)}，區間 $${dayLo.toFixed(2)}–$${dayHi.toFixed(2)}，左側評級 ${cioStarsTxt}）。槓桿 ETF 不宜長抱吃震盪耗損，建議逢急漲分批鎖利調節。${zoneHint}`;
+        } else if (liveCio.tone === "alert" || chg <= -3.5 || vix >= 23 || (isIntradayFade && rangePct >= 6.0)) {
           action = "高波動警戒・禁追刀";
           actionType = "alert";
           focusTag = "槓桿風控警示";
-          detail = `單日波幅達 ${rangePct.toFixed(1)}%（現報 $${price.toFixed(2)}，距 52 週高點 ${dd52w.toFixed(1)}%）。在 VIX ${vix.toFixed(2)} 環境下多倍槓桿耗損驚人，嚴禁盤中急跌盲目攤平。${zoneHint}`;
+          detail = `單日波幅達 ${rangePct.toFixed(1)}%（現報 $${price.toFixed(2)}，距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。在 VIX ${vix.toFixed(2)} 環境下多倍槓桿耗損驚人，嚴禁盤中急跌盲目攤平。${zoneHint}`;
         } else {
           action = inZone ? "極深支撐・輕倉試釣" : "高波禁追刀";
           actionType = inZone ? "watch" : "alert";
           focusTag = "槓桿紀律提示";
-          detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}${zoneHint}`;
+          detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
         }
       } else if (style === "commodity") {
         if (chg >= 2.0) {
           action = "油價衝高・警覺通膨回溫";
           actionType = "alert";
           focusTag = "宏觀通膨警訊";
+          isRiskAlert = true;
           detail = `WTI 原油強升 ${formatSignedPct(chg)} 至 $${price.toFixed(2)}，能源漲勢恐推升通膨預期並壓抑科技股估值倍數。${zoneHint}`;
         } else {
           action = chg <= -1.5 ? "油價回落・通膨壓力緩解" : "能源通膨觀察";
@@ -2117,31 +2224,45 @@
           focusTag = "宏觀通膨訊號";
           detail = `WTI 原油報 $${price.toFixed(2)}（${formatSignedPct(chg)}，距 52 週高點 ${dd52w.toFixed(1)}%），${prof.thesis}${zoneHint}`;
         }
-      } else if (inZone && cioScore >= 76) {
+      } else if (liveCio.action === "深跌等止跌") {
+        action = "深跌破線・等止跌";
+        actionType = "alert";
+        focusTag = "破線風控警戒";
+        isRiskAlert = true;
+        detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。雖已深跌但處於破年線空頭排列，嚴禁一次重壓接刀，待量縮築底再分批試單。${zoneHint}`;
+      } else if (liveCio.chaseAlert) {
+        action = "急漲勿追・等回測";
+        actionType = "watch";
+        focusTag = "買黑不買紅提醒";
+        isRiskAlert = true;
+        detail = `單日急拉 ${formatSignedPct(chg)} 至 $${price.toFixed(2)}（${rsiTxt}左側評級降至 ${cioStarsTxt}）。左側交易嚴守「買黑不買紅」，切忌盤中追高，耐心等回測支撐區再介入。${zoneHint}`;
+      } else if (inZone && cioScore >= 78) {
         action = "左側低接・分批進場";
         actionType = "bull";
-        focusTag = "左側低接首選";
+        focusTag = style === "index" ? "指數低接首選" : "左側低接首選";
         detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合星級達 ${cioStarsTxt}。${prof.thesis}${zoneHint}`;
-      } else if (inZone && cioScore >= 63) {
-        action = chg >= 3.5 ? "入區轉強・回測再接" : "分批佈局・已入低接帶";
+      } else if (inZone && cioScore >= 66) {
+        action = chg <= -3.5 ? "急殺控速・小批分接" : "分批佈局・已入低接帶";
         actionType = "bull";
-        focusTag = style === "index" ? "指數低接買點" : "低接帶佈局";
+        focusTag = style === "index" ? "指數核心低接" : "低接帶分批";
         detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%），位階處於低接參考帶內（左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
-      } else if (isIntradayFade) {
+      } else if (isIntradayFade && cioScore < 64) {
         action = "開高殺低・嚴禁接刀";
         actionType = "alert";
         focusTag = "盤中反轉警示";
+        isRiskAlert = true;
         detail = `盤中自高點 $${dayHi.toFixed(2)} 回吐至 $${price.toFixed(2)}（日內振幅 ${rangePct.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}賣壓尚未宣洩完畢，${zoneHint}`;
-      } else if (cioScore <= 44 || (!inZone && chg >= 3.5)) {
+      } else if (cioScore <= 43 || (!inZone && chg >= 3.5)) {
         action = cioScore < 34 ? "過熱警戒・耐心等回" : "偏高・耐心等拉回";
         actionType = cioScore < 34 ? "alert" : "watch";
         focusTag = "防追高提醒";
+        isRiskAlert = cioScore < 34;
         detail = `現報 $${price.toFixed(2)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比偏弱（評級 ${cioStarsTxt}）。${prof.thesis}切忌追高，${zoneHint}`;
       } else if (chg <= -3.5) {
         action = "急跌回測・盯支撐承接";
         actionType = "watch";
         focusTag = "急跌折價掃描";
-        detail = `單日拉回 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}待確認不再破低再按階梯分批，${zoneHint}`;
+        detail = `單日拉回 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}待確認不再破低再按階梯分批，${zoneHint}`;
       } else {
         action = inZone ? "支撐觀察・逢黑小批" : "區間觀望・待拉回";
         actionType = "hold";
@@ -2170,6 +2291,7 @@
         style,
         focusTag,
         score,
+        isRiskAlert,
         action,
         actionType,
         detail,
@@ -2177,56 +2299,72 @@
       });
     }
 
-    scored.sort((a, b) => b.score - a.score);
+    // Separate Left-Side Opportunity Picks (sorted strictly by Star Rating / CIO Score desc)
+    // from CRO Risk Alerts (placed AFTER picks with explicit red "風控警戒" badge!)
+    const oppPool = scored
+      .filter((it) => !it.isRiskAlert && it.style !== "leveraged" && it.style !== "commodity")
+      .sort((a, b) => {
+        if (b.cioScore !== a.cioScore) return b.cioScore - a.cioScore;
+        if (b.inBuyZone !== a.inBuyZone) return (b.inBuyZone ? 1 : 0) - (a.inBuyZone ? 1 : 0);
+        return b.score - a.score;
+      });
+    const riskPool = scored
+      .filter((it) => it.isRiskAlert || it.actionType === "alert")
+      .sort((a, b) => {
+        const aUrg = (a.actionType === "alert" ? 40 : 15) + Math.abs(a.changePct) * 3 + (a.style === "leveraged" ? 10 : 0);
+        const bUrg = (b.actionType === "alert" ? 40 : 15) + Math.abs(b.changePct) * 3 + (b.style === "leveraged" ? 10 : 0);
+        return bUrg - aUrg;
+      });
 
-    const selected = [];
+    const selectedOpps = [];
     const pairCounts = {};
-    let levCount = 0;
     let semiCount = 0;
-
-    const canPick = (it) => {
+    const canPickOpp = (it) => {
       if (it.pairGroup && (pairCounts[it.pairGroup] || 0) >= 1) return false;
-      if (it.style === "leveraged" && levCount >= 1) return false;
-      if (it.category === "semi" && semiCount >= 3) return false;
+      if (it.category === "semi" && semiCount >= 2) return false;
       return true;
     };
-
-    const commitPick = (it) => {
-      selected.push(it);
+    const commitOpp = (it) => {
+      selectedOpps.push(it);
       if (it.pairGroup) pairCounts[it.pairGroup] = (pairCounts[it.pairGroup] || 0) + 1;
-      if (it.style === "leveraged") levCount += 1;
       if (it.category === "semi") semiCount += 1;
     };
 
-    const topIndex = scored.find((it) => it.style === "index");
-    if (topIndex && (topIndex.inBuyZone || topIndex.dd52w <= -5.0 || Math.abs(topIndex.changePct) >= 1.2 || vix >= 22)) {
-      commitPick(topIndex);
+    const targetOppCount = riskPool.length > 0 ? 4 : 6;
+    for (const item of oppPool) {
+      if (selectedOpps.length >= targetOppCount) break;
+      if (!canPickOpp(item)) continue;
+      commitOpp(item);
     }
-
-    for (const item of scored) {
-      if (selected.some((x) => x.symbol === item.symbol)) continue;
-      if (!canPick(item)) continue;
-      commitPick(item);
-      if (selected.length >= 6) break;
-    }
-
-    if (selected.length < 6) {
-      for (const item of scored) {
-        if (!selected.some((x) => x.symbol === item.symbol)) {
-          selected.push(item);
-          if (selected.length >= 6) break;
-        }
+    if (selectedOpps.length < targetOppCount) {
+      for (const item of oppPool) {
+        if (selectedOpps.length >= targetOppCount) break;
+        if (!selectedOpps.some((x) => x.symbol === item.symbol)) commitOpp(item);
       }
     }
 
-    selected.sort((a, b) => b.score - a.score);
+    const selectedRisks = [];
+    let riskLevCnt = 0;
+    for (const item of riskPool) {
+      if (selectedRisks.length >= Math.max(0, 6 - selectedOpps.length)) break;
+      if (selectedOpps.some((x) => x.symbol === item.symbol)) continue;
+      if (item.style === "leveraged" && riskLevCnt >= 1) continue;
+      selectedRisks.push(item);
+      if (item.style === "leveraged") riskLevCnt += 1;
+    }
+
+    const combined = [...selectedOpps, ...selectedRisks].slice(0, 6);
 
     const usedTitles = new Set();
-    const cards = selected.slice(0, 6).map((it, i) => {
+    let oppRank = 0;
+    const cards = combined.map((it) => {
       const hl = pickCleanCioHeadline(it.symbol, it.allHeadlines, usedTitles);
       if (hl?.title) usedTitles.add(hl.title);
+      const isRiskCard = Boolean(it.isRiskAlert || it.actionType === "alert");
+      if (!isRiskCard) oppRank += 1;
       return {
-        rank: i + 1,
+        rank: isRiskCard ? null : oppRank,
+        isRiskCard,
         symbol: it.symbol,
         displaySymbol: it.displaySymbol,
         name: it.name,
@@ -2258,7 +2396,7 @@
     const downCnt = tradable.filter((s) => Number(s.changePct) < 0).length;
     const bestS = [...tradable].sort((a, b) => Number(b.changePct) - Number(a.changePct))[0];
     const worstS = [...tradable].sort((a, b) => Number(a.changePct) - Number(b.changePct))[0];
-    const inZoneList = scored.filter((x) => x.inBuyZone && x.cioScore >= 63);
+    const inZoneList = oppPool.filter((x) => x.inBuyZone && x.cioScore >= 64);
 
     const scannerBullets = [];
     if (bestS && worstS) {
@@ -2445,56 +2583,72 @@
       if (prof.style === "core_semi" || prof.style === "index") priority += 4;
       if (allHeadlines.length > 0 && allHeadlines[0]?.within6h) priority += 4;
 
-      // Determine left-side action & institutional commentary
-      let action = sig.action || "區間觀望";
+      // Determine left-side action & institutional commentary (synced 100% with liveCio)
+      let action = liveCio.action || "區間觀望";
       let actionType = "hold";
       let focusTag = "自選焦點";
       let detail = "";
+      let isRiskAlert = false;
       const rsiTxt = Number.isFinite(Number(rsi14)) ? `RSI ${Math.round(Number(rsi14))}，` : "";
       const zoneHint = zoneText ? `建議對照參考區間「${zoneText}」。` : "";
 
-      if (sig.eventRisk) {
+      if (liveCio.eventRisk) {
         action = "利空衝擊・等止跌";
         actionType = "alert";
         focusTag = "事件風控警戒";
-        detail = `受消息面牽動修正 ${formatSignedPct(chg)}（${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}事件發酵期嚴禁左側硬接飛刀，靜待量縮止跌紅 K 再評估。`;
+        isRiskAlert = true;
+        detail = `受消息面牽動修正 ${formatSignedPct(chg)}（${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}事件發酵期嚴禁左側硬接飛刀，靜待量縮止跌紅 K 再評估。`;
       } else if (prof.style === "leveraged") {
+        isRiskAlert = true;
         if (chg >= 3.5) {
           action = "急彈調節・落袋減碼";
           actionType = "watch";
           focusTag = "槓桿獲利管理";
-          detail = `單日強彈 ${formatSignedPct(chg)}（現報 NT$${formatNumber(price)}，${rsiTxt}區間 ${formatNumber(dayLo)}–${formatNumber(dayHi)}）。${prof.thesis}${zoneHint}`;
+          detail = `單日強彈 ${formatSignedPct(chg)}（現報 NT$${formatNumber(price)}，${rsiTxt}區間 ${formatNumber(dayLo)}–${formatNumber(dayHi)}，左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
         } else if (chg <= -3.5) {
           action = "高波急殺・極深才釣";
           actionType = "alert";
           focusTag = "槓桿風控警示";
-          detail = `單日重挫 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，距 52 週高點 ${dd52w.toFixed(1)}%）。槓桿型 ETF 震盪耗損大，切忌半山腰重壓攤平；${zoneHint}`;
+          detail = `單日重挫 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。槓桿型 ETF 震盪耗損大，切忌半山腰重壓攤平；${zoneHint}`;
         } else {
           action = inZone ? "極深支撐・輕倉試釣" : "槓桿忌追高";
-          actionType = "watch";
+          actionType = inZone ? "watch" : "alert";
           focusTag = "槓桿紀律提示";
-          detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}${zoneHint}`;
+          detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
         }
-      } else if (inZone && cioScore >= 75) {
+      } else if (liveCio.action === "深跌等止跌") {
+        action = "深跌破線・等止跌";
+        actionType = "alert";
+        focusTag = "破線風控警戒";
+        isRiskAlert = true;
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。目前位階深度破年線，嚴禁急跌一次重壓接刀，待量縮築底再分批評估。${zoneHint}`;
+      } else if (liveCio.chaseAlert) {
+        action = "急漲勿追・等回測";
+        actionType = "watch";
+        focusTag = "買黑不買紅提醒";
+        isRiskAlert = true;
+        detail = `單日急拉 ${formatSignedPct(chg)} 至 NT$${formatNumber(price)}（${rsiTxt}左側評級降至 ${cioStarsTxt}）。左側交易嚴守「買黑不買紅」，切忌盤中追價，等回測支撐再承接。${zoneHint}`;
+      } else if (inZone && cioScore >= 78) {
         action = "左側低接・分批進場";
         actionType = "bull";
-        focusTag = "左側低接首選";
+        focusTag = prof.style === "index" ? "指數低接首選" : "左側低接首選";
         detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）已落入左側低接區且綜合星級達 ${cioStarsTxt}。${prof.thesis}${zoneHint}`;
-      } else if (inZone && cioScore >= 63) {
-        action = chg >= 3.5 ? "入區轉強・回測再接" : "分批佈局・已入低接帶";
+      } else if (inZone && cioScore >= 66) {
+        action = chg <= -3.5 ? "急殺控速・小批分接" : "分批佈局・已入低接帶";
         actionType = "bull";
-        focusTag = "低接帶佈局";
-        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}跑贏大盤 ${formatSignedPct(alphaTw)}），位階處於低接參考帶內（左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
-      } else if (cioScore <= 42 || (!inZone && chg >= 3.0)) {
-        action = "偏高警戒・耐心等回";
-        actionType = "watch";
+        focusTag = prof.style === "index" ? "市值ETF分批" : "低接帶分批";
+        detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%），位階處於低接參考帶內（左側評級 ${cioStarsTxt}）。${prof.thesis}${zoneHint}`;
+      } else if (cioScore <= 43 || (!inZone && chg >= 3.0)) {
+        action = cioScore < 34 ? "過熱警戒・耐心等回" : "偏高警戒・耐心等回";
+        actionType = cioScore < 34 ? "alert" : "watch";
         focusTag = "防追高提醒";
+        isRiskAlert = cioScore < 34;
         detail = `現報 NT$${formatNumber(price)}（${formatSignedPct(chg)}，${rsiTxt}高於低接支撐帶），左側風險報酬比已轉弱（評級 ${cioStarsTxt}）。${prof.thesis}切忌追高，${zoneHint}`;
       } else if (chg <= -3.0) {
         action = "急跌回測・盯支撐承接";
         actionType = "watch";
         focusTag = "急跌折價掃描";
-        detail = `單日拉回 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%）。${prof.thesis}待隔盤確認不破低點再按階梯分批，${zoneHint}`;
+        detail = `單日拉回 ${formatSignedPct(chg)}（振幅 ${rangePct.toFixed(1)}%，${rsiTxt}距 52 週高點 ${dd52w.toFixed(1)}%，左側評級 ${cioStarsTxt}）。${prof.thesis}待隔盤確認不破低點再按階梯分批，${zoneHint}`;
       } else {
         action = inZone ? "支撐觀察・逢黑小批" : "區間觀望・待拉回";
         actionType = "hold";
@@ -2518,8 +2672,10 @@
         zoneText,
         inBuyZone: inZone,
         role: prof.role,
+        style: prof.style,
         focusTag,
         score: priority,
+        isRiskAlert,
         action,
         actionType,
         detail,
@@ -2527,15 +2683,53 @@
       });
     }
 
-    scored.sort((a, b) => b.score - a.score);
-    const selected = scored.slice(0, Math.min(6, scored.length));
+    const oppPool = scored
+      .filter((it) => !it.isRiskAlert && it.style !== "leveraged")
+      .sort((a, b) => {
+        if (b.cioScore !== a.cioScore) return b.cioScore - a.cioScore;
+        if (b.inBuyZone !== a.inBuyZone) return (b.inBuyZone ? 1 : 0) - (a.inBuyZone ? 1 : 0);
+        return b.score - a.score;
+      });
+    const riskPool = scored
+      .filter((it) => it.isRiskAlert || it.actionType === "alert")
+      .sort((a, b) => {
+        const aUrg = (a.actionType === "alert" ? 40 : 15) + Math.abs(a.changePct) * 3;
+        const bUrg = (b.actionType === "alert" ? 40 : 15) + Math.abs(b.changePct) * 3;
+        return bUrg - aUrg;
+      });
+
+    const targetOppCnt = riskPool.length > 0 ? Math.min(4, oppPool.length) : Math.min(6, oppPool.length);
+    // Avoid showing duplicate 0050 + 006208 side-by-side when other strong picks exist
+    const selectedOpps = [];
+    let hasTw50 = false;
+    for (const item of oppPool) {
+      if (selectedOpps.length >= targetOppCnt) break;
+      const isTw50 = item.symbol === "0050.TW" || item.symbol === "006208.TW";
+      if (isTw50 && hasTw50) continue;
+      selectedOpps.push(item);
+      if (isTw50) hasTw50 = true;
+    }
+    if (selectedOpps.length < targetOppCnt) {
+      for (const item of oppPool) {
+        if (selectedOpps.length >= targetOppCnt) break;
+        if (!selectedOpps.some((x) => x.symbol === item.symbol)) selectedOpps.push(item);
+      }
+    }
+    const selectedRisks = riskPool
+      .filter((x) => !selectedOpps.some((o) => o.symbol === x.symbol))
+      .slice(0, Math.max(0, 6 - selectedOpps.length));
+    const selected = [...selectedOpps, ...selectedRisks].slice(0, Math.min(6, scored.length));
 
     const usedTitles = new Set();
-    const cards = selected.map((it, i) => {
+    let oppRank = 0;
+    const cards = selected.map((it) => {
       const hl = pickCleanCioHeadline(it.symbol, it.allHeadlines, usedTitles);
       if (hl?.title) usedTitles.add(hl.title);
+      const isRiskCard = Boolean(it.isRiskAlert || it.actionType === "alert");
+      if (!isRiskCard) oppRank += 1;
       return {
-        rank: i + 1,
+        rank: isRiskCard ? null : oppRank,
+        isRiskCard,
         symbol: it.symbol,
         displaySymbol: it.displaySymbol,
         name: it.name,
@@ -2567,7 +2761,7 @@
     const downCnt = validList.filter((s) => Number(s.changePct) < 0).length;
     const bestS = [...validList].sort((a, b) => Number(b.changePct) - Number(a.changePct))[0];
     const worstS = [...validList].sort((a, b) => Number(a.changePct) - Number(b.changePct))[0];
-    const inZoneList = scored.filter((x) => x.inBuyZone && x.cioScore >= 63);
+    const inZoneList = oppPool.filter((x) => x.inBuyZone && x.cioScore >= 64);
 
     const scannerBullets = [];
     if (bestS && worstS) {
@@ -2618,15 +2812,19 @@
     const cardsHtml = (cio.cards || [])
       .map((c) => {
         const rankNum = Number(c.rank);
+        const isRiskCard = Boolean(c.isRiskCard);
         const hasRank = c.rank !== null && c.rank !== undefined && c.rank !== "" && Number.isFinite(rankNum) && rankNum > 0;
-        const rankPill = hasRank
+        const hasCardMeta = hasRank || isRiskCard;
+        const rankPill = isRiskCard
+          ? `<span class="cio-rank-pill risk">風控警戒</span>`
+          : hasRank
           ? `<span class="cio-rank-pill ${rankNum <= 2 ? "top2" : ""}">TOP ${rankNum}</span>`
           : "";
         const priceChip =
-          hasRank && Number.isFinite(Number(c.price))
+          hasCardMeta && Number.isFinite(Number(c.price))
             ? `<span class="cio-price-chip ${Number(c.changePct) >= 0 ? "up" : "down"}">${currencyPrefix}${formatNumber(c.price)} (${formatSignedPct(c.changePct)})</span>`
             : "";
-        const displayTitle = hasRank && c.displaySymbol
+        const displayTitle = hasCardMeta && c.displaySymbol
           ? `${escapeHtml(c.displaySymbol)} ${escapeHtml(c.name || "")}`
           : escapeHtml(c.title);
 
@@ -2637,7 +2835,7 @@
           : Number.isFinite(Number(c.cioScore))
           ? scoreToStars(Number(c.cioScore))
           : null;
-        const metaRowHtml = hasRank
+        const metaRowHtml = hasCardMeta
           ? `
             <div class="cio-meta-row">
               ${c.focusTag ? `<span class="cio-focus-tag">${escapeHtml(c.focusTag)}</span>` : ""}
@@ -4121,26 +4319,43 @@
     const spxPeDiff = Number(spxPe.diffPct ?? 0);
 
     const betaMult = isBroadEtf ? 1.45 : 1.0;
-    let score = 48.0;
-    score += clamp(-vsMa60 * 0.52 * betaMult, -10, 10.5);
-    score += clamp(-vsMa200 * 0.24 * betaMult, -5, 6.0);
-    score += clamp((50 - rsi14) * 0.5, -11, 11);
-    score += clamp((-dd52w - (isBroadEtf ? 2.5 : 4.0)) * 0.24 * betaMult, -4.5, 6.5);
-    if (isBroadEtf && vsMa200 <= 1.2) score += 3.5;
+    let score = 46.0;
+    const effDip60 = clamp(-vsMa60 * betaMult, -15, 18);
+    score += clamp(effDip60 * 0.5, -8.5, 9.0);
+    score += clamp((48 - rsi14) * 0.45, -10, 10);
+    if (dd52w >= -30) {
+      score += clamp((-dd52w - (isBroadEtf ? 3.0 : 5.0)) * 0.24 * betaMult, -4.0, 6.0);
+    } else {
+      score += Math.max(0, 6.0 - (-dd52w - 30) * 0.22);
+    }
 
-    score += clamp((50 - cnnScore) * (isTw ? 0.14 : 0.20), -6, 6);
+    const brokenTrend = !isBroadEtf && vsMa200 <= -15 && ma20 < ma60;
+    const severeKnife = !isBroadEtf && (vsMa200 <= -25 || dd52w <= -40);
+    if (isBroadEtf) {
+      if (vsMa200 <= 1.5) score += 5.5;
+      else if (vsMa200 <= 5.0) score += 2.0;
+    } else if (vsMa200 >= -10 && vsMa200 <= 3.5) {
+      score += 4.5;
+    } else if (vsMa200 < -15) {
+      score -= clamp((-vsMa200 - 15) * 0.55, 0, 13.0);
+      if (ma20 < ma60) score -= 3.0;
+    }
+
+    score += clamp((50 - cnnScore) * (isTw ? 0.10 : 0.16), -5, 5);
     if (isTw) {
-      score += clamp(-twPeDiff * (isBroadEtf ? 0.06 : 0.16), -5, 4.5);
+      score += clamp(-twPeDiff * (isBroadEtf ? 0.08 : 0.18), -5.5, 4.0);
     } else if (isBroadEtf) {
-      score += clamp(-spxPeDiff * 0.45, -7, 8);
+      score += clamp(-spxPeDiff * 0.42, -6, 7.5);
     }
 
     const hlTxt = (headlines || []).slice(0, 3).map((h) => h.title || "").join(" ").toLowerCase();
-    const negShock = ["重挫", "暴跌", "虧損", "下修", "降評", "調查", "訴訟", "停工", "違約", "outage", "downgrade", "lawsuit"].some((k) =>
-      hlTxt.includes(k)
-    );
-    const eventRisk = negShock && chg <= -3.0;
-    if (eventRisk) score = Math.min(score - 8, 46);
+    const negShock = LIVE_SHOCK_NEG_KW.some((k) => hlTxt.includes(k));
+    const eventRisk = negShock && (chg <= -2.5 || (dd52w <= -25 && vsMa200 <= -15));
+    if (eventRisk) score = Math.min(score - 12, 40);
+
+    const chaseAlert = !isLeveraged && !isBroadEtf && chg >= 4.0;
+    if (chaseAlert) score = Math.min(score - clamp((chg - 3.0) * 2.2, 4, 14), 60);
+    else if (!isBroadEtf && !isLeveraged && chg <= -4.0) score -= clamp((-chg - 3.0) * 1.6, 3, 8);
 
     const atrEff = Math.max(atr14, price * (isDefensive ? 0.01 : 0.018));
     let rawBuyHi;
@@ -4178,51 +4393,68 @@
     const inBuyZone = price <= buyHi * 1.005;
     const distPct = buyHi > 0 ? ((price - buyHi) / buyHi) * 100 : 0;
     if (!inBuyZone && distPct > 0.5) {
-      score = Math.min(score - Math.min(8.5, distPct * 1.4), 71);
-    }
-    if (isLeveraged) {
-      score = Math.min(score, 62);
-      if (chg >= 3.5) score = Math.min(score, 36);
+      score = Math.min(score - Math.min(8.5, distPct * 1.4), 69);
     }
 
-    const trulyOverheated = rsi14 >= 65 || vsMa60 >= 12 || (dd52w >= -4 && vsMa20 >= 4);
-    if (!isLeveraged && !eventRisk && !trulyOverheated && score < 36) {
-      score = 36 + Math.max(0, Math.min(6, (-dd52w - 8) * 0.25));
-    }
-
-    const finalScore = Math.round(clamp(score, 12, 90));
     let action = "區間觀望";
     let tone = "neutral";
-    if (eventRisk) {
-      action = "利空等止跌";
-      tone = "alert";
-    } else if (isLeveraged) {
+    const liveVix = !isTw ? getLiveVixPrice() : 19.0;
+    if (isLeveraged) {
       if (chg >= 3.5) {
+        score = Math.min(score, 32);
         action = "急彈調節";
         tone = "watch";
-      } else if (inBuyZone) {
+      } else if (inBuyZone && liveVix < 23 && chg > -3.5) {
+        score = Math.min(score, 56);
         action = "極深試釣";
         tone = "watch";
       } else {
+        score = Math.min(score, liveVix >= 23 || chg <= -3.5 ? 36 : 42);
         action = isTw ? "槓桿忌追高" : "高波禁追刀";
         tone = "alert";
       }
-    } else if (finalScore >= 76 && inBuyZone) {
-      action = "左側低接";
-      tone = "bargain";
-    } else if (finalScore >= 63) {
-      action = inBuyZone ? "分批佈局" : "拉回待接";
-      tone = "low";
-    } else if (finalScore >= 47) {
-      action = "區間觀望";
-      tone = "neutral";
-    } else if (finalScore >= 34) {
-      action = "偏高・等回";
-      tone = "high";
+    } else if (eventRisk) {
+      score = Math.min(score, 40);
+      action = "利空等止跌";
+      tone = "alert";
+    } else if (severeKnife && (chg <= -2.5 || rsi14 < 25)) {
+      score = Math.min(score, 52);
+      action = "深跌等止跌";
+      tone = "watch";
+    } else if (chaseAlert) {
+      action = "急漲勿追";
+      tone = "watch";
     } else {
-      action = "過熱警戒";
-      tone = "expensive";
+      if (severeKnife) score = Math.min(score, 66);
+      else if (brokenTrend) score = Math.min(score, 75);
+      if (!isBroadEtf && chg <= -3.5) score = Math.min(score, 75);
+
+      const trulyOverheated = rsi14 >= 65 || vsMa60 >= 12 || (dd52w >= -4 && vsMa20 >= 4);
+      if (!trulyOverheated && score < 36) {
+        score = 36 + Math.max(0, Math.min(6, (-dd52w - 8) * 0.25));
+      }
+      const sChk = Math.round(clamp(score, 12, 90));
+      if (sChk >= 78 && inBuyZone) {
+        action = "左側低接";
+        tone = "bargain";
+      } else if (sChk >= 66) {
+        action = inBuyZone ? "分批佈局" : "拉回待接";
+        tone = "low";
+      } else if (sChk >= 55) {
+        action = inBuyZone ? "支撐觀察" : "區間觀望";
+        tone = "neutral";
+      } else if (sChk >= 44) {
+        action = "區間觀望";
+        tone = "neutral";
+      } else if (sChk >= 34) {
+        action = "偏高・等回";
+        tone = "high";
+      } else {
+        action = "過熱警戒";
+        tone = "expensive";
+      }
     }
+    const finalScore = Math.round(clamp(score, 12, 90));
 
     const maStr = isTw
       ? ma60 >= 100

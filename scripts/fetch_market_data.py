@@ -190,9 +190,10 @@ WATCHLIST = [
         "category": "semi",
         "isHolding": False,
         "holdingBadge": "",
-        "twQuery": '"超微" OR "蘇姿丰" OR "AMD"',
+        "twQuery": '"AMD" OR "蘇姿丰" OR ("超微" -美超微)',
         "enQuery": '"AMD" OR "Advanced Micro Devices"',
         "mustMatch": ["超微", "amd", "蘇姿丰", "mi3", "mi4", "ryzen", "epyc"],
+        "excludeKeywords": ["美超微", "梁見後", "smci", "supermicro", "super micro"],
         "pttKey": "AMD",
     },
     {
@@ -1844,9 +1845,10 @@ def _fmt_zone_num(val: float, is_tw: bool) -> str:
 
 
 SHOCK_NEG_KEYWORDS = (
-    "當機", "癱瘓", "故障", "辭職", "卸任", "換帥", "封殺", "禁令", "出口管制",
-    "反壟斷", "訴訟", "調查", "下修", "降評", "暴雷", "虧損擴大", "警鐘", "危機",
-    "outage", "resign", "ban", "antitrust", "downgrade", "probe", "lawsuit",
+    "當機", "癱瘓", "故障", "辭職", "卸任", "換帥", "讓出執行長", "執行長下台",
+    "封殺", "禁令", "出口管制", "反壟斷", "訴訟", "怒告", "調查", "清查",
+    "下修", "降評", "暴雷", "會計風暴", "財報重述", "虧損擴大", "警鐘", "危機",
+    "outage", "resign", "ban", "antitrust", "downgrade", "probe", "lawsuit", "sec ", "doj ",
 )
 SHOCK_POS_KEYWORDS = (
     "優於預期", "超預期", "上修", "調升", "創高", "大單", "上調目標價", "beat", "upgrade", "raise guidance",
@@ -1866,7 +1868,8 @@ def compute_left_side_cio_signal(
     index_vals: dict[str, dict],
     is_tw: bool,
 ) -> dict:
-    """Left-side (dip-buyer) CIO composite rating (0-100) + concrete dip-buy & resistance zones."""
+    """Institutional left-side (dip-buyer) CIO composite rating (0-100) with broken-trend,
+    falling-knife, chase, and leveraged-ETF CRO guardrails."""
     sym = item_cfg["symbol"]
     price = float(quote_obj.get("price") or 0.0)
     chg = float(quote_obj.get("changePct") or 0.0)
@@ -1941,10 +1944,12 @@ def compute_left_side_cio_signal(
             "factorsSummary": "",
         }
 
-    is_leveraged = sym in ("TQQQ", "SOXL", "UCO")
+    is_leveraged = sym in ("TQQQ", "SOXL", "UCO", "00631L.TW")
     is_turnaround = sym in ("INTC",)
     is_defensive_etf = sym in ("IAU", "00878.TW")
     is_broad_etf = sym in ("VOO", "QQQ", "SPY", "IVV", "VTI", "VT", "0050.TW", "006208.TW", "0052.TW")
+    is_crypto = sym in ("IBIT", "MSTR", "COIN")
+    is_commodity = sym in ("CL=F",)
 
     ma20 = float(tech.get("ma20") or price)
     ma60 = float(tech.get("ma60") or ma20)
@@ -1962,22 +1967,42 @@ def compute_left_side_cio_signal(
     vs_ma60 = (price - ma60) / ma60 * 100.0 if ma60 > 0 else 0.0
     vs_ma200 = (price - ma200) / ma200 * 100.0 if ma200 > 0 else 0.0
 
-    # 1. Technical Left-Side Dip Score (continuous, centered at 48, avoids ceiling clustering)
+    # 1. Calibrated Sweet-Spot Left-Side Dip Score (rewards healthy pullback, penalizes broken-MA200 knives)
     def _clamp(val: float, lo: float, hi: float) -> float:
         return max(lo, min(hi, val))
 
-    # Broad market ETFs move with lower beta than single tech stocks, so scale dip responsiveness
     beta_mult = 1.45 if is_broad_etf else 1.0
-    score = 48.0
-    score += _clamp(-vs_ma60 * 0.52 * beta_mult, -10.0, 10.5)
-    score += _clamp(-vs_ma200 * 0.24 * beta_mult, -5.0, 6.0)
-    score += _clamp((50.0 - rsi14) * 0.50, -11.0, 11.0)
-    score += _clamp((-dd52w - (2.5 if is_broad_etf else 4.0)) * 0.24 * beta_mult, -4.5, 6.5)
-    if is_broad_etf and vs_ma200 <= 1.2:
-        # Broad index ETFs testing or below MA200 are prime left-side accumulation spots
-        score += 3.5
+    score = 46.0
+    # Sweet-spot MA60 pullback (caps reward around -18% so -40% crash doesn't keep adding points)
+    eff_dip60 = _clamp(-vs_ma60 * beta_mult, -15.0, 18.0)
+    score += _clamp(eff_dip60 * 0.50, -8.5, 9.0)
+    # RSI oversold sweet spot
+    score += _clamp((48.0 - rsi14) * 0.45, -10.0, 10.0)
+    # 52W drawdown sweet spot (-10% to -30% ideal; diminishing past -30% to avoid catching structural breakdowns)
+    if dd52w >= -30.0:
+        score += _clamp((-dd52w - (3.0 if is_broad_etf else 5.0)) * 0.24 * beta_mult, -4.0, 6.0)
+    else:
+        score += max(0.0, 6.0 - (-dd52w - 30.0) * 0.22)
 
-    # 2. Valuation & Wall Street Consensus (or Index 3Y P/E anchor for ETFs)
+    # Structural Support vs Broken Trend / Falling Knife (MA200)
+    broken_trend = (not is_broad_etf) and (vs_ma200 <= -15.0) and (ma20 < ma60)
+    severe_knife = (not is_broad_etf) and (vs_ma200 <= -25.0 or dd52w <= -40.0)
+    if is_broad_etf:
+        if vs_ma200 <= 1.5:
+            score += 5.5
+        elif vs_ma200 <= 5.0:
+            score += 2.0
+    else:
+        if -10.0 <= vs_ma200 <= 3.5:
+            # Textbook MA200 institutional support test
+            score += 4.5
+        elif vs_ma200 < -15.0:
+            # Broken MA200 falling-knife drag
+            score -= _clamp((-vs_ma200 - 15.0) * 0.55, 0.0, 13.0)
+            if ma20 < ma60:
+                score -= 3.0
+
+    # 2. Valuation & Wall Street Consensus (haircut stale analyst targets during broken trends!)
     target_mean = consensus.get("targetMean")
     rec_mean = consensus.get("recommendationMean")
     fwd_pe = consensus.get("forwardPE") or q_raw.get("forwardPE")
@@ -1987,10 +2012,12 @@ def compute_left_side_cio_signal(
 
     if target_mean and target_mean > 0:
         upside_pct = (target_mean - price) / price * 100.0
-        score += _clamp((upside_pct - 10.0) * 0.14, -7.0, 7.5)
+        up_weight = 0.05 if broken_trend else 0.12
+        score += _clamp((upside_pct - 12.0) * up_weight, -6.0, 5.5)
         rec_zh = "強力買進" if (rec_mean and rec_mean <= 1.6) else ("買進" if (rec_mean and rec_mean <= 2.2) else "中性持有")
         if rec_mean:
-            score += _clamp((2.05 - rec_mean) * 5.0, -5.5, 3.5)
+            rec_scale = 2.5 if broken_trend else 4.5
+            score += _clamp((2.05 - rec_mean) * rec_scale, -5.0, 3.0)
         t_str = f"NT${int(round(target_mean)):,}" if is_tw else f"${target_mean:.0f}"
         val_note = f"機構目標 {t_str}({upside_pct:+.0f}%·{rec_zh})"
     else:
@@ -2006,49 +2033,52 @@ def compute_left_side_cio_signal(
         if pe_ref:
             has_own_pe_anchor = True
             pe_diff = float(pe_ref.get("diffPct") or 0.0)
-            score += _clamp(-pe_diff * 0.48, -7.0, 8.0)
+            score += _clamp(-pe_diff * 0.42, -6.0, 7.5)
             avg_anchor = pe_ref.get("avg5yPe") or pe_ref.get("avg3yPe")
             val_note = f"指數PE {pe_ref['currentPe']:.1f}x(5年均{avg_anchor:.1f}x)"
 
     if fwd_pe is not None and isinstance(fwd_pe, (int, float)) and fwd_pe > 0:
-        if fwd_pe <= 16.0:
-            score += 2.5
+        if fwd_pe <= 16.0 and not broken_trend:
+            score += 2.0
         elif fwd_pe >= 70.0:
-            score -= 3.0
+            score -= 3.5
 
-    # 3. Macro & Contrarian Sentiment (CNN Fear & Greed + Netizen Contrarian)
-    cnn_weight = 0.20 if not is_tw else 0.14
-    score += _clamp((50.0 - cnn_score) * cnn_weight, -6.0, 6.0)
+    # 3. Macro & Contrarian Sentiment (CNN + TW 5Y PE + VIX pace control)
+    cnn_weight = 0.16 if not is_tw else 0.10
+    score += _clamp((50.0 - cnn_score) * cnn_weight, -5.0, 5.0)
 
     if is_tw and (index_vals or {}).get("^TWII"):
         tw_pe_diff = float(index_vals["^TWII"].get("diffPct") or 0.0)
-        # Avoid double-counting index P/E for TW ETFs that already use their own constituent 3Y P/E anchor
-        tw_pe_w = 0.06 if has_own_pe_anchor else 0.16
-        score += _clamp(-tw_pe_diff * tw_pe_w, -5.0, 4.5)
+        tw_pe_w = 0.08 if has_own_pe_anchor else 0.18
+        score += _clamp(-tw_pe_diff * tw_pe_w, -5.5, 4.0)
 
-    score += _clamp((50.0 - net_buy) * 0.14, -3.5, 3.5)
+    score += _clamp((50.0 - net_buy) * 0.10, -2.5, 2.5)
 
-    # Slight VIX caution drag in high-volatility regimes (pace dip buying)
-    if vix >= 23.0:
-        score -= 2.5
+    # VIX high-volatility pacing on single stocks (broad ETFs & defensive hedges are spared)
+    if vix >= 23.0 and not is_broad_etf and not is_defensive_etf:
+        score -= 3.5
 
-    # 4. 6H News Catalyst & Falling-Knife Guardrail
+    # 4. 6H News Catalyst & Active Crisis Guardrail (catches crises even on dead-cat bounce days!)
     hl_text = " ".join(str(h.get("title") or "") for h in (headlines or [])[:3]).lower()
     has_neg_shock = any(k in hl_text for k in SHOCK_NEG_KEYWORDS)
     has_pos_cat = any(k in hl_text for k in SHOCK_POS_KEYWORDS)
     event_risk = False
-    if has_neg_shock and chg <= -3.0:
+    if has_neg_shock and (chg <= -2.5 or (dd52w <= -25.0 and vs_ma200 <= -15.0)):
         event_risk = True
-        score = min(score - 8.0, 46.0)
-    elif has_pos_cat and chg > -1.0:
-        score += 2.5
-
-    # 5. Intraday Active Flow / Stabilization Check
-    vol_ratio = float(quote_obj.get("_volBuyRatio6h", 0.5))
-    if vol_ratio >= 0.58 and vs_ma20 <= 0:
+        score = min(score - 12.0, 40.0)
+    elif has_pos_cat and chg > -1.0 and not broken_trend:
         score += 2.0
-    elif chg <= -4.5:
-        score -= 4.0
+
+    # 5. Intraday Chase ("買黑不買紅") & Active Waterfall Guardrails
+    vol_ratio = float(quote_obj.get("_volBuyRatio6h", 0.5))
+    chase_alert = False
+    if chg >= 4.0 and not is_broad_etf:
+        chase_alert = True
+        score = min(score - _clamp((chg - 3.0) * 2.2, 4.0, 14.0), 60.0)
+    elif chg <= -4.0 and not is_broad_etf:
+        score -= _clamp((-chg - 3.0) * 1.6, 3.0, 8.0)
+    elif vol_ratio >= 0.58 and vs_ma20 <= 0 and not broken_trend:
+        score += 1.5
 
     # Compute Concrete Left-Side Dip-Buy Zone & Resistance/Trim Price BEFORE final zone-alignment check
     atr_eff = max(atr14, price * (0.010 if is_defensive_etf else 0.018))
@@ -2096,45 +2126,68 @@ def compute_left_side_cio_signal(
     in_buy_zone = price <= buy_hi * 1.005
     dist_to_buy_pct = round(((price - buy_hi) / buy_hi * 100.0) if buy_hi > 0 else 0.0, 1)
 
-    # Zone-alignment & CRO guardrails: never label "左側低接" when price is still above buy zone!
+    # Zone-alignment & Iron CRO Guardrails (warning labels ALWAYS match low stars <= 2.0★!)
     if not in_buy_zone and dist_to_buy_pct > 0.5:
-        score = min(score - min(8.5, dist_to_buy_pct * 1.4), 71.0)
+        score = min(score - min(8.5, dist_to_buy_pct * 1.4), 69.0)
+
     if is_leveraged:
-        score = min(score, 52.0 if vix >= 23.0 else 65.0)
         if chg >= 3.5:
-            score = min(score, 36.0)
-    elif is_turnaround:
-        score = min(score, 58.0)
-    elif sym in ("IBIT", "CL=F"):
-        score = min(score, 75.0)
-
-    # Guardrail: reserve "過熱警戒 (<34)" strictly for genuinely overbought / extended names
-    is_truly_overheated = (rsi14 >= 65.0) or (vs_ma60 >= 12.0) or (dd52w >= -4.0 and vs_ma20 >= 4.0)
-    if not is_leveraged and not event_risk and not is_truly_overheated and score < 36.0:
-        score = 36.0 + max(0.0, min(6.0, (-dd52w - 8.0) * 0.25))
-
-    final_score = int(round(_clamp(score, 12.0, 92.0)))
-
-    # Map Left-Side Action Label & Tone
-    if event_risk:
-        action, tone = "利空等止跌", "alert"
-    elif is_leveraged:
-        if chg >= 3.5:
+            score = min(score, 32.0)
             action, tone = "急彈調節", "watch"
-        elif in_buy_zone:
+        elif in_buy_zone and vix < 23.0 and chg > -3.5:
+            score = min(score, 56.0)
             action, tone = "極深試釣", "watch"
         else:
-            action, tone = "高波禁追刀", "alert"
-    elif final_score >= 76 and in_buy_zone:
-        action, tone = "左側低接", "bargain"
-    elif final_score >= 63:
-        action, tone = ("分批佈局", "low") if in_buy_zone else ("拉回待接", "low")
-    elif final_score >= 47:
-        action, tone = "區間觀望", "neutral"
-    elif final_score >= 34:
-        action, tone = "偏高・等回", "high"
+            score = min(score, 36.0 if (vix >= 23.0 or chg <= -3.5) else 42.0)
+            action, tone = ("槓桿忌追高" if is_tw else "高波禁追刀"), "alert"
+    elif event_risk:
+        score = min(score, 40.0)
+        action, tone = "利空等止跌", "alert"
+    elif is_commodity:
+        score = min(score, 58.0)
+        if chg >= 2.0:
+            score = min(score, 38.0)
+            action, tone = "油價衝高", "alert"
+        else:
+            action, tone = ("油價回落", "low") if chg <= -1.5 else ("通膨觀察", "neutral")
+    elif severe_knife and (chg <= -2.5 or rsi14 < 25.0):
+        score = min(score, 52.0)
+        action, tone = "深跌等止跌", "watch"
+    elif is_crypto and dd52w <= -35.0:
+        score = min(score, 56.0)
+        action, tone = "深跌觀察", "watch"
+    elif chase_alert:
+        action, tone = "急漲勿追", "watch"
     else:
-        action, tone = "過熱警戒", "expensive"
+        if is_turnaround:
+            score = min(score, 56.0)
+        if severe_knife:
+            score = min(score, 66.0)
+        elif broken_trend:
+            score = min(score, 75.0)
+        if chg <= -3.5 and not is_broad_etf:
+            score = min(score, 77.0)
+
+        # Reserve "過熱警戒 (<34)" strictly for genuinely overbought / extended names
+        is_truly_overheated = (rsi14 >= 65.0) or (vs_ma60 >= 12.0) or (dd52w >= -4.0 and vs_ma20 >= 4.0)
+        if not is_truly_overheated and score < 36.0:
+            score = 36.0 + max(0.0, min(6.0, (-dd52w - 8.0) * 0.25))
+
+        sc_chk = int(round(_clamp(score, 12.0, 92.0)))
+        if sc_chk >= 78 and in_buy_zone:
+            action, tone = "左側低接", "bargain"
+        elif sc_chk >= 66:
+            action, tone = ("分批佈局", "low") if in_buy_zone else ("拉回待接", "low")
+        elif sc_chk >= 55:
+            action, tone = ("支撐觀察", "neutral") if in_buy_zone else ("區間觀望", "neutral")
+        elif sc_chk >= 44:
+            action, tone = "區間觀望", "neutral"
+        elif sc_chk >= 34:
+            action, tone = "偏高・等回", "high"
+        else:
+            action, tone = "過熱警戒", "expensive"
+
+    final_score = int(round(_clamp(score, 12.0, 92.0)))
 
     lo_s = _fmt_zone_num(buy_lo, is_tw)
     hi_s = _fmt_zone_num(buy_hi, is_tw).lstrip("$")
@@ -2149,6 +2202,8 @@ def compute_left_side_cio_signal(
         else (f"MA60 {ma60:.1f}/MA200 {ma200:.1f}" if is_tw else f"MA60 ${ma60:.0f}/MA200 ${ma200:.0f}")
     )
     f_parts.append(ma_str)
+    if broken_trend:
+        f_parts.append(f"破年線{vs_ma200:.0f}%控速")
     if val_note:
         f_parts.append(val_note)
     f_parts.append(f"6H網友 買{net_buy}%/賣{net_sell}%")
@@ -2164,6 +2219,8 @@ def compute_left_side_cio_signal(
         "inBuyZone": in_buy_zone,
         "distToBuyPct": dist_to_buy_pct,
         "eventRisk": event_risk,
+        "brokenTrend": broken_trend,
+        "severeKnife": severe_knife,
         "zoneText": zone_text,
         "factorsSummary": " · ".join(f_parts),
         "rsi14": round(rsi14, 1),
@@ -2188,15 +2245,31 @@ def build_stock_insight(
 ) -> tuple[str, dict]:
     sym = item_cfg["symbol"]
     must_kw = item_cfg.get("mustMatch") or []
+    excl_kw = [str(x).lower() for x in (item_cfg.get("excludeKeywords") or [])]
+
+    def _filter_excl(items: list[dict]) -> list[dict]:
+        if not excl_kw:
+            return items
+        out = []
+        for it in items:
+            t_low = str(it.get("title") or "").lower()
+            if any(bad in t_low for bad in excl_kw):
+                # Allow only if explicit AMD / Lisa Su is also mentioned alongside SMCI
+                if sym == "AMD" and ("amd" in t_low or "蘇姿丰" in t_low):
+                    out.append(it)
+                continue
+            out.append(it)
+        return out
+
     q_raw = q_raw or {}
     cnn_fg = cnn_fg or {}
     index_vals = index_vals or {}
     tech = compute_technicals_1y(yc, sym, q_raw)
     consensus = yc.get_quote_summary(sym)
 
-    tw_6h = fetch_google_news_rss(f"({item_cfg['twQuery']}) when:6h", "zh-TW", max_age_hours=6.5, must_match=must_kw)
-    yh_6h = fetch_yahoo_ticker_rss(sym, max_age_hours=6.5, must_match=must_kw)
-    en_6h = fetch_google_news_rss(f"({item_cfg['enQuery']}) when:6h", "en-US", max_age_hours=6.5, must_match=must_kw)
+    tw_6h = _filter_excl(fetch_google_news_rss(f"({item_cfg['twQuery']}) when:6h", "zh-TW", max_age_hours=6.5, must_match=must_kw))
+    yh_6h = _filter_excl(fetch_yahoo_ticker_rss(sym, max_age_hours=6.5, must_match=must_kw))
+    en_6h = _filter_excl(fetch_google_news_rss(f"({item_cfg['enQuery']}) when:6h", "en-US", max_age_hours=6.5, must_match=must_kw))
 
     en_merged = yh_6h + en_6h
     en_merged.sort(key=lambda x: x["pubTs"], reverse=True)
@@ -2230,7 +2303,7 @@ def build_stock_insight(
                 break
 
     if len(selected) == 0:
-        fallback_pool = (
+        fallback_pool = _filter_excl(
             fetch_google_news_rss(f"({item_cfg['twQuery']}) when:1d", "zh-TW", max_age_hours=36.0, must_match=must_kw)
             + fetch_yahoo_ticker_rss(sym, max_age_hours=48.0, must_match=must_kw)
         )
