@@ -1025,15 +1025,19 @@
           <article class="index-card" data-idx-symbol="${escapeHtml(idx.symbol)}">
             ${peGaugeHtml}
             <div class="index-top">
-              <div>
-                <div class="index-name">${escapeHtml(idx.name)}</div>
-                <div class="index-date"><span>${escapeHtml(idx.enName)} ·</span>${statusMetaHtml}</div>
+              <div class="index-name">${escapeHtml(idx.name)}</div>
+              <div class="index-date" title="${escapeHtml(idx.enName)}">
+                <span class="index-en">${escapeHtml(idx.enName)}</span>
+                <span class="index-dot">·</span>
+                ${statusMetaHtml}
               </div>
+            </div>
+            <div class="index-price-row">
+              <div class="index-close">${formatNumber(idx.close)}</div>
               <span class="delta-pill ${dirClass}">
                 ${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})
               </span>
             </div>
-            <div class="index-close">${formatNumber(idx.close)}</div>
             ${futuresBarHtml}
             <div class="chart-wrap">
               <canvas class="index-canvas" id="index-canvas-${i}" data-idx="${i}"></canvas>
@@ -3716,14 +3720,15 @@
           : earlyClose
           ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
           : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
-        dateRowEl.innerHTML = `<span>${escapeHtml(idx.enName)} ·</span>${statusMetaHtml}`;
+        dateRowEl.innerHTML = `<span class="index-en">${escapeHtml(idx.enName)}</span><span class="index-dot">·</span>${statusMetaHtml}`;
       }
       if (!isTw && idx.futures?.price > 0) {
         const fut = idx.futures;
         const fDir = Number(fut.change) >= 0 ? "up" : "down";
         let futBar = card.querySelector(".index-futures-bar");
-        if (!futBar && closeEl) {
-          closeEl.insertAdjacentHTML("afterend", buildIndexFuturesBarHtml(idx, idxIsLive));
+        const priceAnchor = card.querySelector(".index-price-row") || closeEl;
+        if (!futBar && priceAnchor) {
+          priceAnchor.insertAdjacentHTML("afterend", buildIndexFuturesBarHtml(idx, idxIsLive));
         } else if (futBar) {
           futBar.classList.toggle("is-primary-live", Boolean(futSessNow?.isLive) && !idxIsLive);
           const fDot = futBar.querySelector(".index-futures-dot");
