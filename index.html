@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>美股 / 台股即時觀察站 — 大盤3年本益比估值・投資長左側低接評級與價位區間</title>
-  <meta name="description" content="清爽簡潔的美股與台股雙市場線上觀察站：內建大盤3年平均本益比估值線、CNN恐懼貪婪指數、投資長左側低接綜合評級與參考買進/壓力價位區間、6小時重點頭條與即時報價。" />
+  <title>美股 / 台股即時觀察站 — 大盤5年/3年本益比估值・投資長左側低接評級與價位區間</title>
+  <meta name="description" content="清爽簡潔的美股與台股雙市場線上觀察站：內建大盤5年與3年本益比估值線、52週回撤濾網、CNN恐懼貪婪與美債ERP、投資長左側低接星級評等與價位區間。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261208v1" />
+  <link rel="stylesheet" href="./styles.css?v=20261210v1" />
 </head>
 <body>
   <header class="site-header">
@@ -89,14 +89,15 @@
       </div>
     </section>
 
-    <!-- 1. 三大市場盤中即時 / 收盤走勢 + 3年本益比估值線 -->
+    <!-- 1. 三大市場盤中即時 / 收盤走勢 + 5年/3年本益比估值線 -->
     <section class="section-block" aria-labelledby="heading-indices">
       <div class="section-header">
         <div class="indices-title-row">
-          <h2 class="section-title" id="heading-indices">美股三大市場走勢與 3 年本益比估值</h2>
+          <h2 class="section-title" id="heading-indices">美股三大市場走勢與估值</h2>
           <span class="cnn-fg-pill" id="cnn-fg-pill" hidden></span>
+          <span class="macro-erp-pill" id="us-erp-pill" hidden></span>
         </div>
-        <span class="section-subtitle" id="indices-subtitle">盤中即時分時走勢 / 3年PE估值尺 · 漲綠跌紅</span>
+        <span class="section-subtitle" id="indices-subtitle">盤中即時分時走勢 · 5Y/3Y PE · 漲綠跌紅</span>
       </div>
       <div class="indices-grid" id="indices-container"></div>
     </section>
@@ -195,7 +196,7 @@
 
     <footer class="site-footer">
       <span id="footer-color-rule">美股規範：<strong style="color: var(--up-text)">綠色＝上漲</strong> · <strong style="color: var(--down-text)">紅色＝下跌</strong> ｜ 估值／評級：<strong style="color: var(--val-bargain-text)">綠燈＝偏低可低接</strong> · <strong style="color: var(--val-expensive-text)">紅燈＝偏高勿追</strong></span>
-      <span id="footer-schedule-note">排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與台股證交所行情 · 3年PE估值與投資長評級定時更新</span>
+      <span id="footer-schedule-note">排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與台股證交所行情 · 5Y/3Y PE 估值與投資長評級定時更新</span>
     </footer>
   </main>
 
@@ -244,6 +245,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261208v1" defer></script>
+  <script src="./app.js?v=20261210v1" defer></script>
 </body>
 </html>

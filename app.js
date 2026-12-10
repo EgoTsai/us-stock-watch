@@ -323,6 +323,7 @@
   const flashFilterButtons = Array.from(document.querySelectorAll(".flash-filter-pill"));
   const elHeadingIndices = document.getElementById("heading-indices");
   const elCnnFgPill = document.getElementById("cnn-fg-pill");
+  const elUsErpPill = document.getElementById("us-erp-pill");
   const elIndicesSubtitle = document.getElementById("indices-subtitle");
   const elIndicesContainer = document.getElementById("indices-container");
   const elHeadingHeadlines = document.getElementById("heading-headlines");
@@ -454,8 +455,8 @@
       elBrandTitle.textContent = isTw ? "台股即時觀察站" : "美股即時觀察站";
     }
     document.title = isTw
-      ? "台股即時觀察站 — 大盤3年本益比估值・投資長左側低接評級與價位區間"
-      : "美股即時觀察站 — 大盤3年本益比估值・投資長左側低接評級與價位區間";
+      ? "台股即時觀察站 — 大盤5年/3年本益比估值・投資長左側低接評級與價位區間"
+      : "美股即時觀察站 — 大盤5年/3年本益比估值・投資長左側低接評級與價位區間";
 
     if (elBtnMarketUs) elBtnMarketUs.classList.toggle("active", !isTw);
     if (elBtnMarketTw) elBtnMarketTw.classList.toggle("active", isTw);
@@ -477,8 +478,8 @@
     }
     if (elHeadingIndices) {
       elHeadingIndices.textContent = isTw
-        ? "台股・日股・韓股大盤走勢與 3 年本益比估值"
-        : "美股三大市場走勢與 3 年本益比估值";
+        ? "台股・日股・韓股大盤走勢與估值"
+        : "美股三大市場走勢與估值";
     }
     if (elHeadingHeadlines) {
       elHeadingHeadlines.textContent = isTw ? "台股頭條重點整理" : "美股頭條重點整理";
@@ -498,8 +499,8 @@
     }
     if (elCioSubtitle) {
       elCioSubtitle.textContent = isTw
-        ? "依據你目前的台股自選觀察名單、加權3年PE、台股情緒溫度、技術位階與低接區間即時動態調整"
-        : "依據你目前的美股自選觀察名單、標普3年PE、CNN恐懼貪婪、VIX波動率與低接區間即時動態調整";
+        ? "依據你目前的台股自選觀察名單、加權5年/3年PE、台股情緒溫度、技術位階與低接區間即時動態調整"
+        : "依據你目前的美股自選觀察名單、標普5年/3年PE、美債ERP、CNN恐懼貪婪與低接區間即時動態調整";
     }
     if (elFooterColorRule) {
       elFooterColorRule.innerHTML = isTw
@@ -508,8 +509,8 @@
     }
     if (elFooterScheduleNote) {
       elFooterScheduleNote.textContent = isTw
-        ? "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步台股證交所官方行情 · 3年PE估值與投資長評級每 6 小時更新"
-        : "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與盤前/盤後 · 3年PE估值與投資長評級定時更新";
+        ? "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步台股證交所官方行情 · 5Y/3Y PE 估值與投資長評級每 6 小時更新"
+        : "排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與盤前/盤後 · 5Y/3Y PE 估值與投資長評級定時更新";
     }
     syncSortOptionsForMarket();
   }
@@ -749,6 +750,7 @@
     if (!elCnnFgPill) return;
     const isTw = state.market === "tw";
     if (isTw) {
+      if (elUsErpPill) elUsErpPill.hidden = true;
       if (!state.quotesData?.indices?.length) {
         elCnnFgPill.hidden = true;
         return;
@@ -764,14 +766,51 @@
     const fg = state.insightsData?.cnnFearGreed;
     if (!fg || fg.score === undefined || fg.score === null) {
       elCnnFgPill.hidden = true;
-      return;
+    } else {
+      const tone = fg.tone || "neutral";
+      const scoreTxt = Math.round(Number(fg.score));
+      elCnnFgPill.className = `cnn-fg-pill ${tone}`;
+      elCnnFgPill.innerHTML = `<span class="cnn-fg-dot"></span><span>CNN 恐懼貪婪：<strong>${scoreTxt}</strong> ${escapeHtml(fg.ratingZh || "")}</span>`;
+      elCnnFgPill.title = `美股 CNN Fear & Greed Index：${Number(fg.score).toFixed(1)} (${fg.ratingZh || ""})｜前日 ${fg.prevClose ?? "--"}｜一週前 ${fg.prev1Week ?? "--"}｜更新：${fg.updatedDate || "--"} (${fg.source || "CNN"})`;
+      elCnnFgPill.hidden = false;
     }
-    const tone = fg.tone || "neutral";
-    const scoreTxt = Math.round(Number(fg.score));
-    elCnnFgPill.className = `cnn-fg-pill ${tone}`;
-    elCnnFgPill.innerHTML = `<span class="cnn-fg-dot"></span><span>CNN 恐懼貪婪：<strong>${scoreTxt}</strong> ${escapeHtml(fg.ratingZh || "")}</span>`;
-    elCnnFgPill.title = `美股 CNN Fear & Greed Index：${Number(fg.score).toFixed(1)} (${fg.ratingZh || ""})｜前日 ${fg.prevClose ?? "--"}｜一週前 ${fg.prev1Week ?? "--"}｜更新：${fg.updatedDate || "--"} (${fg.source || "CNN"})`;
-    elCnnFgPill.hidden = false;
+
+    if (elUsErpPill) {
+      const spxVal = state.insightsData?.indexValuations?.["^GSPC"];
+      if (spxVal && Number.isFinite(Number(spxVal.us10yYield)) && Number.isFinite(Number(spxVal.erpPct))) {
+        const y10 = Number(spxVal.us10yYield);
+        const erp = Number(spxVal.erpPct);
+        const ey = spxVal.currentPe > 0 ? 100 / Number(spxVal.currentPe) : 0;
+        const erpTone = erp >= 2.0 ? "bargain" : erp >= 0 ? "neutral" : "caution";
+        const erpSign = erp >= 0 ? "+" : "";
+        elUsErpPill.className = `macro-erp-pill ${erpTone}`;
+        elUsErpPill.innerHTML = `<span>10Y美債 ${y10.toFixed(2)}% · ERP <strong>${erpSign}${erp.toFixed(1)}%</strong></span>`;
+        elUsErpPill.title = `股權風險溢價 (ERP) = 標普盈餘殖利率 ${ey.toFixed(2)}% − 10年期美債 ${y10.toFixed(2)}% = ${erpSign}${erp.toFixed(2)}%｜ERP 為正且大於 +2% 時相對債市更具安全邊際；負值時左側低接更需重視回撤濾網。`;
+        elUsErpPill.hidden = false;
+      } else {
+        elUsErpPill.hidden = true;
+      }
+    }
+  }
+
+  function resolvePeValuationStatus(diff5y, dd52w) {
+    const hasDd = Number.isFinite(dd52w);
+    const deepDd = hasDd && dd52w <= -10.0;
+    if (diff5y <= -12.0) {
+      return !hasDd || deepDd
+        ? { status: "明顯偏低・低接區", tone: "bargain" }
+        : { status: "偏低・回撤不足", tone: "low" };
+    }
+    if (diff5y <= -5.0) {
+      return deepDd
+        ? { status: "偏低・可分批", tone: "low" }
+        : { status: "略偏低・觀察分批", tone: "low" };
+    }
+    if (diff5y < 5.0) return { status: "合理區間", tone: "neutral" };
+    if (diff5y < 15.0) return { status: "略偏高・等拉回", tone: "high" };
+    return hasDd && dd52w <= -15.0
+      ? { status: "估值偏高・勿急抄", tone: "expensive" }
+      : { status: "偏高・勿追價", tone: "expensive" };
   }
 
   function buildIndexPeGaugeHtml(idx) {
@@ -781,40 +820,88 @@
       return "";
     }
     const cur = Number(v.currentPe);
-    const avg = Number(v.avg3yPe);
-    const min3 = Number.isFinite(Number(v.min3yPe)) ? Number(v.min3yPe) : Math.min(cur, avg) * 0.88;
-    const max3 = Number.isFinite(Number(v.max3yPe)) ? Number(v.max3yPe) : Math.max(cur, avg) * 1.12;
-    const rawMin = Math.min(min3, cur, avg);
-    const rawMax = Math.max(max3, cur, avg);
+    const avg3 = Number(v.avg3yPe);
+    const has5y = Number.isFinite(Number(v.avg5yPe)) && Number(v.avg5yPe) > 0;
+    const avg5 = has5y ? Number(v.avg5yPe) : avg3;
+    const diff5 = has5y && Number.isFinite(Number(v.diff5yPct))
+      ? Number(v.diff5yPct)
+      : avg5 > 0
+      ? ((cur - avg5) / avg5) * 100
+      : 0;
+    const diff3 = Number.isFinite(Number(v.diff3yPct))
+      ? Number(v.diff3yPct)
+      : avg3 > 0
+      ? ((cur - avg3) / avg3) * 100
+      : 0;
+
+    // Live 52W drawdown (recomputed against live idx.close if high52w is present)
+    let dd52w = Number.isFinite(Number(v.drawdown52wPct)) ? Number(v.drawdown52wPct) : null;
+    if (Number.isFinite(Number(v.high52w)) && Number(v.high52w) > 0 && Number(idx.close) > 0) {
+      const effHigh = Math.max(Number(v.high52w), Number(idx.close));
+      dd52w = ((Number(idx.close) / effHigh) - 1) * 100;
+    }
+
+    const verdict = resolvePeValuationStatus(diff5, dd52w);
+    const tone = escapeHtml(verdict.tone);
+    const statusText = verdict.status;
+
+    const minR = Number.isFinite(Number(v.min5yPe))
+      ? Number(v.min5yPe)
+      : Number.isFinite(Number(v.min3yPe))
+      ? Number(v.min3yPe)
+      : Math.min(cur, avg5, avg3) * 0.88;
+    const maxR = Number.isFinite(Number(v.max5yPe))
+      ? Number(v.max5yPe)
+      : Number.isFinite(Number(v.max3yPe))
+      ? Number(v.max3yPe)
+      : Math.max(cur, avg5, avg3) * 1.12;
+    const rawMin = Math.min(minR, cur, avg5, avg3);
+    const rawMax = Math.max(maxR, cur, avg5, avg3);
     const pad = Math.max((rawMax - rawMin) * 0.12, 1.0);
     const scaleMin = rawMin - pad;
     const scaleMax = rawMax + pad;
     const span = Math.max(scaleMax - scaleMin, 1.0);
 
     const clampPct = (p, lo, hi) => Math.max(lo, Math.min(hi, p));
-    const avgPct = clampPct(((avg - scaleMin) / span) * 100, 10, 90);
+    const avg5Pct = clampPct(((avg5 - scaleMin) / span) * 100, 10, 90);
+    const avg3Pct = clampPct(((avg3 - scaleMin) / span) * 100, 10, 90);
     const curPct = clampPct(((cur - scaleMin) / span) * 100, 6, 94);
-    const avgLabelPct = clampPct(avgPct, 18, 82);
     const curLabelPct = clampPct(curPct, 16, 84);
-    const tone = escapeHtml(v.tone || "neutral");
-    const diffNum = Number(v.diffPct || 0);
-    const diffTxt = `${diffNum >= 0 ? "+" : ""}${diffNum.toFixed(1)}%`;
-    const headTitle = v.shortLabel || "3年PE估值";
-    const tooltip = `${v.basis || "3年本益比估值"}｜目前 PE ${cur.toFixed(2)}x｜過去3年平均 ${avg.toFixed(2)}x（${diffTxt}）｜3年區間 ${min3.toFixed(1)}x–${max3.toFixed(1)}x｜更新：${v.asOf || "--"} (${v.source || ""})`;
+
+    const diff5Txt = `${diff5 >= 0 ? "+" : ""}${diff5.toFixed(1)}%`;
+    const diff3Txt = `${diff3 >= 0 ? "+" : ""}${diff3.toFixed(1)}%`;
+    const headTitle = v.shortLabel || (idx.symbol === "^IXIC" ? "納指100(QQQ)" : "PE估值");
+    const ddHtml =
+      dd52w !== null
+        ? `<span class="pe-dd-text ${dd52w <= -10 ? "deep" : ""}" title="距 52 週高點回撤幅度（左側加碼濾網：達 -10% 以上較具安全邊際）">回撤 ${dd52w.toFixed(1)}%</span>`
+        : `<span class="pe-diff-text ${tone}">較5Y ${diff5Txt}</span>`;
+    const diff5Tone = diff5 <= -12 ? "bargain" : diff5 <= -5 ? "low" : diff5 >= 15 ? "expensive" : diff5 >= 5 ? "high" : "neutral";
+
+    const avg10Tip = Number.isFinite(Number(v.avg10yPe)) ? `｜10年均 ${Number(v.avg10yPe).toFixed(1)}x` : "";
+    const ddTip = dd52w !== null ? `｜52週高點回撤 ${dd52w.toFixed(1)}%` : "";
+    const erpTip =
+      Number.isFinite(Number(v.erpPct)) && Number.isFinite(Number(v.us10yYield))
+        ? `｜10Y美債 ${Number(v.us10yYield).toFixed(2)}% / ERP ${Number(v.erpPct) >= 0 ? "+" : ""}${Number(v.erpPct).toFixed(2)}%`
+        : "";
+    const tooltip = `${v.basis || "5年/3年本益比估值"}｜目前 PE ${cur.toFixed(2)}x｜5年均 ${avg5.toFixed(2)}x (${diff5Txt})｜3年均 ${avg3.toFixed(2)}x (${diff3Txt})${avg10Tip}${ddTip}${erpTip}｜5年區間 ${minR.toFixed(1)}x–${maxR.toFixed(1)}x｜更新：${v.asOf || "--"} (${v.source || ""})`;
 
     return `
       <div class="index-pe-gauge" title="${escapeHtml(tooltip)}">
         <div class="pe-gauge-head">
           <div class="pe-head-left">
             <span class="pe-head-title">${escapeHtml(headTitle)}</span>
-            <span class="pe-status-pill ${tone}">${escapeHtml(v.status || "合理區間")}</span>
+            <span class="pe-status-pill ${tone}">${escapeHtml(statusText)}</span>
           </div>
-          <span class="pe-diff-text ${tone}">較3年均 ${diffTxt}</span>
+          ${ddHtml}
+        </div>
+        <div class="pe-ref-row">
+          <span class="pe-ref-item primary"><i class="pe-legend-solid"></i>5年均 ${avg5.toFixed(1)}x <em class="${diff5Tone}">(${diff5Txt})</em></span>
+          <span class="pe-ref-item secondary"><i class="pe-legend-dash"></i>3年均 ${avg3.toFixed(1)}x <em>(${diff3Txt})</em></span>
         </div>
         <div class="pe-gauge-viz">
-          <div class="pe-avg-callout" style="left: ${avgLabelPct.toFixed(1)}%">3年均 ${avg.toFixed(1)}x</div>
-          <div class="pe-track" style="--avg-pos: ${avgPct.toFixed(1)}%">
-            <span class="pe-avg-tick" style="left: ${avgPct.toFixed(1)}%"></span>
+          <div class="pe-track" style="--avg-pos: ${avg5Pct.toFixed(1)}%">
+            <span class="pe-avg3y-tick" style="left: ${avg3Pct.toFixed(1)}%"></span>
+            <span class="pe-avg-tick" style="left: ${avg5Pct.toFixed(1)}%"></span>
             <span class="pe-cur-dot ${tone}" style="left: ${curPct.toFixed(1)}%"></span>
           </div>
           <div class="pe-cur-callout ${tone}" style="left: ${curLabelPct.toFixed(1)}%">▲ 現 ${cur.toFixed(1)}x</div>
@@ -909,14 +996,14 @@
 
     if (anyLive) {
       elIndicesSubtitle.textContent = isTw
-        ? `交易日 ${sessionDate} 亞股盤中即時走勢 (${lastHm} TW 更新) · 3年PE估值線 · ${ruleTag}`
-        : `交易日 ${sessionDate} 盤中即時走勢 (${lastHm} ${tzTag} 更新) · 3年PE估值線 · ${ruleTag}`;
+        ? `交易日 ${sessionDate} 亞股盤中即時 (${lastHm} TW) · 5Y/3Y PE · ${ruleTag}`
+        : `交易日 ${sessionDate} 盤中即時 (${lastHm} ${tzTag}) · 5Y/3Y PE · ${ruleTag}`;
     } else if (anyFutLive) {
-      elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · ${futSess.label}即時報價中 · 3年PE估值線 · ${ruleTag}`;
+      elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · ${futSess.label}即時報價中 · 5Y/3Y PE`;
     } else {
       elIndicesSubtitle.textContent = isTw
-        ? `交易日 ${sessionDate} 亞股收盤走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`
-        : `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "正規盤收盤"}走勢 (${sessionRange}) · 3年PE估值線 · ${ruleTag}`;
+        ? `交易日 ${sessionDate} 亞股收盤 (${sessionRange}) · 5Y/3Y PE · ${ruleTag}`
+        : `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · 5Y/3Y PE · ${ruleTag}`;
     }
 
     elIndicesContainer.innerHTML = indices
@@ -1877,8 +1964,14 @@
     if (cnnFg.score !== undefined && cnnFg.score !== null) {
       macroTag += `CNN 恐懼貪婪指數報 ${Math.round(Number(cnnFg.score))}（${cnnFg.ratingZh || ""}）`;
     }
-    if (spxPe.currentPe && spxPe.avg3yPe) {
-      macroTag += `${macroTag ? "、" : ""}標普 PE ${Number(spxPe.currentPe).toFixed(1)}x（3年均 ${Number(spxPe.avg3yPe).toFixed(1)}x，${spxPe.status || ""}）`;
+    if (spxPe.currentPe && (spxPe.avg5yPe || spxPe.avg3yPe)) {
+      const a5 = Number(spxPe.avg5yPe || spxPe.avg3yPe);
+      const a3 = spxPe.avg3yPe ? Number(spxPe.avg3yPe) : null;
+      const erpStr = Number.isFinite(Number(spxPe.erpPct))
+        ? `、ERP ${Number(spxPe.erpPct) >= 0 ? "+" : ""}${Number(spxPe.erpPct).toFixed(1)}%`
+        : "";
+      const refStr = a3 ? `5年均 ${a5.toFixed(1)}x / 3年均 ${a3.toFixed(1)}x` : `5年均 ${a5.toFixed(1)}x`;
+      macroTag += `${macroTag ? "、" : ""}標普 PE ${Number(spxPe.currentPe).toFixed(1)}x（${refStr}${erpStr}，${spxPe.status || ""}）`;
     }
     const macroPrefix = macroTag ? `${macroTag}。` : "";
 
@@ -2273,8 +2366,11 @@
     const twSent = computeTwMarketSentiment();
 
     let macroTag = `台股情緒溫度 ${twSent.score}（${twSent.ratingZh}）`;
-    if (twPe.currentPe && twPe.avg3yPe) {
-      macroTag += `、台股大盤 PE ${Number(twPe.currentPe).toFixed(1)}x（3年均 ${Number(twPe.avg3yPe).toFixed(1)}x，${twPe.status || ""}）`;
+    if (twPe.currentPe && (twPe.avg5yPe || twPe.avg3yPe)) {
+      const a5 = Number(twPe.avg5yPe || twPe.avg3yPe);
+      const a3 = twPe.avg3yPe ? Number(twPe.avg3yPe) : null;
+      const refStr = a3 ? `5年均 ${a5.toFixed(1)}x / 3年均 ${a3.toFixed(1)}x` : `5年均 ${a5.toFixed(1)}x`;
+      macroTag += `、台股大盤 PE ${Number(twPe.currentPe).toFixed(1)}x（${refStr}，${twPe.status || ""}）`;
     }
     const macroPrefix = `${macroTag}。`;
 
@@ -5082,7 +5178,9 @@
       const richInsCands = insCands.filter((p) => {
         const iv = p.indexValuations;
         if (!iv || !Object.keys(iv).length) return false;
-        return curMarket === "tw" ? Boolean(iv["^N225"] && iv["^KS11"]) : true;
+        return curMarket === "tw"
+          ? Boolean(iv["^N225"]?.avg5yPe && iv["^KS11"]?.avg5yPe)
+          : Boolean(iv["^GSPC"]?.avg5yPe);
       });
       const fallbackRichIns = insCands.filter((p) => p.indexValuations && Object.keys(p.indexValuations).length > 0);
       const nextI = pickFresherPayload(...(richInsCands.length ? richInsCands : fallbackRichIns.length ? fallbackRichIns : insCands));
