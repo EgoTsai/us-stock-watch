@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M6 21l6-6 5 4 9-10' fill='none' stroke='%2310b981' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=20261214v2" />
+  <link rel="stylesheet" href="./styles.css?v=20261214v3" />
 </head>
 <body>
   <header class="site-header">
@@ -18,88 +18,55 @@
         <h1 class="brand-title" id="brand-title-text">美股即時觀察站</h1>
         <div class="market-switch-group" role="group" aria-label="美股與台股觀察站切換">
           <button type="button" class="market-switch-pill active" id="btn-market-us" data-market-target="us" title="切換至美股即時觀察站（漲綠跌紅）">
-            🇺🇸 美股觀察站
+            🇺🇸 美股
           </button>
           <button type="button" class="market-switch-pill" id="btn-market-tw" data-market-target="tw" title="切換至台股即時觀察站（漲紅跌綠）">
-            🇹🇼 台股即時觀察站
+            🇹🇼 台股
           </button>
         </div>
-        <div class="market-status-tag" id="market-status-pill">
+        <div class="market-status-tag" id="market-status-pill" title="市場即時交易時段">
           <span class="status-dot" id="market-status-dot"></span>
-          <span id="market-status-text">載入市場狀態中…</span>
+          <span id="market-status-text">載入中…</span>
         </div>
       </div>
 
       <div class="header-controls">
-        <div class="sync-meta">
-          <span id="quotes-updated-label">股價更新：--</span>
-          <span id="insights-updated-label">6H頭條/情緒：--</span>
-        </div>
-        <button type="button" class="btn btn-market-jump" id="btn-quick-switch-market" title="一鍵切換美股 / 台股即時觀察站">
-          ⇄ 切換至台股即時觀察站
+        <button type="button" class="btn btn-live-sync" id="btn-refresh-now" title="點擊立即直連最新盤口報價">
+          <span class="live-sync-dot" id="live-sync-dot" aria-hidden="true"></span>
+          <span id="refresh-btn-text">--:-- 即時</span>
+          <span class="refresh-icon" aria-hidden="true">↻</span>
         </button>
-        <button type="button" class="btn" id="btn-refresh-now" title="立即直連最新盤口報價">
-          <span id="refresh-btn-text">立即更新 (08s)</span>
+        <button type="button" class="btn btn-flash-toggle" id="btn-flash-drawer" aria-expanded="false" title="展開或收合重磅快報列表">
+          <span class="flash-btn-dot" aria-hidden="true"></span>
+          <span id="flash-drawer-btn-text">快報 (0)</span>
         </button>
-        <button type="button" class="btn" id="btn-expand-all" title="一鍵展開或收合重磅快報列表與所有個股 6H 完整頭條明細">
-          展開全部頭條
+        <button type="button" class="btn" id="btn-toggle-index-details" aria-expanded="false" title="展開或收合各指數 5Y/3Y PE、10Y極值、夜盤期貨與交易區間">
+          展開詳情
         </button>
         <button type="button" class="btn" id="btn-theme-toggle" title="切換淺色/深色介面">
-          深色模式
+          深色
         </button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 0. 重磅快報 (智慧跑馬燈 + 展開式 7×24 快訊匣) -->
-    <section class="flash-wire-section" aria-label="重磅科技與宏觀快報">
-      <div class="flash-ticker-bar">
-        <div class="flash-label-box">
-          <span class="flash-live-dot" aria-hidden="true"></span>
-          <span class="flash-label-title" id="flash-label-title">科技30・重磅快報</span>
-          <span class="flash-cadence-pill">3m</span>
+    <!-- 0. 可展開式 7×24 重磅快報抽屜（預設收合，由頂部「快報」鈕展開） -->
+    <div class="flash-wire-drawer flash-drawer-standalone" id="flash-wire-drawer" hidden>
+      <div class="flash-drawer-toolbar">
+        <div class="flash-filter-group" role="tablist" aria-label="快報篩選">
+          <button type="button" class="flash-filter-pill active" id="flash-pill-all" data-flash-filter="all">全部快報</button>
+          <button type="button" class="flash-filter-pill" id="flash-pill-urgent" data-flash-filter="urgent">重磅・升降息・當機</button>
+          <button type="button" class="flash-filter-pill" id="flash-pill-holdings" data-flash-filter="holdings">關聯觀察名單</button>
         </div>
-
-        <div class="flash-marquee-viewport" id="flash-marquee-viewport">
-          <div class="flash-marquee-track" id="flash-marquee-track">
-            <span class="flash-loading-text">載入重磅快報中…</span>
-          </div>
-        </div>
-
-        <div class="flash-actions">
-          <button type="button" class="flash-ctrl-btn" id="btn-flash-pause" title="暫停或繼續滾動跑馬燈" aria-label="暫停跑馬燈">
-            ⏸
-          </button>
-          <button type="button" class="flash-ctrl-btn flash-list-btn" id="btn-flash-drawer" aria-expanded="false">
-            <span id="flash-drawer-btn-text">快報列表 ▾</span>
-          </button>
-        </div>
+        <span class="flash-drawer-note" id="flash-updated-note">嚴選美國前 30 大科技股 ＆ 聯準會升降息/政策衝擊 · 每 3 分鐘自動掃描</span>
       </div>
+      <ul class="flash-timeline-list" id="flash-timeline-list"></ul>
+    </div>
 
-      <div class="flash-wire-drawer" id="flash-wire-drawer" hidden>
-        <div class="flash-drawer-toolbar">
-          <div class="flash-filter-group" role="tablist" aria-label="快報篩選">
-            <button type="button" class="flash-filter-pill active" id="flash-pill-all" data-flash-filter="all">全部快報</button>
-            <button type="button" class="flash-filter-pill" id="flash-pill-urgent" data-flash-filter="urgent">重磅・升降息・當機</button>
-            <button type="button" class="flash-filter-pill" id="flash-pill-holdings" data-flash-filter="holdings">關聯觀察名單</button>
-          </div>
-          <span class="flash-drawer-note" id="flash-updated-note">嚴選美國前 30 大科技股 ＆ 聯準會升降息/政策衝擊 · 每 3 分鐘自動掃描</span>
-        </div>
-        <ul class="flash-timeline-list" id="flash-timeline-list"></ul>
-      </div>
-    </section>
-
-    <!-- 1. 三大市場盤中即時 / 收盤走勢 + 5年/3年本益比估值線 -->
-    <section class="section-block" aria-labelledby="heading-indices">
-      <div class="section-header">
-        <div class="indices-title-row">
-          <h2 class="section-title" id="heading-indices">美股三大市場走勢與估值</h2>
-          <span class="cnn-fg-pill" id="cnn-fg-pill" hidden></span>
-          <span class="macro-erp-pill" id="us-erp-pill" hidden></span>
-        </div>
-        <span class="section-subtitle" id="indices-subtitle">盤中即時分時走勢 · 10Y/5Y/3Y TTM PE · 漲綠跌紅</span>
-      </div>
+    <!-- 1. 0–100 大盤綜合溫度計 ＋ 三大市場精簡卡片（標普 500 優先） -->
+    <section class="section-block macro-hero-section" aria-label="大盤綜合溫度計與三大指數">
+      <div class="market-thermometer-card" id="market-thermometer-card"></div>
       <div class="indices-grid" id="indices-container"></div>
     </section>
 
@@ -122,8 +89,13 @@
       </div>
 
       <div class="watchlist-toolbar">
-        <div class="filter-tabs" id="watchlist-filter-tabs" role="region" aria-label="觀察名單管理">
-          <button type="button" class="btn btn-manage-wl" id="btn-manage-watchlist">✏️ 新增修改觀察名單 (21)</button>
+        <div class="watchlist-left-actions">
+          <div class="filter-tabs" id="watchlist-filter-tabs" role="region" aria-label="觀察名單管理">
+            <button type="button" class="btn btn-manage-wl" id="btn-manage-watchlist">✏️ 新增修改觀察名單 (21)</button>
+          </div>
+          <button type="button" class="btn" id="btn-expand-all" title="一鍵展開或收合所有觀察股 6H 完整頭條明細">
+            展開全部頭條
+          </button>
         </div>
 
         <div class="toolbar-right">
@@ -246,6 +218,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261214v2" defer></script>
+  <script src="./app.js?v=20261214v3" defer></script>
 </body>
 </html>

@@ -283,6 +283,7 @@
     flashPaused: false,
     flashDrawerOpen: false,
     flashFilter: "all",
+    indexDetailsOpen: false,
     activeFilter: "all",
     searchQuery: "",
     sortBy: "default",
@@ -302,12 +303,15 @@
   const elBtnMarketUs = document.getElementById("btn-market-us");
   const elBtnMarketTw = document.getElementById("btn-market-tw");
   const elBtnQuickSwitch = document.getElementById("btn-quick-switch-market");
+  const elStatusPill = document.getElementById("market-status-pill");
   const elStatusDot = document.getElementById("market-status-dot");
   const elStatusText = document.getElementById("market-status-text");
   const elQuotesUpdated = document.getElementById("quotes-updated-label");
   const elInsightsUpdated = document.getElementById("insights-updated-label");
   const elBtnRefresh = document.getElementById("btn-refresh-now");
+  const elLiveSyncDot = document.getElementById("live-sync-dot");
   const elRefreshText = document.getElementById("refresh-btn-text");
+  const elBtnToggleIndexDetails = document.getElementById("btn-toggle-index-details");
   const elBtnExpandAll = document.getElementById("btn-expand-all");
   const elBtnTheme = document.getElementById("btn-theme-toggle");
   const elFlashLabelTitle = document.getElementById("flash-label-title");
@@ -321,6 +325,7 @@
   const elFlashUpdatedNote = document.getElementById("flash-updated-note");
   const elFlashTimeline = document.getElementById("flash-timeline-list");
   const flashFilterButtons = Array.from(document.querySelectorAll(".flash-filter-pill"));
+  const elThermometerCard = document.getElementById("market-thermometer-card");
   const elHeadingIndices = document.getElementById("heading-indices");
   const elCnnFgPill = document.getElementById("cnn-fg-pill");
   const elUsErpPill = document.getElementById("us-erp-pill");
@@ -403,9 +408,9 @@
     state.theme = theme;
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("us_watch_theme", theme);
-    elBtnTheme.textContent = theme === "dark" ? "淺色模式" : "深色模式";
+    if (elBtnTheme) elBtnTheme.textContent = theme === "dark" ? "淺色" : "深色";
     if (state.quotesData?.indices) {
-      requestAnimationFrame(() => drawAllIndexCharts(state.quotesData.indices));
+      requestAnimationFrame(() => drawAllIndexCharts(getOrderedIndices(state.quotesData.indices)));
     }
   }
 
@@ -573,21 +578,22 @@
         const hm = parseInt(map.hour, 10) * 60 + parseInt(map.minute, 10);
 
         if (wd === "Sat" || wd === "Sun") {
-          return { text: "台股週末休市 · 顯示最新收盤報價", active: false };
+          return { text: "台股休市", detail: "台股週末休市 · 顯示最新收盤報價", active: false };
         }
         if (hm >= 510 && hm < 540) {
-          return { text: "台股盤前試撮合中 (08:30–09:00 TW)", active: true };
+          return { text: "台股盤前", detail: "台股盤前試撮合中 (08:30–09:00 TW)", active: true };
         }
         if (hm >= 540 && hm < 810) {
-          return { text: "台股正規盤交易中 (09:00–13:30 TW)", active: true };
+          return { text: "台股盤中", detail: "台股正規盤交易中 (09:00–13:30 TW)", active: true };
         }
         if (hm >= 810 && hm < 870) {
-          return { text: "台股盤後定價交易中 (13:30–14:30 TW)", active: false };
+          return { text: "台股盤後", detail: "台股盤後定價交易中 (13:30–14:30 TW)", active: false };
         }
-        return { text: "台股已收盤 · 顯示最新收盤與美股ADR連動", active: false };
+        return { text: "台股收盤", detail: "台股已收盤 · 顯示最新收盤與美股ADR連動", active: false };
       } catch {
         return {
-          text: state.quotesData?.marketSession?.statusText || "台股市場監控中",
+          text: "台股監控中",
+          detail: state.quotesData?.marketSession?.statusText || "台股市場監控中",
           active: false,
         };
       }
@@ -606,36 +612,71 @@
       const wd = map.weekday;
       const hm = parseInt(map.hour, 10) * 60 + parseInt(map.minute, 10);
 
-      if (wd === "Sat") return { text: "美股週末休市 · 顯示最新盤後價", active: false };
+      if (wd === "Sat") return { text: "美股休市", detail: "美股週末休市 · 顯示最新盤後價", active: false };
       if (wd === "Sun") {
         return hm >= 1200
-          ? { text: "美股夜盤交易中 (Overnight)", active: true }
-          : { text: "美股週末休市 · 週日 20:00 ET 夜盤開盤", active: false };
+          ? { text: "美股夜盤中", detail: "美股夜盤交易中 (Overnight)", active: true }
+          : { text: "美股休市", detail: "美股週末休市 · 週日 20:00 ET 夜盤開盤", active: false };
       }
-      if (hm < 240) return { text: "美股夜盤交易中 (Overnight)", active: true };
-      if (hm < 570) return { text: "美股盤前交易中 (Pre-Market)", active: true };
-      if (hm < 960) return { text: "美股正規盤交易中 (Regular)", active: true };
-      if (hm < 1200) return { text: "美股盤後交易中 (After-Hours)", active: true };
-      if (wd === "Fri") return { text: "美股週末休市 · 顯示週五盤後價", active: false };
-      return { text: "美股夜盤交易中 (Overnight)", active: true };
+      if (hm < 240) return { text: "美股夜盤中", detail: "美股夜盤交易中 (Overnight)", active: true };
+      if (hm < 570) return { text: "美股盤前中", detail: "美股盤前交易中 (Pre-Market)", active: true };
+      if (hm < 960) return { text: "美股正規盤", detail: "美股正規盤交易中 (09:30–16:00 ET)", active: true };
+      if (hm < 1200) return { text: "美股盤後中", detail: "美股盤後交易中 (After-Hours)", active: true };
+      if (wd === "Fri") return { text: "美股休市", detail: "美股週末休市 · 顯示週五盤後價", active: false };
+      return { text: "美股夜盤中", detail: "美股夜盤交易中 (Overnight)", active: true };
     } catch {
       return {
-        text: state.quotesData?.marketSession?.statusText || "美股市場監控中",
+        text: "美股監控中",
+        detail: state.quotesData?.marketSession?.statusText || "美股市場監控中",
         active: false,
       };
     }
   }
 
+  function extractShortClockHm(str) {
+    const m = String(str || "").match(/(\d{2}:\d{2})/);
+    return m ? m[1] : "--:--";
+  }
+
   function renderHeaderMeta() {
     const status = computeLiveMarketStatus();
-    elStatusText.textContent = status.text;
-    elStatusDot.classList.toggle("active", status.active);
+    if (elStatusText) elStatusText.textContent = status.text;
+    if (elStatusDot) elStatusDot.classList.toggle("active", status.active);
+    if (elStatusPill) elStatusPill.title = status.detail || status.text;
 
-    if (state.quotesData?.updatedAtTW) {
-      const modeTag = state.realtimeActive ? "(8秒即時)" : "(45秒極速同步)";
-      elQuotesUpdated.textContent = `股價更新：${state.quotesData.updatedAtTW} ${modeTag}`;
+    const modeTag = state.realtimeActive ? "8秒即時直連" : "45秒背景同步";
+    const qUpd = state.quotesData?.updatedAtTW || "--";
+    const iUpd = state.insightsData?.updatedAtTW || "--";
+    const hm = extractShortClockHm(qUpd);
+    const isLiveAny = status.active || state.realtimeActive;
+
+    if (elLiveSyncDot) elLiveSyncDot.classList.toggle("live", isLiveAny);
+    if (elRefreshText && !state.isRefreshing) {
+      elRefreshText.textContent = `${hm} ${isLiveAny ? "即時" : "收盤"}`;
     }
-    if (state.insightsData?.updatedAtTW) {
+    if (elBtnRefresh) {
+      const indices = getOrderedIndices(state.quotesData?.indices || []);
+      const sessionDate = indices.reduce((mx, x) => ((x.sessionDate || "") > mx ? x.sessionDate : mx), "");
+      const futSess = state.market !== "tw" ? getUsFuturesSessionStatus() : null;
+      const futTime = state.market !== "tw" ? indices.find((x) => x.futures?.lastTimeET)?.futures?.lastTimeET : "";
+      const sessLine = sessionDate
+        ? `交易日：${sessionDate}${futSess?.isLive && futTime ? ` · ${futSess.fullLabel}即時 (${futTime} ET)` : ""}`
+        : "";
+      const secLeft = String(Math.max(0, state.secondsLeft)).padStart(2, "0");
+      elBtnRefresh.title = [
+        `股價更新：${qUpd}（${modeTag}）`,
+        `頭條 / 情緒：${iUpd}（6H 同步）`,
+        sessLine,
+        `自動刷新倒數 ${secLeft}s · 點擊立即手動更新`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }
+
+    if (elQuotesUpdated && state.quotesData?.updatedAtTW) {
+      elQuotesUpdated.textContent = `股價更新：${state.quotesData.updatedAtTW} (${modeTag})`;
+    }
+    if (elInsightsUpdated && state.insightsData?.updatedAtTW) {
       elInsightsUpdated.textContent =
         state.market === "tw"
           ? `頭條/情緒：${state.insightsData.updatedAtTW} (6H同步)`
@@ -841,11 +882,27 @@
       : { status: "偏高・勿追價", tone: "expensive" };
   }
 
-  function buildIndexPeGaugeHtml(idx) {
+  function mapCompactCardState(statusText, rawTone) {
+    const s = String(statusText || "");
+    if (s.includes("明顯偏低")) return { label: "超跌低接", tone: "bargain" };
+    if (s.includes("較10Y回落") || s.includes("略低・ERP")) return { label: "偏涼回落", tone: "cool" };
+    if (s.includes("偏低")) return { label: "偏涼觀察", tone: "cool" };
+    if (s.includes("合理偏緊") || s.includes("ERP偏薄")) return { label: "中性偏緊", tone: "cool" };
+    if (s.includes("合理區間")) return { label: "中性合理", tone: "neutral" };
+    if (s.includes("略偏高")) return { label: "偏熱警戒", tone: "warm" };
+    if (s.includes("偏高")) return { label: "過熱勿追", tone: "hot" };
+    if (rawTone === "bargain") return { label: "超跌低接", tone: "bargain" };
+    if (rawTone === "low") return { label: "偏涼觀察", tone: "cool" };
+    if (rawTone === "high") return { label: "偏熱警戒", tone: "warm" };
+    if (rawTone === "expensive") return { label: "過熱勿追", tone: "hot" };
+    return { label: "中性觀察", tone: "neutral" };
+  }
+
+  function computeIndexValuationMeta(idx) {
     const valMap = state.insightsData?.indexValuations || {};
     const v = valMap[idx.symbol] || (idx.symbol === "^NDX" ? valMap["^IXIC"] : null);
     if (!v || !Number.isFinite(Number(v.currentPe)) || !Number.isFinite(Number(v.avg3yPe))) {
-      return "";
+      return null;
     }
     const cur = Number(v.currentPe);
     const avg3 = Number(v.avg3yPe);
@@ -871,7 +928,6 @@
       : 0;
     const primaryDiff = diff10 !== null ? diff10 : diff5;
 
-    // Live 52W drawdown (recomputed against live idx.close if high52w is present)
     let dd52w = Number.isFinite(Number(v.drawdown52wPct)) ? Number(v.drawdown52wPct) : null;
     if (Number.isFinite(Number(v.high52w)) && Number(v.high52w) > 0 && Number(idx.close) > 0) {
       const effHigh = Math.max(Number(v.high52w), Number(idx.close));
@@ -879,9 +935,9 @@
     }
 
     const erpVal = Number.isFinite(Number(v.erpPct)) ? Number(v.erpPct) : null;
+    const us10y = Number.isFinite(Number(v.us10yYield)) ? Number(v.us10yYield) : null;
     const verdict = resolvePeValuationStatus(primaryDiff, diff5, dd52w, erpVal);
-    const tone = escapeHtml(verdict.tone);
-    const statusText = verdict.status;
+    const compactState = mapCompactCardState(verdict.status, verdict.tone);
 
     const minR = Number.isFinite(Number(v.min10yPe))
       ? Number(v.min10yPe)
@@ -896,79 +952,182 @@
     const scaleMin = Math.min(minR, cur, avg10, avg5, avg3);
     const scaleMax = Math.max(maxR, cur, avg10, avg5, avg3);
     const span = Math.max(scaleMax - scaleMin, 1.0);
-
     const clampPct = (p, lo, hi) => Math.max(lo, Math.min(hi, p));
-    const avg10Pct = clampPct(((avg10 - scaleMin) / span) * 100, 6, 94);
-    const avg5Pct = clampPct(((avg5 - scaleMin) / span) * 100, 6, 94);
-    const avg3Pct = clampPct(((avg3 - scaleMin) / span) * 100, 6, 94);
-    const curPct = clampPct(((cur - scaleMin) / span) * 100, 3, 97);
-    const curLabelPct = clampPct(curPct, 22, 78);
+
+    const avg10Pct = clampPct(((avg10 - scaleMin) / span) * 100, 8, 92);
+    const curPct = clampPct(((cur - scaleMin) / span) * 100, 4, 96);
+    const pct10 = Number.isFinite(Number(v.percentile10y))
+      ? Number(v.percentile10y)
+      : clampPct(((cur - scaleMin) / span) * 100, 0, 100);
 
     const fmtDiff = (d) => `${d >= 0 ? "+" : ""}${d.toFixed(1)}%`;
     const diff10Txt = diff10 !== null ? fmtDiff(diff10) : fmtDiff(diff5);
     const diff5Txt = fmtDiff(diff5);
     const diff3Txt = fmtDiff(diff3);
-    const headTitle = v.shortLabel || (idx.symbol === "^NDX" ? "納指100 TTM" : "TTM PE");
-    const ddHtml =
-      dd52w !== null
-        ? `<span class="pe-dd-text ${dd52w <= -10 ? "deep" : ""}" title="距 52 週高點回撤幅度（左側加碼濾網：達 -10% 以上較具安全邊際）">距52W高 ${dd52w.toFixed(1)}%</span>`
-        : `<span class="pe-diff-text ${tone}">較10Y ${diff10Txt}</span>`;
-    const diffMainTone =
-      erpVal !== null && erpVal < 0
-        ? primaryDiff >= 15
-          ? "expensive"
-          : primaryDiff >= 5
-          ? "high"
-          : "neutral"
-        : primaryDiff <= -12
-        ? "bargain"
-        : primaryDiff <= -5
-        ? "low"
-        : primaryDiff >= 15
-        ? "expensive"
-        : primaryDiff >= 5
-        ? "high"
-        : "neutral";
-    const pct10Badge = Number.isFinite(Number(v.percentile10y))
-      ? ` (P${Math.round(Number(v.percentile10y))})`
-      : "";
-
-    const rangeLabel = has10y ? "10年區間" : "5年區間";
     const ddTip = dd52w !== null ? `｜距52週高點 ${dd52w.toFixed(1)}%` : "";
-    const erpTip =
-      erpVal !== null && Number.isFinite(Number(v.us10yYield))
-        ? `｜10Y美債 ${Number(v.us10yYield).toFixed(2)}% / ERP ${erpVal >= 0 ? "+" : ""}${erpVal.toFixed(2)}%`
-        : "";
-    const tooltip = `${v.basis || "10年/5年/3年 TTM 本益比估值"}｜口徑：全期同採 ETF TTM（過去12個月已實現盈餘）｜目前 PE ${cur.toFixed(2)}x${pct10Badge}｜10年均 ${avg10.toFixed(2)}x (${diff10Txt})｜5年均 ${avg5.toFixed(2)}x (${diff5Txt})｜3年均 ${avg3.toFixed(2)}x (${diff3Txt})${ddTip}${erpTip}｜${rangeLabel} ${scaleMin.toFixed(1)}x–${scaleMax.toFixed(1)}x｜更新：${v.asOf || "--"} (${v.source || ""})`;
+    const erpTip = erpVal !== null && us10y !== null ? `｜10Y美債 ${us10y.toFixed(2)}% / ERP ${erpVal >= 0 ? "+" : ""}${erpVal.toFixed(2)}%` : "";
+    const tooltip = `${v.basis || "10年/5年/3年 TTM 本益比"}｜口徑：ETF TTM｜現 ${cur.toFixed(2)}x (P${Math.round(pct10)})｜10Y均 ${avg10.toFixed(2)}x (${diff10Txt})｜5Y均 ${avg5.toFixed(2)}x (${diff5Txt})｜3Y均 ${avg3.toFixed(2)}x (${diff3Txt})${ddTip}${erpTip}｜10Y區間 ${scaleMin.toFixed(1)}x–${scaleMax.toFixed(1)}x｜點擊展開或收合詳情`;
 
-    return `
-      <div class="index-pe-gauge" title="${escapeHtml(tooltip)}">
-        <div class="pe-gauge-head">
-          <div class="pe-head-left">
-            <span class="pe-head-title">${escapeHtml(headTitle)}</span>
-            <span class="pe-status-pill ${tone}">${escapeHtml(statusText)}</span>
-          </div>
-          ${ddHtml}
-        </div>
-        <div class="pe-ref-row">
-          <span class="pe-ref-item primary"><i class="pe-legend-solid"></i>10Y ${avg10.toFixed(1)}x <em class="${diffMainTone}">(${diff10Txt})</em></span>
-          <span class="pe-ref-item mid"><i class="pe-legend-mid"></i>5Y ${avg5.toFixed(1)}x</span>
-          <span class="pe-ref-item secondary"><i class="pe-legend-dash"></i>3Y ${avg3.toFixed(1)}x</span>
-        </div>
-        <div class="pe-gauge-viz">
-          <div class="pe-track-row">
-            <span class="pe-bound-label">${scaleMin.toFixed(1)}x</span>
-            <div class="pe-track-wrap">
-              <div class="pe-track" style="--avg-pos: ${avg10Pct.toFixed(1)}%">
-                <span class="pe-avg3y-tick" style="left: ${avg3Pct.toFixed(1)}%"></span>
-                <span class="pe-avg5y-tick" style="left: ${avg5Pct.toFixed(1)}%"></span>
-                <span class="pe-avg-tick" style="left: ${avg10Pct.toFixed(1)}%"></span>
-                <span class="pe-cur-dot ${tone}" style="left: ${curPct.toFixed(1)}%"></span>
-              </div>
-              <div class="pe-cur-callout ${tone}" style="left: ${curLabelPct.toFixed(1)}%">▲ 現 ${cur.toFixed(1)}x${pct10Badge}</div>
+    return {
+      v,
+      cur,
+      avg10,
+      avg5,
+      avg3,
+      diff10Txt,
+      diff5Txt,
+      diff3Txt,
+      dd52w,
+      erpVal,
+      us10y,
+      verdict,
+      compactState,
+      scaleMin,
+      scaleMax,
+      avg10Pct,
+      curPct,
+      pct10,
+      tooltip,
+    };
+  }
+
+  function resolveThermometerBand(score) {
+    if (score <= 25) {
+      return { title: "超跌・低接區", pill: "安全邊際浮現，可分批進場", tone: "bargain" };
+    }
+    if (score <= 45) {
+      return { title: "偏涼・觀察區", pill: "分批觀察，未到全面超跌", tone: "cool" };
+    }
+    if (score <= 65) {
+      return { title: "中性・觀望區", pill: "估值與情緒平衡，不追不殺", tone: "neutral" };
+    }
+    if (score <= 80) {
+      return { title: "偏熱・警戒區", pill: "估值偏高，嚴守紀律勿追高", tone: "warm" };
+    }
+    return { title: "過熱・風險區", pill: "情緒與估值雙高，控管部位風險", tone: "hot" };
+  }
+
+  function computeMarketThermometer() {
+    const isTw = state.market === "tw";
+    const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+    const indices = getOrderedIndices(state.quotesData?.indices || []);
+    const bySym = new Map(indices.map((x) => [x.symbol, x]));
+
+    if (isTw) {
+      const twIdx = bySym.get("^TWII") || indices[0];
+      const twMeta = twIdx ? computeIndexValuationMeta(twIdx) : null;
+      const twSent = computeTwMarketSentiment();
+      const pePct = twMeta ? twMeta.pct10 : 50;
+      const dd = twMeta && twMeta.dd52w !== null ? twMeta.dd52w : 0;
+      const valSub = clamp(pePct, 0, 100);
+      const ddSub = clamp(100 + dd * 4, 0, 100);
+      const sentSub = clamp(Number(twSent.score) || 50, 0, 100);
+      const score = Math.round(0.4 * valSub + 0.3 * ddSub + 0.3 * sentSub);
+      const band = resolveThermometerBand(score);
+
+      const ddAbs = Math.abs(dd).toFixed(0);
+      let desc = "";
+      if (dd <= -15 && pePct >= 75) {
+        desc = `加權已回撤 ${ddAbs}%，但台股 10Y PE 仍處高檔（P${Math.round(pePct)}）且情緒${twSent.ratingZh}（${twSent.score}），多空拉鋸宜精選支撐股。`;
+      } else if (score <= 25) {
+        desc = `加權回撤 ${ddAbs}%、估值落至 P${Math.round(pePct)} 且情緒轉冷（${twSent.score}），左側安全邊際浮現。`;
+      } else if (score >= 66) {
+        desc = `台股 10Y PE 達 P${Math.round(pePct)}、情緒${twSent.ratingZh}（${twSent.score}），追價勝率偏低宜等拉回。`;
+      } else {
+        desc = `台股 10Y PE 處 P${Math.round(pePct)}、加權距 52W 高點 ${dd.toFixed(1)}%、情緒${twSent.ratingZh}（${twSent.score}），依個股支撐紀律操作。`;
+      }
+
+      const metrics = [
+        { label: "台股情緒", value: `${twSent.score}` },
+        { label: "台股PE", value: `P${Math.round(pePct)}` },
+        { label: "加權52W", value: `${dd.toFixed(1)}%` },
+      ];
+      const breakdown = `台股 0–100 綜合溫度計＝40% 估值(${Math.round(valSub)}) ＋ 30% 52W位階(${Math.round(ddSub)}) ＋ 30% 台股情緒(${Math.round(sentSub)}) ＝ ${score}`;
+      return { score, band, desc, metrics, breakdown };
+    }
+
+    const spxIdx = bySym.get("^GSPC");
+    const ndxIdx = bySym.get("^NDX");
+    const spxMeta = spxIdx ? computeIndexValuationMeta(spxIdx) : null;
+    const ndxMeta = ndxIdx ? computeIndexValuationMeta(ndxIdx) : null;
+    const fg = state.insightsData?.cnnFearGreed || {};
+    const cnnScore = Number.isFinite(Number(fg.score)) ? Number(fg.score) : 50;
+    const cnnZh = fg.ratingZh || (cnnScore <= 25 ? "極度恐懼" : cnnScore <= 44 ? "恐懼" : cnnScore <= 55 ? "中性" : cnnScore <= 74 ? "貪婪" : "極度貪婪");
+
+    const peList = [spxMeta?.pct10, ndxMeta?.pct10].filter((x) => Number.isFinite(x));
+    const pePctAvg = peList.length ? peList.reduce((a, b) => a + b, 0) / peList.length : 50;
+    const erp = spxMeta?.erpVal ?? null;
+    const us10y = spxMeta?.us10y ?? null;
+    const erpPenalty = erp !== null ? (erp <= -0.5 ? 15 : erp < 0 ? 10 : erp < 1.0 ? 5 : 0) : 0;
+    const valSub = clamp(pePctAvg + erpPenalty, 0, 100);
+
+    const ddList = [spxMeta?.dd52w, ndxMeta?.dd52w].filter((x) => Number.isFinite(x));
+    const ddAvg = ddList.length ? ddList.reduce((a, b) => a + b, 0) / ddList.length : 0;
+    const ddSub = clamp(100 + ddAvg * 4, 0, 100);
+    const sentSub = clamp(cnnScore, 0, 100);
+    const score = Math.round(0.4 * valSub + 0.3 * ddSub + 0.3 * sentSub);
+    const band = resolveThermometerBand(score);
+
+    const ndxDdAbs = ndxMeta?.dd52w != null ? Math.abs(ndxMeta.dd52w).toFixed(0) : Math.abs(ddAvg).toFixed(0);
+    const cnnRound = Math.round(cnnScore);
+    let desc = "";
+    if (erp !== null && erp < 0 && us10y !== null) {
+      if (cnnScore <= 35) {
+        desc = `情緒已${cnnZh}（${cnnRound}）、那指回撤 ${ndxDdAbs}%，但 10Y 美債 ${us10y.toFixed(2)}% 讓 ERP 轉負（${erp >= 0 ? "+" : ""}${erp.toFixed(1)}%），高息仍壓抑估值。`;
+      } else {
+        desc = `標普與那指平均處 10Y P${Math.round(pePctAvg)}、10Y 美債 ${us10y.toFixed(2)}% 使 ERP 為負（${erp.toFixed(1)}%），高息環境壓抑估值彈性。`;
+      }
+    } else if (score <= 25) {
+      desc = `情緒達${cnnZh}（${cnnRound}）、那指自高點回撤 ${ndxDdAbs}%，估值與恐慌同步落底，具備左側分批條件。`;
+    } else if (score >= 66) {
+      desc = `情緒升溫至${cnnZh}（${cnnRound}）、雙指數 10Y PE 平均 P${Math.round(pePctAvg)}，追高風險上升宜嚴守紀律。`;
+    } else {
+      desc = `CNN 恐懼貪婪 ${cnnRound}（${cnnZh}）、那指回撤 ${ndxDdAbs}%、雙指數 10Y PE 平均 P${Math.round(pePctAvg)}，依個股支撐區間分批觀察。`;
+    }
+
+    const metrics = [
+      { label: "恐懼貪婪", value: `${cnnRound}` },
+      ...(us10y !== null ? [{ label: "10Y美債", value: `${us10y.toFixed(2)}%` }] : []),
+      ...(erp !== null ? [{ label: "ERP", value: `${erp >= 0 ? "+" : ""}${erp.toFixed(1)}%` }] : []),
+    ];
+    const erpNote = erpPenalty > 0 ? `（含低ERP警示 +${erpPenalty}）` : "";
+    const breakdown = `美股 0–100 綜合溫度計＝40% 估值(${Math.round(valSub)}${erpNote}) ＋ 30% 52W位階(${Math.round(ddSub)}) ＋ 30% CNN情緒(${Math.round(sentSub)}) ＝ ${score}`;
+    return { score, band, desc, metrics, breakdown };
+  }
+
+  function renderMarketThermometer() {
+    if (!elThermometerCard) return;
+    if (!state.quotesData?.indices?.length) return;
+    const t = computeMarketThermometer();
+    const pos = Math.max(2, Math.min(98, t.score));
+    const metricsHtml = t.metrics
+      .map((m) => `<span class="thermo-metric-item">${escapeHtml(m.label)} <strong>${escapeHtml(m.value)}</strong></span>`)
+      .join("");
+
+    elThermometerCard.innerHTML = `
+      <div class="thermo-top">
+        <div class="thermo-left">
+          <div class="thermo-score-box ${t.band.tone}" title="${escapeHtml(t.breakdown)}">${t.score}</div>
+          <div class="thermo-copy">
+            <div class="thermo-head">
+              <span class="thermo-title">${escapeHtml(t.band.title)}</span>
+              <span class="thermo-pill ${t.band.tone}">${escapeHtml(t.band.pill)}</span>
             </div>
-            <span class="pe-bound-label">${scaleMax.toFixed(1)}x</span>
+            <p class="thermo-desc">${escapeHtml(t.desc)}</p>
           </div>
+        </div>
+        <div class="thermo-metrics">${metricsHtml}</div>
+      </div>
+      <div class="thermo-bar-block" title="${escapeHtml(t.breakdown)}">
+        <div class="thermo-bar-track">
+          <span class="thermo-bar-thumb" style="left: ${pos}%"></span>
+        </div>
+        <div class="thermo-scale">
+          <span class="thermo-scale-tick t0">0 超跌</span>
+          <span class="thermo-scale-tick t30">30 偏涼</span>
+          <span class="thermo-scale-tick t50">50 中性</span>
+          <span class="thermo-scale-tick t70">70 偏熱</span>
+          <span class="thermo-scale-tick t100">100 過熱</span>
         </div>
       </div>
     `;
@@ -1063,28 +1222,86 @@
   }
 
   const INDEX_SHORT_EN = {
-    "^DJI": "Dow Jones (DJI)",
-    "^NDX": "Nasdaq-100 (NDX)",
-    "^GSPC": "S&P 500 (SPX)",
+    "^GSPC": "SPX",
+    "^NDX": "NDX",
+    "^DJI": "DJI",
     "^TWII": "TAIEX",
-    "^N225": "Nikkei 225 (JP)",
-    "^KS11": "KOSPI (KR)",
+    "^N225": "N225",
+    "^KS11": "KOSPI",
   };
 
-  function getIndexShortEn(idx) {
-    return INDEX_SHORT_EN[idx?.symbol] || idx?.enName || "";
+  const INDEX_SHORT_ZH = {
+    "^GSPC": "標普 500",
+    "^NDX": "納指 100",
+    "^DJI": "道瓊工業",
+    "^TWII": "台股加權",
+    "^N225": "日經 225",
+    "^KS11": "韓國綜合",
+  };
+
+  const US_INDEX_ORDER = { "^GSPC": 0, "^NDX": 1, "^DJI": 2 };
+
+  function getOrderedIndices(rawList) {
+    const arr = Array.isArray(rawList) ? rawList.slice() : [];
+    if (state.market !== "tw") {
+      arr.sort((a, b) => (US_INDEX_ORDER[a?.symbol] ?? 99) - (US_INDEX_ORDER[b?.symbol] ?? 99));
+    }
+    return arr;
   }
 
-  // 1. Three Major Indices (US or TW)
+  function getIndexShortEn(idx) {
+    return INDEX_SHORT_EN[idx?.symbol] || idx?.displaySymbol || idx?.enName || "";
+  }
+
+  function getIndexShortZh(idx) {
+    return INDEX_SHORT_ZH[idx?.symbol] || idx?.name || "";
+  }
+
+  function buildIndexDetailsHtml(idx, meta, idxIsLive, isTw, tzTag, iSess) {
+    const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
+    const sessTxt = idxIsLive
+      ? `盤中即時 ${idx.lastTimeET || ""} ${tzTag}`
+      : iSess?.inLunch
+      ? "午休 (11:30 TW 復盤)"
+      : earlyClose
+      ? `${idx.sessionDate} 提早收盤`
+      : `${idx.sessionDate} 收盤`;
+
+    const peLines = meta
+      ? `
+        <div class="index-detail-row">
+          <span>TTM <strong>10Y ${meta.avg10.toFixed(1)}x</strong> (${meta.diff10Txt})</span>
+          <span>5Y ${meta.avg5.toFixed(1)}x · 3Y ${meta.avg3.toFixed(1)}x</span>
+        </div>
+        <div class="index-detail-row">
+          <span>10Y區間 ${meta.scaleMin.toFixed(1)}x–${meta.scaleMax.toFixed(1)}x${meta.erpVal !== null ? ` · ERP ${meta.erpVal >= 0 ? "+" : ""}${meta.erpVal.toFixed(1)}%` : ""}</span>
+          <span>${escapeHtml(meta.verdict.status)}</span>
+        </div>
+      `
+      : "";
+
+    const futuresBarHtml = !isTw ? buildIndexFuturesBarHtml(idx, idxIsLive) : "";
+    return `
+      <div class="index-details-panel" ${state.indexDetailsOpen ? "" : "hidden"}>
+        ${peLines}
+        <div class="index-detail-row index-detail-session">
+          <span>${escapeHtml(sessTxt)} · 漲跌 ${formatSignedNum(idx.change)}</span>
+          <span>昨收 ${formatNumber(idx.prevClose)} · 區間 ${formatNumber(idx.low)}–${formatNumber(idx.high)}</span>
+        </div>
+        ${futuresBarHtml}
+      </div>
+    `;
+  }
+
+  // 1. Three Major Indices (Minimalist 4-element cards + Progressive Disclosure)
   function renderIndices() {
     renderCnnFearGreedPill();
-    const indices = state.quotesData?.indices || [];
+    renderMarketThermometer();
+    const indices = getOrderedIndices(state.quotesData?.indices || []);
     if (!indices.length) return;
 
     const isTw = state.market === "tw";
     const tzTag = isTw ? "TW" : "ET";
-    const ruleTag = isTw ? "漲紅跌綠" : "漲綠跌紅";
-    const sessionDate = indices.reduce((mx, x) => ((x.sessionDate || "") > mx ? x.sessionDate : mx), "") || indices[0].sessionDate || "";
     const usInRegWindow = !isTw && getEtSessionCodeNow() === "REGULAR";
     const getIdxSess = (idx) => {
       if (isTw) {
@@ -1093,70 +1310,53 @@
       }
       return { isLive: Boolean(idx.isLive) && usInRegWindow, inLunch: false };
     };
-    const anyLive = indices.some((idx) => getIdxSess(idx).isLive);
-    const anyEarlyClose = !isTw && !anyLive && indices.some((idx) => isIndexEarlyClose(idx, false, false));
-    const sessionRange = isTw ? "台09:00–13:30 / 日韓08:00–14:30 TW" : anyEarlyClose ? "09:30–13:00 ET" : "09:30–16:00 ET";
-    const futSess = !isTw ? getUsFuturesSessionStatus() : null;
-    const anyFutLive = !isTw && Boolean(futSess?.isLive) && indices.some((idx) => idx.futures?.price > 0);
-    const liveIdxFirst = indices.find((idx) => getIdxSess(idx).isLive) || indices[0];
-    const lastHm = liveIdxFirst.lastTimeET || "";
-
-    if (anyLive) {
-      elIndicesSubtitle.textContent = isTw
-        ? `交易日 ${sessionDate} 亞股盤中即時 (${lastHm} TW) · 10Y/5Y/3Y TTM PE · ${ruleTag}`
-        : `交易日 ${sessionDate} 盤中即時 (${lastHm} ${tzTag}) · 10Y/5Y/3Y TTM PE · ${ruleTag}`;
-    } else if (anyFutLive) {
-      const futTime = indices.find((x) => x.futures?.lastTimeET)?.futures?.lastTimeET || "";
-      const futTimeTag = futTime ? ` (${futTime} ET)` : "";
-      elIndicesSubtitle.textContent = `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · ${futSess.fullLabel || futSess.label}即時${futTimeTag} · 10Y/5Y/3Y TTM PE`;
-    } else {
-      elIndicesSubtitle.textContent = isTw
-        ? `交易日 ${sessionDate} 亞股收盤 (${sessionRange}) · 10Y/5Y/3Y TTM PE · ${ruleTag}`
-        : `交易日 ${sessionDate} ${anyEarlyClose ? "提早收盤" : "收盤"} (${sessionRange}) · 10Y/5Y/3Y TTM PE · ${ruleTag}`;
-    }
 
     elIndicesContainer.innerHTML = indices
       .map((idx, i) => {
         const dirClass = idx.isUp ? "up" : "down";
-        const shortEn = getIndexShortEn(idx);
+        const shortZh = getIndexShortZh(idx);
+        const shortCode = getIndexShortEn(idx);
         const iSess = getIdxSess(idx);
         const idxIsLive = iSess.isLive;
-        const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
-        const statusMetaHtml = idxIsLive
-          ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
-          : iSess.inLunch
-          ? `<span>午休中 (11:30 TW 復盤)</span>`
-          : earlyClose
-          ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
-          : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
-        const peGaugeHtml = buildIndexPeGaugeHtml(idx);
-        const futuresBarHtml = !isTw ? buildIndexFuturesBarHtml(idx, idxIsLive) : "";
+        const meta = computeIndexValuationMeta(idx);
+        const statePillHtml = meta
+          ? `<span class="index-state-pill ${meta.compactState.tone}" title="${escapeHtml(meta.verdict.status)}">${escapeHtml(meta.compactState.label)}</span>`
+          : "";
+        const peMiniHtml = meta
+          ? `
+            <div class="index-pe-mini-wrap" title="${escapeHtml(meta.tooltip)}">
+              <div class="pe-mini-meta">
+                <span>PE <strong>${meta.cur.toFixed(1)}x</strong> <em>(P${Math.round(meta.pct10)})</em></span>
+                <span>${meta.dd52w !== null ? `距52W高 <strong>${meta.dd52w.toFixed(1)}%</strong>` : `較10Y <strong>${meta.diff10Txt}</strong>`}</span>
+              </div>
+              <div class="pe-mini-track">
+                <span class="pe-mini-mid-tick" style="left: ${meta.avg10Pct.toFixed(1)}%"></span>
+                <span class="pe-mini-cur-dot ${meta.compactState.tone}" style="left: ${meta.curPct.toFixed(1)}%"></span>
+              </div>
+            </div>
+          `
+          : "";
+        const detailsHtml = buildIndexDetailsHtml(idx, meta, idxIsLive, isTw, tzTag, iSess);
+
         return `
           <article class="index-card" data-idx-symbol="${escapeHtml(idx.symbol)}">
-            ${peGaugeHtml}
-            <div class="index-top">
-              <div class="index-name">${escapeHtml(idx.name)}</div>
-              <div class="index-date" title="${escapeHtml(shortEn)}">
-                <span class="index-en">${escapeHtml(shortEn)}</span>
-                <span class="index-dot">·</span>
-                ${statusMetaHtml}
+            <div class="index-card-head">
+              <div class="index-card-ident">
+                <span class="index-card-title">${escapeHtml(shortZh)}</span>
+                <span class="index-card-code">${escapeHtml(shortCode)}</span>
               </div>
+              ${statePillHtml}
             </div>
             <div class="index-price-row">
               <div class="index-close">${formatNumber(idx.close)}</div>
-              <span class="delta-pill ${dirClass}">
-                ${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})
-              </span>
+              <span class="index-pct-change ${dirClass}" title="漲跌 ${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})">${formatSignedPct(idx.changePct)}</span>
             </div>
-            ${futuresBarHtml}
+            ${peMiniHtml}
             <div class="chart-wrap">
               <canvas class="index-canvas" id="index-canvas-${i}" data-idx="${i}"></canvas>
               <div class="chart-tooltip" id="index-tooltip-${i}"></div>
             </div>
-            <div class="index-range-footer">
-              <span>昨收 ${formatNumber(idx.prevClose)}</span>
-              <span>當日區間 ${formatNumber(idx.low)} – ${formatNumber(idx.high)}</span>
-            </div>
+            ${detailsHtml}
           </article>
         `;
       })
@@ -1247,14 +1447,14 @@
 
     const w = rect.width;
     const h = rect.height;
-    const padTop = 8;
-    const padBottom = 16;
-    const padX = 4;
+    const padTop = 6;
+    const padBottom = 6;
+    const padX = 2;
     const plotW = w - padX * 2;
     const plotH = h - padTop - padBottom;
 
     const values = pts.map((p) => p.p);
-    values.push(idxData.prevClose);
+    if (state.indexDetailsOpen && idxData.prevClose) values.push(idxData.prevClose);
     let minVal = Math.min(...values);
     let maxVal = Math.max(...values);
     if (maxVal - minVal < 0.01) {
@@ -1276,21 +1476,23 @@
 
     const isDark = state.theme === "dark";
     const lineColor = getUpDownStroke(idxData.isUp);
-    const fillTop = getUpDownRgba(idxData.isUp, isDark ? 0.25 : 0.16);
+    const fillTop = getUpDownRgba(idxData.isUp, isDark ? 0.16 : 0.11);
 
     ctx.clearRect(0, 0, w, h);
 
-    // Previous close reference line
-    const yPrev = yAt(idxData.prevClose);
-    ctx.save();
-    ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.35)" : "rgba(100, 116, 139, 0.35)";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(padX, yPrev);
-    ctx.lineTo(w - padX, yPrev);
-    ctx.stroke();
-    ctx.restore();
+    // Subtle previous close line only when details are expanded
+    if (state.indexDetailsOpen && idxData.prevClose) {
+      const yPrev = yAt(idxData.prevClose);
+      ctx.save();
+      ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(100, 116, 139, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padX, yPrev);
+      ctx.lineTo(w - padX, yPrev);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
     grad.addColorStop(0, fillTop);
@@ -1337,15 +1539,7 @@
       ctx.restore();
     }
 
-    ctx.fillStyle = isDark ? "#64748b" : "#94a3b8";
-    ctx.font = '10px "JetBrains Mono", monospace';
-    ctx.textAlign = "left";
-    ctx.fillText(openHm, padX, h - 3);
-    ctx.textAlign = "center";
-    ctx.fillText(idxData.midHm || (isTw ? "11:15" : chartEarlyClose ? "11:15" : "12:45"), w / 2, h - 3);
-    ctx.textAlign = "right";
-    ctx.fillText(closeHm, w - padX, h - 3);
-
+    // Clean sparkline: omit bottom 09:30 / 12:45 / 16:00 axis ticks
     if (hoverIndex !== null && pts[hoverIndex]) {
       const hp = pts[hoverIndex];
       const hx = xAt(hoverIndex);
@@ -3114,7 +3308,7 @@
     return `${urgentHtml}${tagsHtml}`;
   }
 
-  // 0. Render Breaking News Flash Ticker + 7x24 Wire Drawer
+  // 0. Render Compact Flash Wire Toggle + 7x24 Collapsible Drawer (No noisy marquee)
   function renderFlashWire() {
     const items = state.flashData?.items || [];
     const totalCount = items.length;
@@ -3122,8 +3316,11 @@
 
     if (elFlashDrawerBtnText) {
       elFlashDrawerBtnText.textContent = state.flashDrawerOpen
-        ? `收合快報 (${totalCount}) ▴`
-        : `快報列表 (${totalCount}) ▾`;
+        ? `收合快報 (${totalCount})`
+        : `快報 (${totalCount})`;
+    }
+    if (elBtnFlashDrawer) {
+      elBtnFlashDrawer.classList.toggle("btn-active", state.flashDrawerOpen);
     }
 
     if (elFlashUpdatedNote && state.flashData?.updatedAtTW) {
@@ -3132,34 +3329,31 @@
         : `嚴選美國前 30 大科技股 ＆ 聯準會升降息/政策衝擊 · 最新掃描：${state.flashData.updatedAtTW} (每3分)`;
     }
 
-    if (!items.length) {
-      elFlashTrack.innerHTML = `<span class="flash-loading-text">目前暫無最新突發快報。</span>`;
-      elFlashTrack.style.animation = "none";
-      renderFlashDrawer();
-      return;
+    if (elFlashTrack) {
+      if (!items.length) {
+        elFlashTrack.innerHTML = `<span class="flash-loading-text">目前暫無最新突發快報。</span>`;
+        elFlashTrack.style.animation = "none";
+      } else {
+        const durationSec = Math.max(42, Math.round(items.length * 6.8));
+        elFlashTrack.style.setProperty("--flash-duration", `${durationSec}s`);
+        elFlashTrack.style.animation = "";
+        const singlePassHtml = items
+          .map(
+            (it) => `
+            <a class="flash-tape-item" href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">
+              <span class="flash-time-mono">${escapeHtml(it.clockTW || it.age)}</span>
+              ${buildFlashTagsHtml(it)}
+              <span class="flash-tape-title js-zh-guard">${escapeHtml(it.title)}</span>
+              <span class="flash-tape-src">(${escapeHtml(it.source)} ↗)</span>
+            </a>
+            <span class="flash-tape-sep" aria-hidden="true">•</span>
+          `
+          )
+          .join("");
+        elFlashTrack.innerHTML = singlePassHtml + singlePassHtml;
+        elFlashTrack.classList.toggle("paused", state.flashPaused);
+      }
     }
-
-    const durationSec = Math.max(42, Math.round(items.length * 6.8));
-    elFlashTrack.style.setProperty("--flash-duration", `${durationSec}s`);
-    elFlashTrack.style.animation = "";
-
-    const singlePassHtml = items
-      .map(
-        (it) => `
-        <a class="flash-tape-item" href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="flash-time-mono">${escapeHtml(it.clockTW || it.age)}</span>
-          ${buildFlashTagsHtml(it)}
-          <span class="flash-tape-title js-zh-guard">${escapeHtml(it.title)}</span>
-          <span class="flash-tape-src">(${escapeHtml(it.source)} ↗)</span>
-        </a>
-        <span class="flash-tape-sep" aria-hidden="true">•</span>
-      `
-      )
-      .join("");
-
-    // Duplicate track content once for seamless -50% infinite loop
-    elFlashTrack.innerHTML = singlePassHtml + singlePassHtml;
-    elFlashTrack.classList.toggle("paused", state.flashPaused);
 
     renderFlashDrawer();
   }
@@ -4510,12 +4704,12 @@
   }
 
   function applyLiveQuotePatchesToDom(prevIdxPrices, prevStockPrices, prevFutPrices = new Map()) {
-    const indices = state.quotesData?.indices || [];
+    const indices = getOrderedIndices(state.quotesData?.indices || []);
     const watchList = state.quotesData?.watchlist || [];
     const isTw = state.market === "tw";
     const tzTag = isTw ? "TW" : "ET";
 
-    // 1. Patch Index cards & US Index Futures strips in-place (zero canvas flicker)
+    // 1. Patch Index cards & expandable details/futures in-place (zero canvas flicker)
     let anyIdxMoved = false;
     const futSessNow = !isTw ? getUsFuturesSessionStatus() : null;
     indices.forEach((idx, i) => {
@@ -4533,34 +4727,37 @@
           anyIdxMoved = true;
         }
       }
-      const pillEl = card.querySelector(".delta-pill");
-      if (pillEl) {
-        pillEl.className = `delta-pill ${dirClass}`;
-        pillEl.textContent = `${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})`;
+      const pctEl = card.querySelector(".index-pct-change");
+      if (pctEl) {
+        pctEl.className = `index-pct-change ${dirClass}`;
+        pctEl.textContent = formatSignedPct(idx.changePct);
+        pctEl.title = `漲跌 ${formatSignedNum(idx.change)} (${formatSignedPct(idx.changePct)})`;
       }
-      const dateRowEl = card.querySelector(".index-date");
       const asianSt = isTw ? getAsianIndexSessionState(idx.symbol) : null;
       const idxIsLive = Boolean(idx.isLive) && (isTw ? Boolean(asianSt?.isLive) : getEtSessionCodeNow() === "REGULAR");
-      if (dateRowEl) {
+      const sessRow = card.querySelector(".index-detail-session");
+      if (sessRow) {
         const earlyClose = isIndexEarlyClose(idx, isTw, idxIsLive);
-        const statusMetaHtml = idxIsLive
-          ? `<span class="live-idx-badge">● 盤中即時 ${escapeHtml(idx.lastTimeET || "")} ${tzTag}</span>`
+        const sessTxt = idxIsLive
+          ? `盤中即時 ${idx.lastTimeET || ""} ${tzTag}`
           : asianSt?.inLunch
-          ? `<span>午休中 (11:30 TW 復盤)</span>`
+          ? "午休 (11:30 TW 復盤)"
           : earlyClose
-          ? `<span>${escapeHtml(idx.sessionDate)} 提早收盤 (13:00 ET)</span>`
-          : `<span>${escapeHtml(idx.sessionDate)} 收盤</span>`;
-        const shortEn = getIndexShortEn(idx);
-        dateRowEl.title = shortEn;
-        dateRowEl.innerHTML = `<span class="index-en">${escapeHtml(shortEn)}</span><span class="index-dot">·</span>${statusMetaHtml}`;
+          ? `${idx.sessionDate} 提早收盤`
+          : `${idx.sessionDate} 收盤`;
+        const spans = sessRow.querySelectorAll("span");
+        if (spans.length >= 2) {
+          spans[0].textContent = `${sessTxt} · 漲跌 ${formatSignedNum(idx.change)}`;
+          spans[1].textContent = `昨收 ${formatNumber(idx.prevClose)} · 區間 ${formatNumber(idx.low)}–${formatNumber(idx.high)}`;
+        }
       }
       if (!isTw && idx.futures?.price > 0) {
         const fut = idx.futures;
         const fDir = Number(fut.change) >= 0 ? "up" : "down";
+        const detailsEl = card.querySelector(".index-details-panel");
         let futBar = card.querySelector(".index-futures-bar");
-        const priceAnchor = card.querySelector(".index-price-row") || closeEl;
-        if (!futBar && priceAnchor) {
-          priceAnchor.insertAdjacentHTML("afterend", buildIndexFuturesBarHtml(idx, idxIsLive));
+        if (!futBar && detailsEl) {
+          detailsEl.insertAdjacentHTML("beforeend", buildIndexFuturesBarHtml(idx, idxIsLive));
         } else if (futBar) {
           futBar.classList.toggle("is-primary-live", Boolean(futSessNow?.isLive) && !idxIsLive);
           const fDot = futBar.querySelector(".index-futures-dot");
@@ -4584,11 +4781,6 @@
           }
         }
       }
-      const footerSpans = card.querySelectorAll(".index-range-footer span");
-      if (footerSpans.length >= 2) {
-        footerSpans[0].textContent = `昨收 ${formatNumber(idx.prevClose)}`;
-        footerSpans[1].textContent = `當日區間 ${formatNumber(idx.low)} – ${formatNumber(idx.high)}`;
-      }
       if (idxIsLive || Math.abs(diff) > 0.004 || anyIdxMoved) {
         const canvas = document.getElementById(`index-canvas-${i}`);
         const tooltip = document.getElementById(`index-tooltip-${i}`);
@@ -4596,20 +4788,10 @@
       }
     });
 
-    // Keep Indices section subtitle date & live clock synced in-place too
-    if (elIndicesSubtitle && indices.length > 0) {
-      const ruleTag = isTw ? "漲紅跌綠" : "漲綠跌紅";
-      const latestDate = indices.reduce((mx, x) => ((x.sessionDate || "") > mx ? x.sessionDate : mx), "") || indices[0].sessionDate || "";
-      const liveFirst = indices.find((x) => {
-        if (isTw) return Boolean(x.isLive) && Boolean(getAsianIndexSessionState(x.symbol)?.isLive);
-        return Boolean(x.isLive) && getEtSessionCodeNow() === "REGULAR";
-      });
-      if (liveFirst) {
-        elIndicesSubtitle.textContent = isTw
-          ? `交易日 ${latestDate} 亞股盤中即時 (${liveFirst.lastTimeET || ""} TW) · 10Y/5Y/3Y TTM PE · ${ruleTag}`
-          : `交易日 ${latestDate} 盤中即時 (${liveFirst.lastTimeET || ""} ${tzTag}) · 10Y/5Y/3Y TTM PE · ${ruleTag}`;
-      }
+    if (anyIdxMoved || isTw) {
+      renderMarketThermometer();
     }
+    renderHeaderMeta();
 
     // 2. Patch Watchlist rows (or cleanly re-render if actively sorting by price/change)
     const changedDirs = new Map();
@@ -6113,10 +6295,10 @@
       console.error("Failed to load watchlist data:", err);
     } finally {
       state.isRefreshing = false;
-      elBtnRefresh.disabled = false;
+      if (elBtnRefresh) elBtnRefresh.disabled = false;
       updateCountdownLabel();
-      if (isManual) {
-        elRefreshText.textContent = "已即時更新 ✓";
+      if (isManual && elRefreshText) {
+        elRefreshText.textContent = "已更新 ✓";
         setTimeout(updateCountdownLabel, 1200);
       }
     }
@@ -6124,8 +6306,7 @@
 
   function updateCountdownLabel() {
     if (state.isRefreshing) return;
-    const s = String(Math.max(0, state.secondsLeft)).padStart(2, "0");
-    elRefreshText.textContent = `立即更新 (${s}s)`;
+    renderHeaderMeta();
   }
 
   function startTimers() {
@@ -6179,12 +6360,46 @@
   if (elBtnFlashDrawer) {
     elBtnFlashDrawer.addEventListener("click", () => {
       state.flashDrawerOpen = !state.flashDrawerOpen;
-      elFlashDrawer.hidden = !state.flashDrawerOpen;
+      if (elFlashDrawer) elFlashDrawer.hidden = !state.flashDrawerOpen;
       elBtnFlashDrawer.setAttribute("aria-expanded", String(state.flashDrawerOpen));
+      elBtnFlashDrawer.classList.toggle("btn-active", state.flashDrawerOpen);
       const cnt = (state.flashData?.items || []).length;
-      elFlashDrawerBtnText.textContent = state.flashDrawerOpen
-        ? `收合快報 (${cnt}) ▴`
-        : `快報列表 (${cnt}) ▾`;
+      if (elFlashDrawerBtnText) {
+        elFlashDrawerBtnText.textContent = state.flashDrawerOpen
+          ? `收合快報 (${cnt})`
+          : `快報 (${cnt})`;
+      }
+    });
+  }
+
+  function setIndexDetailsOpen(open) {
+    state.indexDetailsOpen = Boolean(open);
+    if (elBtnToggleIndexDetails) {
+      elBtnToggleIndexDetails.textContent = state.indexDetailsOpen ? "收合詳情" : "展開詳情";
+      elBtnToggleIndexDetails.classList.toggle("btn-active", state.indexDetailsOpen);
+      elBtnToggleIndexDetails.setAttribute("aria-expanded", String(state.indexDetailsOpen));
+    }
+    if (elIndicesContainer) {
+      elIndicesContainer.querySelectorAll(".index-details-panel").forEach((panel) => {
+        panel.hidden = !state.indexDetailsOpen;
+      });
+    }
+    if (state.quotesData?.indices) {
+      requestAnimationFrame(() => drawAllIndexCharts(getOrderedIndices(state.quotesData.indices)));
+    }
+  }
+
+  if (elBtnToggleIndexDetails) {
+    elBtnToggleIndexDetails.addEventListener("click", () => {
+      setIndexDetailsOpen(!state.indexDetailsOpen);
+    });
+  }
+
+  if (elIndicesContainer) {
+    elIndicesContainer.addEventListener("click", (e) => {
+      if (e.target.closest(".index-pe-mini-wrap")) {
+        setIndexDetailsOpen(!state.indexDetailsOpen);
+      }
     });
   }
 
@@ -6469,25 +6684,15 @@
 
   elBtnRefresh.addEventListener("click", () => loadAllData(true));
 
-  elBtnExpandAll.addEventListener("click", () => {
-    state.expandAll = !state.expandAll;
-    state.expandedSymbols.clear();
-    elBtnExpandAll.textContent = state.expandAll ? "收合全部頭條" : "展開全部頭條";
-    elBtnExpandAll.classList.toggle("btn-active", state.expandAll);
-
-    // Also sync the top breaking-news flash drawer so expanding gives immediate visual feedback at top of page too
-    state.flashDrawerOpen = state.expandAll;
-    if (elFlashDrawer) elFlashDrawer.hidden = !state.flashDrawerOpen;
-    if (elBtnFlashDrawer) elBtnFlashDrawer.setAttribute("aria-expanded", String(state.flashDrawerOpen));
-    if (elFlashDrawerBtnText) {
-      const cnt = (state.flashData?.items || []).length;
-      elFlashDrawerBtnText.textContent = state.flashDrawerOpen
-        ? `收合快報 (${cnt}) ▴`
-        : `快報列表 (${cnt}) ▾`;
-    }
-
-    renderWatchlist();
-  });
+  if (elBtnExpandAll) {
+    elBtnExpandAll.addEventListener("click", () => {
+      state.expandAll = !state.expandAll;
+      state.expandedSymbols.clear();
+      elBtnExpandAll.textContent = state.expandAll ? "收合全部頭條" : "展開全部頭條";
+      elBtnExpandAll.classList.toggle("btn-active", state.expandAll);
+      renderWatchlist();
+    });
+  }
 
   elBtnTheme.addEventListener("click", () => {
     applyTheme(state.theme === "dark" ? "light" : "dark");
@@ -6541,7 +6746,7 @@
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (state.quotesData?.indices) drawAllIndexCharts(state.quotesData.indices);
+      if (state.quotesData?.indices) drawAllIndexCharts(getOrderedIndices(state.quotesData.indices));
     }, 120);
   });
 

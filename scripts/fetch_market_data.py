@@ -42,14 +42,14 @@ USER_AGENT = (
 
 INDICES = [
     {
-        "symbol": "^DJI",
-        "displaySymbol": "DJI",
-        "name": "道瓊工業指數",
-        "enName": "Dow Jones (DJI)",
-        "futuresSymbol": "YM=F",
-        "futuresCnbc": "@DJ.1",
-        "futuresName": "小道瓊",
-        "futuresCode": "YM",
+        "symbol": "^GSPC",
+        "displaySymbol": "SPX",
+        "name": "標普 500 指數",
+        "enName": "S&P 500 (SPX)",
+        "futuresSymbol": "ES=F",
+        "futuresCnbc": "@SP.1",
+        "futuresName": "小標普",
+        "futuresCode": "ES",
     },
     {
         "symbol": "^NDX",
@@ -62,14 +62,14 @@ INDICES = [
         "futuresCode": "NQ",
     },
     {
-        "symbol": "^GSPC",
-        "displaySymbol": "SPX",
-        "name": "標普 500 指數",
-        "enName": "S&P 500 (SPX)",
-        "futuresSymbol": "ES=F",
-        "futuresCnbc": "@SP.1",
-        "futuresName": "小標普",
-        "futuresCode": "ES",
+        "symbol": "^DJI",
+        "displaySymbol": "DJI",
+        "name": "道瓊工業指數",
+        "enName": "Dow Jones (DJI)",
+        "futuresSymbol": "YM=F",
+        "futuresCnbc": "@DJ.1",
+        "futuresName": "小道瓊",
+        "futuresCode": "YM",
     },
 ]
 
