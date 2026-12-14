@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-13T21:14:14.125345+00:00",
-  "updatedAtTW": "2026-12-14 05:14:14",
+  "generatedAt": "2026-12-14T05:12:40.687685+00:00",
+  "updatedAtTW": "2026-12-14 13:12:40",
   "refreshIntervalSeconds": 45,
   "marketSession": {
-    "statusText": "週末休市（週日 20:00 ET 夜盤開盤）",
-    "sessionCode": "WEEKEND",
-    "etTime": "2026-12-13 16:14 ET",
-    "twTime": "2026-12-14 05:14 台灣時間"
+    "statusText": "美股夜盤交易中 (Overnight)",
+    "sessionCode": "OVERNIGHT",
+    "etTime": "2026-12-14 00:12 ET",
+    "twTime": "2026-12-14 13:12 台灣時間"
   },
   "indices": [
     {
       "symbol": "^DJI",
       "displaySymbol": "DJI",
       "name": "道瓊工業指數",
-      "enName": "Dow Jones Industrial Average",
+      "enName": "Dow Jones (DJI)",
       "sessionDate": "2026-12-11",
       "isLive": false,
       "isEarlyClose": false,
@@ -431,25 +431,26 @@
         "symbol": "YM=F",
         "cnbcSymbol": "@DJ.1",
         "code": "YM",
+        "contract": "Mar'27",
         "name": "小道瓊",
-        "price": 49032.0,
-        "prevClose": 49032.0,
-        "change": 0.0,
-        "changePct": 0.0,
-        "high": 49524.0,
-        "low": 48833.0,
+        "price": 49700.0,
+        "prevClose": 49436.0,
+        "change": 264.0,
+        "changePct": 0.53,
+        "high": 49746.0,
+        "low": 49560.0,
         "isUp": true,
-        "isLive": false,
-        "sessionLabel": "期貨休市",
-        "lastTimeET": "19:00",
-        "quoteTs": 1797033600
+        "isLive": true,
+        "sessionLabel": "期貨夜盤",
+        "lastTimeET": "00:03",
+        "quoteTs": 1797224599
       }
     },
     {
-      "symbol": "^IXIC",
-      "displaySymbol": "IXIC",
-      "name": "納斯達克指數",
-      "enName": "Nasdaq Composite",
+      "symbol": "^NDX",
+      "displaySymbol": "NDX",
+      "name": "納斯達克 100 指數",
+      "enName": "Nasdaq-100 (NDX)",
       "sessionDate": "2026-12-11",
       "isLive": false,
       "isEarlyClose": false,
@@ -459,433 +460,434 @@
       "midHm": "12:45",
       "closeHm": "16:00",
       "quoteTs": 1797027359,
-      "close": 23587.96,
-      "prevClose": 23334.3,
-      "change": 253.66,
-      "changePct": 1.09,
-      "high": 23717.38,
-      "low": 23278.07,
+      "close": 26312.85,
+      "prevClose": 25980.1,
+      "change": 332.75,
+      "changePct": 1.28,
+      "high": 26496.6,
+      "low": 25946.83,
       "isUp": true,
       "points": [
         {
           "t": 1796999400,
           "et": "09:30",
-          "p": 23428.66
+          "p": 26086.85
         },
         {
           "t": 1796999700,
           "et": "09:35",
-          "p": 23341.91
+          "p": 26001.52
         },
         {
           "t": 1797000000,
           "et": "09:40",
-          "p": 23320.05
+          "p": 25993.21
         },
         {
           "t": 1797000300,
           "et": "09:45",
-          "p": 23352.34
+          "p": 26054.89
         },
         {
           "t": 1797000600,
           "et": "09:50",
-          "p": 23394.27
+          "p": 26096.64
         },
         {
           "t": 1797000900,
           "et": "09:55",
-          "p": 23298.89
+          "p": 25972.36
         },
         {
           "t": 1797001200,
           "et": "10:00",
-          "p": 23367.74
+          "p": 26066.29
         },
         {
           "t": 1797001500,
           "et": "10:05",
-          "p": 23385.88
+          "p": 26083.22
         },
         {
           "t": 1797001800,
           "et": "10:10",
-          "p": 23388.39
+          "p": 26085.55
         },
         {
           "t": 1797002100,
           "et": "10:15",
-          "p": 23342.72
+          "p": 26020.86
         },
         {
           "t": 1797002400,
           "et": "10:20",
-          "p": 23460.56
+          "p": 26171.45
         },
         {
           "t": 1797002700,
           "et": "10:25",
-          "p": 23452.71
+          "p": 26164.18
         },
         {
           "t": 1797003000,
           "et": "10:30",
-          "p": 23508.45
+          "p": 26222.1
         },
         {
           "t": 1797003300,
           "et": "10:35",
-          "p": 23485.84
+          "p": 26194.28
         },
         {
           "t": 1797003600,
           "et": "10:40",
-          "p": 23491.15
+          "p": 26195.91
         },
         {
           "t": 1797003900,
           "et": "10:45",
-          "p": 23512.26
+          "p": 26223.59
         },
         {
           "t": 1797004200,
           "et": "10:50",
-          "p": 23561.68
+          "p": 26283.49
         },
         {
           "t": 1797004500,
           "et": "10:55",
-          "p": 23570.71
+          "p": 26290.43
         },
         {
           "t": 1797004800,
           "et": "11:00",
-          "p": 23529.51
+          "p": 26247.15
         },
         {
           "t": 1797005100,
           "et": "11:05",
-          "p": 23579.69
+          "p": 26317.27
         },
         {
           "t": 1797005400,
           "et": "11:10",
-          "p": 23550.83
+          "p": 26290.48
         },
         {
           "t": 1797005700,
           "et": "11:15",
-          "p": 23596.16
+          "p": 26345.2
         },
         {
           "t": 1797006000,
           "et": "11:20",
-          "p": 23649.64
+          "p": 26411.29
         },
         {
           "t": 1797006300,
           "et": "11:25",
-          "p": 23665.09
+          "p": 26433.77
         },
         {
           "t": 1797006600,
           "et": "11:30",
-          "p": 23696.99
+          "p": 26473.79
         },
         {
           "t": 1797006900,
           "et": "11:35",
-          "p": 23656.12
+          "p": 26430.91
         },
         {
           "t": 1797007200,
           "et": "11:40",
-          "p": 23613.33
+          "p": 26382.38
         },
         {
           "t": 1797007500,
           "et": "11:45",
-          "p": 23573.32
+          "p": 26339.8
         },
         {
           "t": 1797007800,
           "et": "11:50",
-          "p": 23604.94
+          "p": 26375.88
         },
         {
           "t": 1797008100,
           "et": "11:55",
-          "p": 23606.45
+          "p": 26383.58
         },
         {
           "t": 1797008400,
           "et": "12:00",
-          "p": 23606.55
+          "p": 26388.84
         },
         {
           "t": 1797008700,
           "et": "12:05",
-          "p": 23658.3
+          "p": 26437.34
         },
         {
           "t": 1797009000,
           "et": "12:10",
-          "p": 23645.05
+          "p": 26421.26
         },
         {
           "t": 1797009300,
           "et": "12:15",
-          "p": 23621.26
+          "p": 26389.9
         },
         {
           "t": 1797009600,
           "et": "12:20",
-          "p": 23594.05
+          "p": 26358.62
         },
         {
           "t": 1797009900,
           "et": "12:25",
-          "p": 23608.58
+          "p": 26378.61
         },
         {
           "t": 1797010200,
           "et": "12:30",
-          "p": 23615.0
+          "p": 26391.79
         },
         {
           "t": 1797010500,
           "et": "12:35",
-          "p": 23615.72
+          "p": 26387.43
         },
         {
           "t": 1797010800,
           "et": "12:40",
-          "p": 23640.9
+          "p": 26418.94
         },
         {
           "t": 1797011100,
           "et": "12:45",
-          "p": 23627.53
+          "p": 26405.09
         },
         {
           "t": 1797011400,
           "et": "12:50",
-          "p": 23658.32
+          "p": 26439.17
         },
         {
           "t": 1797011700,
           "et": "12:55",
-          "p": 23647.73
+          "p": 26425.97
         },
         {
           "t": 1797012000,
           "et": "13:00",
-          "p": 23639.87
+          "p": 26417.92
         },
         {
           "t": 1797012300,
           "et": "13:05",
-          "p": 23654.71
+          "p": 26427.81
         },
         {
           "t": 1797012600,
           "et": "13:10",
-          "p": 23676.63
+          "p": 26453.52
         },
         {
           "t": 1797012900,
           "et": "13:15",
-          "p": 23648.07
+          "p": 26414.59
         },
         {
           "t": 1797013200,
           "et": "13:20",
-          "p": 23657.11
+          "p": 26418.43
         },
         {
           "t": 1797013500,
           "et": "13:25",
-          "p": 23652.97
+          "p": 26416.71
         },
         {
           "t": 1797013800,
           "et": "13:30",
-          "p": 23679.04
+          "p": 26446.6
         },
         {
           "t": 1797014100,
           "et": "13:35",
-          "p": 23672.23
+          "p": 26438.77
         },
         {
           "t": 1797014400,
           "et": "13:40",
-          "p": 23683.63
+          "p": 26447.54
         },
         {
           "t": 1797014700,
           "et": "13:45",
-          "p": 23685.59
+          "p": 26447.47
         },
         {
           "t": 1797015000,
           "et": "13:50",
-          "p": 23668.95
+          "p": 26424.54
         },
         {
           "t": 1797015300,
           "et": "13:55",
-          "p": 23654.38
+          "p": 26409.78
         },
         {
           "t": 1797015600,
           "et": "14:00",
-          "p": 23641.54
+          "p": 26393.27
         },
         {
           "t": 1797015900,
           "et": "14:05",
-          "p": 23621.82
+          "p": 26367.85
         },
         {
           "t": 1797016200,
           "et": "14:10",
-          "p": 23624.27
+          "p": 26371.92
         },
         {
           "t": 1797016500,
           "et": "14:15",
-          "p": 23621.6
+          "p": 26368.21
         },
         {
           "t": 1797016800,
           "et": "14:20",
-          "p": 23586.77
+          "p": 26323.1
         },
         {
           "t": 1797017100,
           "et": "14:25",
-          "p": 23618.77
+          "p": 26361.2
         },
         {
           "t": 1797017400,
           "et": "14:30",
-          "p": 23635.98
+          "p": 26383.4
         },
         {
           "t": 1797017700,
           "et": "14:35",
-          "p": 23624.97
+          "p": 26366.96
         },
         {
           "t": 1797018000,
           "et": "14:40",
-          "p": 23628.7
+          "p": 26369.95
         },
         {
           "t": 1797018300,
           "et": "14:45",
-          "p": 23617.47
+          "p": 26355.64
         },
         {
           "t": 1797018600,
           "et": "14:50",
-          "p": 23606.15
+          "p": 26338.03
         },
         {
           "t": 1797018900,
           "et": "14:55",
-          "p": 23602.06
+          "p": 26331.79
         },
         {
           "t": 1797019200,
           "et": "15:00",
-          "p": 23582.96
+          "p": 26303.75
         },
         {
           "t": 1797019500,
           "et": "15:05",
-          "p": 23581.19
+          "p": 26300.73
         },
         {
           "t": 1797019800,
           "et": "15:10",
-          "p": 23539.79
+          "p": 26254.07
         },
         {
           "t": 1797020100,
           "et": "15:15",
-          "p": 23560.64
+          "p": 26283.41
         },
         {
           "t": 1797020400,
           "et": "15:20",
-          "p": 23549.89
+          "p": 26269.96
         },
         {
           "t": 1797020700,
           "et": "15:25",
-          "p": 23525.38
+          "p": 26247.59
         },
         {
           "t": 1797021000,
           "et": "15:30",
-          "p": 23569.19
+          "p": 26299.8
         },
         {
           "t": 1797021300,
           "et": "15:35",
-          "p": 23584.61
+          "p": 26322.76
         },
         {
           "t": 1797021600,
           "et": "15:40",
-          "p": 23586.65
+          "p": 26322.51
         },
         {
           "t": 1797021900,
           "et": "15:45",
-          "p": 23577.78
+          "p": 26306.28
         },
         {
           "t": 1797022200,
           "et": "15:50",
-          "p": 23552.79
+          "p": 26278.0
         },
         {
           "t": 1797022500,
           "et": "15:55",
-          "p": 23584.28
+          "p": 26301.58
         },
         {
           "t": 1797022800,
           "et": "16:00",
-          "p": 23587.96
+          "p": 26312.85
         }
       ],
       "futures": {
         "symbol": "NQ=F",
         "cnbcSymbol": "@ND.1",
         "code": "NQ",
+        "contract": "Mar'27",
         "name": "小那指",
-        "price": 26322.5,
-        "prevClose": 26322.5,
-        "change": 0.0,
-        "changePct": 0.0,
-        "high": 26520.75,
-        "low": 25638.25,
+        "price": 26697.5,
+        "prevClose": 26599.0,
+        "change": 98.5,
+        "changePct": 0.37,
+        "high": 26818.5,
+        "low": 26608.5,
         "isUp": true,
-        "isLive": false,
-        "sessionLabel": "期貨休市",
-        "lastTimeET": "19:00",
-        "quoteTs": 1797033600
+        "isLive": true,
+        "sessionLabel": "期貨夜盤",
+        "lastTimeET": "00:03",
+        "quoteTs": 1797224603
       }
     },
     {
       "symbol": "^GSPC",
       "displaySymbol": "SPX",
       "name": "標普 500 指數",
-      "enName": "S&P 500 Index",
+      "enName": "S&P 500 (SPX)",
       "sessionDate": "2026-12-11",
       "isLive": false,
       "isEarlyClose": false,
@@ -1303,18 +1305,19 @@
         "symbol": "ES=F",
         "cnbcSymbol": "@SP.1",
         "code": "ES",
+        "contract": "Mar'27",
         "name": "小標普",
-        "price": 7068.75,
-        "prevClose": 7068.75,
-        "change": 0.0,
-        "changePct": 0.0,
-        "high": 7128.75,
-        "low": 6990.5,
+        "price": 7173.25,
+        "prevClose": 7132.5,
+        "change": 40.75,
+        "changePct": 0.57,
+        "high": 7185.75,
+        "low": 7154.0,
         "isUp": true,
-        "isLive": false,
-        "sessionLabel": "期貨休市",
-        "lastTimeET": "19:00",
-        "quoteTs": 1797033600
+        "isLive": true,
+        "sessionLabel": "期貨夜盤",
+        "lastTimeET": "00:03",
+        "quoteTs": 1797224619
       }
     }
   ],
@@ -1327,17 +1330,17 @@
       "category": "tech",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 266.15,
-      "change": -2.19,
-      "changePct": -0.82,
-      "isUp": false,
-      "session": "盤後",
-      "quoteTs": 1797037183,
+      "price": 266.82,
+      "change": 2.02,
+      "changePct": 0.76,
+      "isUp": true,
+      "session": "夜盤",
+      "quoteTs": 1797224836,
       "prevClose": 268.34,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:07",
       "regularPrice": 264.8,
       "regularChangePct": -1.32,
-      "extChangePct": 0.51,
+      "extChangePct": 0.76,
       "dayHigh": 266.09,
       "dayLow": 259.08,
       "high52w": 404.47,
@@ -1389,7 +1392,8 @@
         266.1,
         266.27,
         266.04,
-        266.15
+        266.15,
+        266.82
       ]
     },
     {
@@ -1400,17 +1404,17 @@
       "category": "tech",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 441.49,
-      "change": -0.11,
-      "changePct": -0.02,
-      "isUp": false,
-      "session": "盤後",
-      "quoteTs": 1797037190,
+      "price": 440.44,
+      "change": 0.53,
+      "changePct": 0.12,
+      "isUp": true,
+      "session": "夜盤",
+      "quoteTs": 1797225114,
       "prevClose": 441.6,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:11",
       "regularPrice": 439.91,
       "regularChangePct": -0.38,
-      "extChangePct": 0.36,
+      "extChangePct": 0.12,
       "dayHigh": 443.25,
       "dayLow": 435.7,
       "high52w": 559.15,
@@ -1462,7 +1466,8 @@
         439.99,
         440.69,
         440.46,
-        441.49
+        441.49,
+        440.44
       ]
     },
     {
@@ -1473,17 +1478,17 @@
       "category": "tech",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 689.5,
-      "change": 40.16,
-      "changePct": 6.18,
+      "price": 691.18,
+      "change": 3.84,
+      "changePct": 0.56,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037183,
+      "session": "夜盤",
+      "quoteTs": 1797225207,
       "prevClose": 649.34,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 687.34,
       "regularChangePct": 5.85,
-      "extChangePct": 0.31,
+      "extChangePct": 0.56,
       "dayHigh": 688.0,
       "dayLow": 660.53,
       "high52w": 779.82,
@@ -1511,7 +1516,7 @@
         681.01,
         682.78,
         683.76,
-        687.48,
+        687.5,
         686.0,
         687.0,
         687.86,
@@ -1535,7 +1540,8 @@
         688.66,
         688.99,
         688.96,
-        689.5
+        689.5,
+        691.18
       ]
     },
     {
@@ -1546,17 +1552,17 @@
       "category": "tech",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 351.54,
-      "change": 3.67,
-      "changePct": 1.06,
+      "price": 354.21,
+      "change": 5.04,
+      "changePct": 1.44,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037195,
+      "session": "夜盤",
+      "quoteTs": 1797225144,
       "prevClose": 347.87,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:12",
       "regularPrice": 349.17,
       "regularChangePct": 0.37,
-      "extChangePct": 0.68,
+      "extChangePct": 1.44,
       "dayHigh": 352.95,
       "dayLow": 343.6,
       "high52w": 498.83,
@@ -1608,7 +1614,8 @@
         350.68,
         350.7,
         351.1,
-        351.54
+        351.54,
+        354.21
       ]
     },
     {
@@ -1619,17 +1626,17 @@
       "category": "tech",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 144.56,
-      "change": 5.34,
-      "changePct": 3.84,
-      "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037199,
+      "price": 144.26,
+      "change": -0.5,
+      "changePct": -0.35,
+      "isUp": false,
+      "session": "夜盤",
+      "quoteTs": 1797225116,
       "prevClose": 139.22,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:11",
       "regularPrice": 144.76,
       "regularChangePct": 3.98,
-      "extChangePct": -0.14,
+      "extChangePct": -0.35,
       "dayHigh": 145.99,
       "dayLow": 136.6,
       "high52w": 225.64,
@@ -1681,7 +1688,8 @@
         143.9,
         144.03,
         143.96,
-        144.56
+        144.56,
+        144.26
       ]
     },
     {
@@ -1692,17 +1700,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 331.97,
-      "change": 7.71,
-      "changePct": 2.38,
-      "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037193,
+      "price": 328.89,
+      "change": -2.08,
+      "changePct": -0.63,
+      "isUp": false,
+      "session": "夜盤",
+      "quoteTs": 1797225201,
       "prevClose": 324.26,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 330.97,
       "regularChangePct": 2.07,
-      "extChangePct": 0.3,
+      "extChangePct": -0.63,
       "dayHigh": 332.07,
       "dayLow": 321.81,
       "high52w": 487.47,
@@ -1754,7 +1762,8 @@
         331.3,
         331.39,
         331.6,
-        331.97
+        331.97,
+        328.89
       ]
     },
     {
@@ -1765,17 +1774,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 128.29,
-      "change": 2.72,
-      "changePct": 2.17,
+      "price": 127.65,
+      "change": 0.12,
+      "changePct": 0.09,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037199,
+      "session": "夜盤",
+      "quoteTs": 1797225191,
       "prevClose": 125.57,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 127.53,
       "regularChangePct": 1.56,
-      "extChangePct": 0.59,
+      "extChangePct": 0.09,
       "dayHigh": 128.92,
       "dayLow": 123.88,
       "high52w": 243.37,
@@ -1827,7 +1836,8 @@
         128.02,
         127.86,
         127.99,
-        128.29
+        128.29,
+        127.65
       ]
     },
     {
@@ -1838,17 +1848,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 352.0,
-      "change": 29.34,
-      "changePct": 9.09,
+      "price": 352.16,
+      "change": 1.36,
+      "changePct": 0.39,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037199,
+      "session": "夜盤",
+      "quoteTs": 1797225157,
       "prevClose": 322.66,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:12",
       "regularPrice": 350.8,
       "regularChangePct": 8.72,
-      "extChangePct": 0.34,
+      "extChangePct": 0.39,
       "dayHigh": 353.22,
       "dayLow": 329.5,
       "high52w": 495.0,
@@ -1876,7 +1886,7 @@
         345.93,
         346.92,
         347.63,
-        350.8,
+        350.87,
         350.94,
         350.71,
         351.27,
@@ -1900,7 +1910,8 @@
         351.04,
         351.02,
         351.5,
-        352.0
+        352.0,
+        352.16
       ]
     },
     {
@@ -1911,17 +1922,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 421.7,
-      "change": 14.25,
-      "changePct": 3.5,
-      "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037188,
+      "price": 418.53,
+      "change": -1.75,
+      "changePct": -0.42,
+      "isUp": false,
+      "session": "夜盤",
+      "quoteTs": 1797225208,
       "prevClose": 407.45,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 420.28,
       "regularChangePct": 3.15,
-      "extChangePct": 0.34,
+      "extChangePct": -0.42,
       "dayHigh": 424.4,
       "dayLow": 402.71,
       "high52w": 658.52,
@@ -1973,7 +1984,8 @@
         420.32,
         421.0,
         420.8,
-        421.7
+        421.7,
+        418.53
       ]
     },
     {
@@ -1984,17 +1996,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 765.1,
-      "change": 55.33,
-      "changePct": 7.8,
-      "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037199,
+      "price": 754.8,
+      "change": -1.95,
+      "changePct": -0.26,
+      "isUp": false,
+      "session": "夜盤",
+      "quoteTs": 1797225216,
       "prevClose": 709.77,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 756.75,
       "regularChangePct": 6.62,
-      "extChangePct": 1.1,
+      "extChangePct": -0.26,
       "dayHigh": 764.42,
       "dayLow": 719.57,
       "high52w": 1255.0,
@@ -2046,7 +2058,8 @@
         762.3,
         762.77,
         764.51,
-        765.1
+        765.1,
+        754.8
       ]
     },
     {
@@ -2057,17 +2070,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 54.8,
-      "change": 1.52,
-      "changePct": 2.85,
-      "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037185,
+      "price": 54.43,
+      "change": -0.22,
+      "changePct": -0.4,
+      "isUp": false,
+      "session": "夜盤",
+      "quoteTs": 1797225197,
       "prevClose": 53.28,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 54.65,
       "regularChangePct": 2.57,
-      "extChangePct": 0.27,
+      "extChangePct": -0.4,
       "dayHigh": 55.22,
       "dayLow": 52.9,
       "high52w": 142.35,
@@ -2119,7 +2132,8 @@
         54.62,
         54.68,
         54.7,
-        54.8
+        54.8,
+        54.43
       ]
     },
     {
@@ -2130,17 +2144,17 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 34.36,
-      "change": 3.8,
-      "changePct": 12.43,
+      "price": 33.73,
+      "change": 0.0,
+      "changePct": 0.0,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037199,
+      "session": "夜盤",
+      "quoteTs": 1797225165,
       "prevClose": 30.56,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:12",
       "regularPrice": 33.73,
       "regularChangePct": 10.37,
-      "extChangePct": 1.87,
+      "extChangePct": 0.0,
       "dayHigh": 34.76,
       "dayLow": 30.54,
       "high52w": 302.0,
@@ -2192,7 +2206,8 @@
         34.06,
         34.05,
         34.18,
-        34.36
+        34.36,
+        33.73
       ]
     },
     {
@@ -2203,17 +2218,17 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 651.2,
-      "change": 4.47,
-      "changePct": 0.69,
+      "price": 651.98,
+      "change": 3.55,
+      "changePct": 0.55,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037186,
+      "session": "夜盤",
+      "quoteTs": 1797225201,
       "prevClose": 646.73,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 648.43,
       "regularChangePct": 0.26,
-      "extChangePct": 0.43,
+      "extChangePct": 0.55,
       "dayHigh": 653.93,
       "dayLow": 645.15,
       "high52w": 718.47,
@@ -2265,7 +2280,8 @@
         650.54,
         650.5,
         650.68,
-        651.2
+        651.2,
+        651.98
       ]
     },
     {
@@ -2276,17 +2292,17 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 642.46,
-      "change": 9.86,
-      "changePct": 1.56,
+      "price": 642.44,
+      "change": 1.87,
+      "changePct": 0.29,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037191,
+      "session": "夜盤",
+      "quoteTs": 1797225203,
       "prevClose": 632.6,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 640.57,
       "regularChangePct": 1.26,
-      "extChangePct": 0.3,
+      "extChangePct": 0.29,
       "dayHigh": 645.28,
       "dayLow": 631.67,
       "high52w": 762.86,
@@ -2308,7 +2324,7 @@
         641.79,
         641.95,
         641.69,
-        641.12,
+        641.13,
         640.43,
         639.91,
         639.08,
@@ -2338,7 +2354,8 @@
         641.46,
         641.8,
         641.81,
-        642.46
+        642.46,
+        642.44
       ]
     },
     {
@@ -2349,17 +2366,17 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 46.35,
-      "change": 1.97,
-      "changePct": 4.44,
+      "price": 46.34,
+      "change": 0.42,
+      "changePct": 0.91,
       "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797037199,
+      "session": "夜盤",
+      "quoteTs": 1797225217,
       "prevClose": 44.38,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:13",
       "regularPrice": 45.92,
       "regularChangePct": 3.47,
-      "extChangePct": 0.94,
+      "extChangePct": 0.91,
       "dayHigh": 46.93,
       "dayLow": 44.08,
       "high52w": 88.09,
@@ -2391,7 +2408,7 @@
         46.05,
         46.13,
         46.1,
-        46.06,
+        46.05,
         46.06,
         46.05,
         46.1,
@@ -2411,7 +2428,8 @@
         46.13,
         46.18,
         46.15,
-        46.35
+        46.35,
+        46.34
       ]
     },
     {
@@ -2423,13 +2441,13 @@
       "isHolding": false,
       "holdingBadge": "",
       "price": 119.43,
-      "change": -0.0,
-      "changePct": -0.0,
-      "isUp": false,
-      "session": "盤後",
-      "quoteTs": 1797037162,
+      "change": 0.01,
+      "changePct": 0.01,
+      "isUp": true,
+      "session": "夜盤",
+      "quoteTs": 1797225076,
       "prevClose": 119.43,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:11",
       "regularPrice": 119.42,
       "regularChangePct": -0.01,
       "extChangePct": 0.01,
@@ -2495,17 +2513,17 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 70.05,
-      "change": 0.7,
-      "changePct": 1.02,
-      "isUp": true,
-      "session": "盤後",
-      "quoteTs": 1797036757,
+      "price": 69.76,
+      "change": -0.12,
+      "changePct": -0.17,
+      "isUp": false,
+      "session": "夜盤",
+      "quoteTs": 1797215382,
       "prevClose": 69.35,
-      "updatedAt": "12/12 08:52",
+      "updatedAt": "12/14 10:29",
       "regularPrice": 69.88,
       "regularChangePct": 0.76,
-      "extChangePct": 0.25,
+      "extChangePct": -0.17,
       "dayHigh": 70.06,
       "dayLow": 69.18,
       "high52w": 104.4,
@@ -2557,7 +2575,8 @@
         70.05,
         70.08,
         70.03,
-        70.05
+        70.05,
+        69.76
       ]
     },
     {
@@ -2568,17 +2587,17 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 26.69,
-      "change": -0.06,
-      "changePct": -0.24,
-      "isUp": false,
-      "session": "盤後",
-      "quoteTs": 1797037198,
+      "price": 26.73,
+      "change": 0.45,
+      "changePct": 1.71,
+      "isUp": true,
+      "session": "夜盤",
+      "quoteTs": 1797225165,
       "prevClose": 26.75,
-      "updatedAt": "12/12 08:59",
+      "updatedAt": "12/14 13:12",
       "regularPrice": 26.28,
       "regularChangePct": -1.78,
-      "extChangePct": 1.56,
+      "extChangePct": 1.71,
       "dayHigh": 26.6,
       "dayLow": 25.81,
       "high52w": 55.6,
@@ -2606,7 +2625,7 @@
         26.28,
         26.31,
         26.33,
-        26.3,
+        26.29,
         26.41,
         26.42,
         26.41,
@@ -2630,7 +2649,8 @@
         26.73,
         26.72,
         26.69,
-        26.69
+        26.69,
+        26.73
       ]
     },
     {
@@ -2641,69 +2661,59 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 77.2,
-      "change": -4.71,
-      "changePct": -5.75,
-      "isUp": false,
-      "session": "期貨盤中",
-      "quoteTs": 1797026398,
-      "prevClose": 81.91,
-      "updatedAt": "12/12 05:59",
-      "regularPrice": 77.2,
-      "regularChangePct": -5.75,
+      "price": 78.02,
+      "change": 0.82,
+      "changePct": 1.06,
+      "isUp": true,
+      "session": "期貨夜盤",
+      "quoteTs": 1797224600,
+      "prevClose": 77.2,
+      "updatedAt": "12/14 13:03",
+      "regularPrice": 78.02,
+      "regularChangePct": 1.06,
       "extChangePct": null,
-      "dayHigh": 81.39,
-      "dayLow": 75.68,
+      "dayHigh": 78.1,
+      "dayLow": 76.78,
       "high52w": 119.48,
       "sparkline": [
-        77.38,
-        77.17,
-        77.29,
-        76.9,
-        76.39,
-        76.06,
-        75.9,
-        76.27,
-        76.41,
-        76.5,
-        76.66,
-        76.94,
-        76.9,
-        76.54,
-        76.91,
-        77.1,
+        77.14,
+        77.24,
         77.27,
-        77.37,
-        77.08,
-        77.1,
-        77.12,
-        77.05,
+        77.28,
+        77.26,
         77.25,
+        77.23,
         77.24,
-        77.16,
-        77.16,
-        77.19,
-        77.16,
-        77.3,
+        77.25,
+        77.31,
+        77.39,
+        77.35,
         77.46,
-        77.24,
-        77.19,
-        77.25,
-        76.98,
-        77.09,
-        77.06,
-        76.98,
-        76.91,
-        76.85,
-        76.97,
-        77.07,
-        77.01,
-        77.05,
-        76.98,
-        76.94,
-        76.94,
-        76.92,
-        77.2
+        77.44,
+        77.44,
+        77.52,
+        77.56,
+        77.54,
+        77.59,
+        77.65,
+        77.74,
+        77.87,
+        77.81,
+        77.74,
+        77.61,
+        77.57,
+        77.61,
+        77.63,
+        77.62,
+        77.58,
+        77.61,
+        77.48,
+        77.57,
+        77.5,
+        77.52,
+        77.49,
+        78.03,
+        78.02
       ]
     },
     {
@@ -2714,17 +2724,17 @@
       "category": "macro",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 43.26,
-      "change": -4.89,
-      "changePct": -10.15,
-      "isUp": false,
-      "session": "盤後",
-      "quoteTs": 1797036029,
+      "price": 44.2,
+      "change": 0.78,
+      "changePct": 1.8,
+      "isUp": true,
+      "session": "夜盤",
+      "quoteTs": 1797224597,
       "prevClose": 48.15,
-      "updatedAt": "12/12 08:40",
+      "updatedAt": "12/14 13:03",
       "regularPrice": 43.42,
       "regularChangePct": -9.82,
-      "extChangePct": -0.36,
+      "extChangePct": 1.8,
       "dayHigh": 44.08,
       "dayLow": 42.26,
       "high52w": 68.86,
@@ -2776,7 +2786,8 @@
         43.3,
         43.28,
         43.39,
-        43.26
+        43.26,
+        44.2
       ]
     },
     {

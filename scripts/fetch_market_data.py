@@ -45,17 +45,17 @@ INDICES = [
         "symbol": "^DJI",
         "displaySymbol": "DJI",
         "name": "道瓊工業指數",
-        "enName": "Dow Jones Industrial Average",
+        "enName": "Dow Jones (DJI)",
         "futuresSymbol": "YM=F",
         "futuresCnbc": "@DJ.1",
         "futuresName": "小道瓊",
         "futuresCode": "YM",
     },
     {
-        "symbol": "^IXIC",
-        "displaySymbol": "IXIC",
-        "name": "納斯達克指數",
-        "enName": "Nasdaq Composite",
+        "symbol": "^NDX",
+        "displaySymbol": "NDX",
+        "name": "納斯達克 100 指數",
+        "enName": "Nasdaq-100 (NDX)",
         "futuresSymbol": "NQ=F",
         "futuresCnbc": "@ND.1",
         "futuresName": "小那指",
@@ -65,7 +65,7 @@ INDICES = [
         "symbol": "^GSPC",
         "displaySymbol": "SPX",
         "name": "標普 500 指數",
-        "enName": "S&P 500 Index",
+        "enName": "S&P 500 (SPX)",
         "futuresSymbol": "ES=F",
         "futuresCnbc": "@SP.1",
         "futuresName": "小標普",
@@ -649,10 +649,27 @@ def build_index_futures_obj(
 
     last_et = dt.datetime.fromtimestamp(q_ts, NY_TZ).strftime("%H:%M") if q_ts else ""
 
+    # Determine active CME quarterly front-month equity index contract (Mar/Jun/Sep/Dec; rolls ~8 days before 3rd Friday)
+    now_d = dt.datetime.now(NY_TZ).date()
+    m_names = {3: "Mar", 6: "Jun", 9: "Sep", 12: "Dec"}
+    contract_label = ""
+    for yr in (now_d.year, now_d.year + 1):
+        for qm in (3, 6, 9, 12):
+            first_d = dt.date(yr, qm, 1)
+            first_fri = 1 + ((4 - first_d.weekday()) % 7)
+            third_fri = dt.date(yr, qm, first_fri + 14)
+            roll_date = third_fri - dt.timedelta(days=8)
+            if now_d < roll_date:
+                contract_label = f"{m_names[qm]}'{str(yr)[-2:]}"
+                break
+        if contract_label:
+            break
+
     return {
         "symbol": f_sym,
         "cnbcSymbol": f_cnbc,
         "code": idx_cfg.get("futuresCode", f_sym),
+        "contract": contract_label,
         "name": idx_cfg.get("futuresName", f_sym),
         "price": round(price, 2),
         "prevClose": round(prev_c, 2),
@@ -1398,11 +1415,11 @@ def fetch_cnn_fear_greed(vix_val: float = 20.0) -> dict:
         },
     )
     rating_map = {
-        "extreme fear": ("極度恐懼", "bargain"),
-        "fear": ("恐懼", "low"),
+        "extreme fear": ("極度恐懼", "fear-extreme"),
+        "fear": ("恐懼", "fear"),
         "neutral": ("中性", "neutral"),
-        "greed": ("貪婪", "high"),
-        "extreme greed": ("極度貪婪", "expensive"),
+        "greed": ("貪婪", "greed"),
+        "extreme greed": ("極度貪婪", "greed-extreme"),
     }
     try:
         raw = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
@@ -1454,51 +1471,83 @@ def _format_pe_valuation(
     as_of: str,
     source: str,
     basis: str,
-    short_label: str = "PE估值",
+    short_label: str = "TTM PE",
     avg5y: float | None = None,
     min5y: float | None = None,
     max5y: float | None = None,
     avg10y: float | None = None,
+    min10y: float | None = None,
+    max10y: float | None = None,
+    percentile10y: float | None = None,
     drawdown_52w: float | None = None,
     high_52w: float | None = None,
     us10y_yield: float | None = None,
+    pe_basis: str = "TTM",
 ) -> dict:
     eff_avg5y = avg5y if (avg5y is not None and avg5y > 0) else avg3y
     eff_min5y = min5y if (min5y is not None and min5y > 0) else min3y
     eff_max5y = max5y if (max5y is not None and max5y > 0) else max3y
+    has_10y = avg10y is not None and avg10y > 0
 
+    diff10y = ((cur_pe - avg10y) / avg10y * 100.0) if has_10y else None
     diff5y = ((cur_pe - eff_avg5y) / eff_avg5y * 100.0) if eff_avg5y > 0 else 0.0
     diff3y = ((cur_pe - avg3y) / avg3y * 100.0) if avg3y > 0 else 0.0
+    primary_diff = diff10y if diff10y is not None else diff5y
+
     span5y = max(eff_max5y - eff_min5y, 0.5)
     pct5y = max(0.0, min(100.0, (cur_pe - eff_min5y) / span5y * 100.0))
     span3y = max(max3y - min3y, 0.5)
     pct3y = max(0.0, min(100.0, (cur_pe - min3y) / span3y * 100.0))
 
+    erp_pct = round((100.0 / cur_pe) - us10y_yield, 2) if (us10y_yield is not None and cur_pe > 0) else None
+    has_erp = erp_pct is not None
     has_dd = drawdown_52w is not None
     deep_dd = bool(has_dd and drawdown_52w <= -10.0)
-    if diff5y <= -12.0:
-        if (not has_dd) or deep_dd:
-            status, tone = "明顯偏低・低接區", "bargain"
-        else:
-            status, tone = "偏低・回撤不足", "low"
-    elif diff5y <= -5.0:
-        if deep_dd:
-            status, tone = "偏低・可分批", "low"
-        else:
-            status, tone = "略偏低・觀察分批", "low"
-    elif diff5y < 5.0:
-        status, tone = "合理區間", "neutral"
-    elif diff5y < 15.0:
-        status, tone = "略偏高・等拉回", "high"
-    else:
-        if has_dd and drawdown_52w <= -15.0:
-            status, tone = "估值偏高・勿急抄", "expensive"
-        else:
-            status, tone = "偏高・勿追價", "expensive"
 
-    erp_pct = round((100.0 / cur_pe) - us10y_yield, 2) if (us10y_yield is not None and cur_pe > 0) else None
+    # ERP-aware institutional valuation verdict (never flash green "低接區" when ERP < 0 or ultra-thin!)
+    if has_erp and erp_pct < 0.0:
+        if primary_diff >= 15.0:
+            status, tone = "估值偏高・ERP為負", "expensive"
+        elif primary_diff >= 5.0:
+            status, tone = "略偏高・高息壓抑", "high"
+        elif primary_diff <= -5.0:
+            status, tone = "較10Y回落・高息壓抑", "neutral"
+        else:
+            status, tone = "合理偏緊・高息壓抑", "neutral"
+    elif has_erp and erp_pct < 1.5:
+        if primary_diff >= 15.0:
+            status, tone = "估值偏高・勿追價", "expensive"
+        elif primary_diff >= 5.0:
+            status, tone = "略偏高・等拉回", "high"
+        elif primary_diff <= -8.0 and deep_dd:
+            status, tone = "較10Y回落・ERP偏薄", "neutral"
+        elif primary_diff <= -5.0:
+            status, tone = "略低・ERP偏薄", "neutral"
+        else:
+            status, tone = "合理區間・ERP偏薄", "neutral"
+    else:
+        if primary_diff <= -12.0:
+            if (not has_dd) or deep_dd:
+                status, tone = "明顯偏低・低接區", "bargain"
+            else:
+                status, tone = "偏低・回撤不足", "low"
+        elif primary_diff <= -5.0:
+            if deep_dd:
+                status, tone = "偏低・可分批", "low"
+            else:
+                status, tone = "略偏低・觀察分批", "low"
+        elif primary_diff < 5.0:
+            status, tone = "合理區間", "neutral"
+        elif primary_diff < 15.0:
+            status, tone = "略偏高・等拉回", "high"
+        else:
+            if has_dd and drawdown_52w <= -15.0:
+                status, tone = "估值偏高・勿急抄", "expensive"
+            else:
+                status, tone = "偏高・勿追價", "expensive"
 
     out = {
+        "peBasis": pe_basis,
         "currentPe": round(cur_pe, 2),
         "avg5yPe": round(eff_avg5y, 2),
         "min5yPe": round(min(eff_min5y, cur_pe), 2),
@@ -1510,7 +1559,7 @@ def _format_pe_valuation(
         "max3yPe": round(max(max3y, cur_pe), 2),
         "diff3yPct": round(diff3y, 1),
         "percentile3y": round(pct3y, 1),
-        "diffPct": round(diff5y, 1),
+        "diffPct": round(primary_diff, 1),
         "status": status,
         "tone": tone,
         "asOf": as_of,
@@ -1518,8 +1567,15 @@ def _format_pe_valuation(
         "basis": basis,
         "shortLabel": short_label,
     }
-    if avg10y is not None and avg10y > 0:
+    if has_10y:
         out["avg10yPe"] = round(avg10y, 2)
+        out["diff10yPct"] = round(diff10y, 1)
+        if min10y is not None and min10y > 0:
+            out["min10yPe"] = round(min(min10y, cur_pe), 2)
+        if max10y is not None and max10y > 0:
+            out["max10yPe"] = round(max(max10y, cur_pe), 2)
+        if percentile10y is not None:
+            out["percentile10y"] = round(percentile10y, 1)
     if drawdown_52w is not None:
         out["drawdown52wPct"] = round(drawdown_52w, 1)
     if high_52w is not None and high_52w > 0:
@@ -1534,7 +1590,7 @@ def _format_pe_valuation(
 def _fetch_worldperatio_pe(
     url: str,
     basis: str,
-    short_label: str = "PE估值",
+    short_label: str = "TTM PE",
     drawdown_52w: float | None = None,
     high_52w: float | None = None,
     us10y_yield: float | None = None,
@@ -1578,6 +1634,11 @@ def _fetch_worldperatio_pe(
         cm = re.search(r"P/E Ratio\s+([0-9]{1,2}\.[0-9]{2})\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})", clean_txt)
         cur_pe = float(cm.group(1)) if cm else vals_3y[-1]
         as_of = cm.group(2) if cm else pts_3y[-1][0].isoformat()
+        pct_10y = (
+            (sum(1 for x in vals_10y if x <= cur_pe) / len(vals_10y) * 100.0)
+            if vals_10y
+            else None
+        )
         return _format_pe_valuation(
             cur_pe=cur_pe,
             avg3y=statistics.mean(vals_3y),
@@ -1587,6 +1648,9 @@ def _fetch_worldperatio_pe(
             min5y=min(vals_5y),
             max5y=max(vals_5y),
             avg10y=statistics.mean(vals_10y) if vals_10y else None,
+            min10y=min(vals_10y) if vals_10y else None,
+            max10y=max(vals_10y) if vals_10y else None,
+            percentile10y=pct_10y,
             as_of=as_of,
             source="WorldPERatio",
             basis=basis,
@@ -1594,6 +1658,7 @@ def _fetch_worldperatio_pe(
             drawdown_52w=drawdown_52w,
             high_52w=high_52w,
             us10y_yield=us10y_yield,
+            pe_basis="TTM",
         )
     except Exception as exc:
         print(f"[warn] _fetch_worldperatio_pe({url}) failed: {exc}", file=sys.stderr)
@@ -1628,14 +1693,14 @@ def fetch_index_pe_valuations(
     yc: YahooClient | None = None,
     q_map: dict[str, dict] | None = None,
 ) -> tuple[dict[str, dict], dict[str, dict]]:
-    """Fetch 5Y (primary) + 3Y (reference) P/E valuations, 52W drawdown & US 10Y/ERP for US & Asian indices."""
+    """Fetch 10Y (primary) + 5Y + 3Y TTM P/E valuations, 52W drawdown & US 10Y/ERP for US & Asian indices."""
     wpe_jobs = {
-        "^DJI": ("https://worldperatio.com/index/dow-jones/", "道瓊 5年/3年歷史本益比 (DIA ETF 基準)", "道瓊PE"),
-        "^IXIC": ("https://worldperatio.com/index/nasdaq-100/", "納斯達克 100 5年/3年歷史本益比 (QQQ ETF 基準)", "納指100(QQQ)"),
-        "^GSPC": ("https://worldperatio.com/index/sp-500/", "標普 500 5年/3年歷史本益比 (SPY ETF 基準)", "標普PE"),
-        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股全市場 5年/3年歷史本益比 (EWT ETF 基準)", "台股PE"),
-        "^N225": ("https://worldperatio.com/area/japan/", "日股全市場 5年/3年歷史本益比 (EWJ ETF 基準)", "日股PE"),
-        "^KS11": ("https://worldperatio.com/area/south-korea/", "韓股全市場 5年/3年歷史本益比 (EWY ETF 基準)", "韓股PE"),
+        "^DJI": ("https://worldperatio.com/index/dow-jones/", "道瓊 10年/5年/3年 TTM 本益比 (DIA ETF 同口徑)", "道瓊 TTM"),
+        "^NDX": ("https://worldperatio.com/index/nasdaq-100/", "納斯達克 100 10年/5年/3年 TTM 本益比 (QQQ ETF 同口徑)", "納指100 TTM"),
+        "^GSPC": ("https://worldperatio.com/index/sp-500/", "標普 500 10年/5年/3年 TTM 本益比 (SPY ETF 同口徑)", "標普 TTM"),
+        "^TWII": ("https://worldperatio.com/area/taiwan/", "台股全市場 10年/5年/3年 TTM 本益比 (EWT ETF 同口徑)", "台股 TTM"),
+        "^N225": ("https://worldperatio.com/area/japan/", "日股全市場 10年/5年/3年 TTM 本益比 (EWJ ETF 同口徑)", "日股 TTM"),
+        "^KS11": ("https://worldperatio.com/area/south-korea/", "韓股全市場 10年/5年/3年 TTM 本益比 (EWY ETF 同口徑)", "韓股 TTM"),
     }
     today = dt.date.today()
     cutoff_5y_iso = (today - dt.timedelta(days=365 * 5)).isoformat()
@@ -1643,7 +1708,7 @@ def fetch_index_pe_valuations(
     fm_ids = ["2330", "2454", "2317", "2308", "2382"]
 
     # Fetch 52W high / price for drawdown filter + ^TNX (US 10Y Treasury Yield) for ERP
-    dd_syms = ["^DJI", "^IXIC", "^GSPC", "^TWII", "^N225", "^KS11", "^TNX"]
+    dd_syms = ["^DJI", "^NDX", "^GSPC", "^TWII", "^N225", "^KS11", "^TNX"]
     local_q = dict(q_map or {})
     missing_syms = [s for s in dd_syms if s not in local_q or local_q.get(s, {}).get("fiftyTwoWeekHigh") is None]
     if missing_syms:
@@ -1657,7 +1722,7 @@ def fetch_index_pe_valuations(
     us10y_yield = float(us10y_raw) if (us10y_raw is not None and 0.2 <= float(us10y_raw) <= 15.0) else None
 
     dd_info: dict[str, tuple[float | None, float | None]] = {}
-    for sym in ("^DJI", "^IXIC", "^GSPC", "^TWII", "^N225", "^KS11"):
+    for sym in ("^DJI", "^NDX", "^GSPC", "^TWII", "^N225", "^KS11"):
         q = local_q.get(sym) or {}
         p = q.get("regularMarketPrice")
         h52 = q.get("fiftyTwoWeekHigh")
@@ -1679,7 +1744,7 @@ def fetch_index_pe_valuations(
                 sl,
                 dd_info[sym][0],
                 dd_info[sym][1],
-                us10y_yield if sym in ("^DJI", "^IXIC", "^GSPC") else None,
+                us10y_yield if sym in ("^DJI", "^NDX", "^GSPC") else None,
             )
             for sym, (u, b, sl) in wpe_jobs.items()
         }
@@ -1690,7 +1755,7 @@ def fetch_index_pe_valuations(
             fm_res[sid] = fut.result()
 
     us_vals: dict[str, dict] = {}
-    for sym in ("^DJI", "^IXIC", "^GSPC"):
+    for sym in ("^DJI", "^NDX", "^GSPC"):
         val = wpe_res.get(sym) or (existing_us or {}).get(sym)
         if val:
             us_vals[sym] = val
@@ -2023,8 +2088,8 @@ def compute_left_side_cio_signal(
     else:
         idx_map = {
             "VOO": "^GSPC",
-            "QQQ": "^IXIC",
-            "TQQQ": "^IXIC",
+            "QQQ": "^NDX",
+            "TQQQ": "^NDX",
             "0050.TW": "0050.TW",
             "006208.TW": "0050.TW",
             "0052.TW": "0052.TW",
@@ -2034,8 +2099,9 @@ def compute_left_side_cio_signal(
             has_own_pe_anchor = True
             pe_diff = float(pe_ref.get("diffPct") or 0.0)
             score += _clamp(-pe_diff * 0.42, -6.0, 7.5)
-            avg_anchor = pe_ref.get("avg5yPe") or pe_ref.get("avg3yPe")
-            val_note = f"指數PE {pe_ref['currentPe']:.1f}x(5年均{avg_anchor:.1f}x)"
+            avg_anchor = pe_ref.get("avg10yPe") or pe_ref.get("avg5yPe") or pe_ref.get("avg3yPe")
+            anchor_lbl = "10年均" if pe_ref.get("avg10yPe") else "5年均"
+            val_note = f"指數TTM PE {pe_ref['currentPe']:.1f}x({anchor_lbl}{avg_anchor:.1f}x)"
 
     if fwd_pe is not None and isinstance(fwd_pe, (int, float)) and fwd_pe > 0:
         if fwd_pe <= 16.0 and not broken_trend:
@@ -2561,7 +2627,7 @@ def build_cio_advisory(
     vix = float(vix_q.get("price") or 18.0)
     vix_chg = float(vix_q.get("changePct") or 0.0)
     spx_chg = float(i_map.get("^GSPC", {}).get("changePct") or 0.0)
-    ixic_chg = float(i_map.get("^IXIC", {}).get("changePct") or 0.0)
+    ixic_chg = float((i_map.get("^NDX") or i_map.get("^IXIC") or {}).get("changePct") or 0.0)
     boxx_p = float(s_map.get("BOXX", {}).get("price") or 119.0)
     oil_q = s_map.get("CL=F", {})
     oil_p = float(oil_q.get("price") or 0.0)
@@ -2572,13 +2638,13 @@ def build_cio_advisory(
     macro_tag = ""
     if cnn_s is not None:
         macro_tag += f"CNN 恐懼貪婪指數報 {float(cnn_s):.0f}（{cnn_zh}）"
-    if spx_pe.get("currentPe") and (spx_pe.get("avg5yPe") or spx_pe.get("avg3yPe")):
+    if spx_pe.get("currentPe") and (spx_pe.get("avg10yPe") or spx_pe.get("avg5yPe") or spx_pe.get("avg3yPe")):
         sep = "、" if macro_tag else ""
+        spx_avg10 = spx_pe.get("avg10yPe")
         spx_avg5 = spx_pe.get("avg5yPe") or spx_pe.get("avg3yPe")
-        spx_avg3 = spx_pe.get("avg3yPe")
         erp_txt = f"、ERP {spx_pe['erpPct']:+.1f}%" if spx_pe.get("erpPct") is not None else ""
-        ref_txt = f"5年均 {spx_avg5:.1f}x / 3年均 {spx_avg3:.1f}x" if spx_avg3 else f"5年均 {spx_avg5:.1f}x"
-        macro_tag += f"{sep}標普 PE {spx_pe['currentPe']:.1f}x（{ref_txt}{erp_txt}，{spx_pe['status']}）"
+        ref_txt = f"10年均 {spx_avg10:.1f}x / 5年均 {spx_avg5:.1f}x" if spx_avg10 else f"5年均 {spx_avg5:.1f}x"
+        macro_tag += f"{sep}標普 TTM PE {spx_pe['currentPe']:.1f}x（{ref_txt}{erp_txt}，{spx_pe['status']}）"
     macro_prefix = f"{macro_tag}。" if macro_tag else ""
 
     # 1. Macro & Volatility Regime Verdict (left-side dip-buyer framework)
@@ -3253,7 +3319,7 @@ TW_INDICES = [
         "cnbcSymbol": ".TWII",
         "displaySymbol": "TAIEX",
         "name": "台股加權指數",
-        "enName": "TAIEX Weighted Index",
+        "enName": "TAIEX",
         "openMin": 9 * 60,
         "closeMin": 13 * 60 + 30,
         "openHm": "09:00",
@@ -3265,7 +3331,7 @@ TW_INDICES = [
         "cnbcSymbol": ".N225",
         "displaySymbol": "N225",
         "name": "日經 225 指數",
-        "enName": "Nikkei 225 Index (Japan)",
+        "enName": "Nikkei 225 (JP)",
         "openMin": 8 * 60,
         "closeMin": 14 * 60 + 30,
         "lunchStartMin": 10 * 60 + 32,
@@ -3279,7 +3345,7 @@ TW_INDICES = [
         "cnbcSymbol": ".KS11",
         "displaySymbol": "KOSPI",
         "name": "韓國綜合指數",
-        "enName": "KOSPI Index (South Korea)",
+        "enName": "KOSPI (KR)",
         "openMin": 8 * 60,
         "closeMin": 14 * 60 + 30,
         "openHm": "08:00",
@@ -4300,11 +4366,11 @@ def build_tw_cio_advisory(
     taiex_chg = taiex.get("changePct", 0.0)
     tw_pe = tw_index_vals.get("^TWII") or {}
     pe_prefix = ""
-    if tw_pe.get("currentPe") and (tw_pe.get("avg5yPe") or tw_pe.get("avg3yPe")):
+    if tw_pe.get("currentPe") and (tw_pe.get("avg10yPe") or tw_pe.get("avg5yPe") or tw_pe.get("avg3yPe")):
+        tw_avg10 = tw_pe.get("avg10yPe")
         tw_avg5 = tw_pe.get("avg5yPe") or tw_pe.get("avg3yPe")
-        tw_avg3 = tw_pe.get("avg3yPe")
-        ref_txt = f"5年均 {tw_avg5:.1f}x / 3年均 {tw_avg3:.1f}x" if tw_avg3 else f"5年均 {tw_avg5:.1f}x"
-        pe_prefix = f"台股大盤 PE 報 {tw_pe['currentPe']:.1f}x（{ref_txt}，{tw_pe['status']}）"
+        ref_txt = f"10年均 {tw_avg10:.1f}x / 5年均 {tw_avg5:.1f}x" if tw_avg10 else f"5年均 {tw_avg5:.1f}x"
+        pe_prefix = f"台股大盤 TTM PE 報 {tw_pe['currentPe']:.1f}x（{ref_txt}，{tw_pe['status']}）"
     if cnn_fg.get("score") is not None:
         sep = "、" if pe_prefix else ""
         pe_prefix += f"{sep}美股 CNN 恐懼貪婪 {float(cnn_fg['score']):.0f}（{cnn_fg.get('ratingZh', '')}）"
@@ -4437,7 +4503,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
     all_symbols = us_all_syms + tw_all_syms
 
     us_cnbc_map_cfg = {
-        "^DJI": ".DJI", "^IXIC": ".IXIC", "^GSPC": ".SPX",
+        "^DJI": ".DJI", "^NDX": ".NDX", "^IXIC": ".IXIC", "^GSPC": ".SPX",
         "YM=F": "@DJ.1", "NQ=F": "@ND.1", "ES=F": "@SP.1",
         "CL=F": "@CL.1", "^VIX": ".VIX",
     }
