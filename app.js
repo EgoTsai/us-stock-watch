@@ -977,7 +977,7 @@
     const isTw = state.market === "tw";
     const tzTag = isTw ? "TW" : "ET";
     const ruleTag = isTw ? "漲紅跌綠" : "漲綠跌紅";
-    const sessionDate = indices[0].sessionDate || "";
+    const sessionDate = indices.reduce((mx, x) => ((x.sessionDate || "") > mx ? x.sessionDate : mx), "") || indices[0].sessionDate || "";
     const usInRegWindow = !isTw && getEtSessionCodeNow() === "REGULAR";
     const getIdxSess = (idx) => {
       if (isTw) {
@@ -1063,10 +1063,54 @@
     });
   }
 
+  function sanitizeIndexChartPoints(rawPts, isTw, openHm, closeHm) {
+    if (!Array.isArray(rawPts) || rawPts.length === 0) return [];
+    const valid = [];
+    for (const p of rawPts) {
+      if (!p || !Number.isFinite(Number(p.p)) || Number(p.p) <= 0) continue;
+      const t = Number(p.t) || 0;
+      const et = String(p.et || "").trim();
+      const dateStr = t > 1e8 ? (isTw ? formatTwDateStr(t * 1000) : formatEtDateStr(t * 1000)) : "";
+      valid.push({ t, et, p: Number(p.p), dateStr });
+    }
+    if (valid.length === 0) return [];
+
+    // Keep strictly the latest trading date so previous day's full curve NEVER mixes with today's open!
+    let latestDate = "";
+    for (const v of valid) {
+      if (v.dateStr && v.dateStr > latestDate) latestDate = v.dateStr;
+    }
+    const dayPts = latestDate ? valid.filter((v) => !v.dateStr || v.dateStr === latestDate) : valid;
+
+    dayPts.sort((a, b) => {
+      if (a.t && b.t && a.t !== b.t) return a.t - b.t;
+      const ma = hmToMinutes(a.et) ?? 0;
+      const mb = hmToMinutes(b.et) ?? 0;
+      return ma - mb;
+    });
+
+    // Enforce monotonically non-decreasing session minutes so X never slashes backwards
+    const clean = [];
+    let lastMin = -1;
+    for (const pt of dayPts) {
+      const m = parseSessionMinutesFromOpen(pt.et, openHm, closeHm);
+      if (m !== null) {
+        if (m < lastMin) continue;
+        if (m === lastMin && clean.length > 0) {
+          clean[clean.length - 1] = { t: pt.t, et: pt.et, p: pt.p };
+          continue;
+        }
+        lastMin = m;
+      }
+      clean.push({ t: pt.t, et: pt.et, p: pt.p });
+    }
+    return clean;
+  }
+
   function drawSingleIndexChart(canvas, tooltip, idxData, hoverIndex = null) {
-    const pts = idxData.points || [];
+    const rawPts = idxData.points || [];
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height || pts.length < 2) return;
+    if (!rect.width || !rect.height || rawPts.length < 2) return;
 
     const isTw = state.market === "tw" || idxData.tzLabel === "TW";
     const asianSess = isTw ? getAsianIndexSessionState(idxData.symbol) : null;
@@ -1081,6 +1125,9 @@
     const openMins = hmToMinutes(openHm) ?? (isTw ? 540 : 570);
     const closeMins = hmToMinutes(closeHm) ?? (isTw ? 810 : 960);
     const totalSessionMins = Math.max(60, closeMins - openMins);
+
+    const pts = sanitizeIndexChartPoints(rawPts, isTw, openHm, closeHm);
+    if (pts.length < 2) return;
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
@@ -1218,24 +1265,30 @@
       tooltip.style.opacity = "0";
     }
 
+    canvas.__chartState = { pts, xAt, idxData, tooltip };
     if (!canvas.dataset.bound) {
       canvas.dataset.bound = "1";
       const handleMove = (clientX) => {
+        const st = canvas.__chartState;
+        if (!st || !st.pts.length) return;
         const r = canvas.getBoundingClientRect();
         const relX = Math.max(0, Math.min(r.width, clientX - r.left));
         let bestIdx = 0;
         let bestDist = Infinity;
-        for (let k = 0; k < pts.length; k++) {
-          const d = Math.abs(xAt(k) - relX);
+        for (let k = 0; k < st.pts.length; k++) {
+          const d = Math.abs(st.xAt(k) - relX);
           if (d < bestDist) {
             bestDist = d;
             bestIdx = k;
           }
         }
-        drawSingleIndexChart(canvas, tooltip, idxData, bestIdx);
+        drawSingleIndexChart(canvas, st.tooltip, st.idxData, bestIdx);
       };
       canvas.addEventListener("mousemove", (e) => handleMove(e.clientX));
-      canvas.addEventListener("mouseleave", () => drawSingleIndexChart(canvas, tooltip, idxData, null));
+      canvas.addEventListener("mouseleave", () => {
+        const st = canvas.__chartState;
+        if (st) drawSingleIndexChart(canvas, st.tooltip, st.idxData, null);
+      });
       canvas.addEventListener(
         "touchmove",
         (e) => {
@@ -1243,7 +1296,10 @@
         },
         { passive: true }
       );
-      canvas.addEventListener("touchend", () => drawSingleIndexChart(canvas, tooltip, idxData, null));
+      canvas.addEventListener("touchend", () => {
+        const st = canvas.__chartState;
+        if (st) drawSingleIndexChart(canvas, st.tooltip, st.idxData, null);
+      });
     }
   }
 
@@ -3457,6 +3513,285 @@
     return String(extType || "").toUpperCase().includes("PRE") ? "盤前" : "盤後";
   }
 
+  function toCnyesTwSymbol(sym) {
+    const u = String(sym || "").trim().toUpperCase();
+    if (u === "^TWII") return "TWS:TSE01:INDEX";
+    if (u.endsWith(".TW")) return `TWS:${u.slice(0, -3)}:STOCK`;
+    if (u.endsWith(".TWO")) return `TWS:${u.slice(0, -4)}:STOCK`;
+    return "";
+  }
+
+  /**
+   * Fetch 0-second real-time Taiwan quotes directly in browser from Cnyes API (CORS *).
+   * Covers TAIEX (^TWII), all TWSE listed stocks/ETFs (.TW), and TPEX OTC stocks (.TWO).
+   */
+  async function fetchCnyesTwQuotesMap(symbols) {
+    const cnyesToOrig = new Map();
+    const reqSyms = [];
+    for (const sym of symbols || []) {
+      const cs = toCnyesTwSymbol(sym);
+      if (!cs || cnyesToOrig.has(cs)) continue;
+      cnyesToOrig.set(cs, sym);
+      reqSyms.push(cs);
+    }
+    if (!reqSyms.length) return new Map();
+
+    const out = new Map();
+    // Batch up to 35 symbols per request to keep URL concise
+    const batches = [];
+    for (let i = 0; i < reqSyms.length; i += 35) {
+      batches.push(reqSyms.slice(i, i + 35));
+    }
+    await Promise.all(
+      batches.map(async (batch) => {
+        try {
+          const url = `https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${encodeURIComponent(batch.join(","))}?_=${Date.now()}`;
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 4500);
+          const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!resp.ok) return;
+          const payload = await resp.json();
+          const rows = Array.isArray(payload?.data) ? payload.data : [];
+          for (const row of rows) {
+            if (!row || typeof row !== "object") continue;
+            const cs = String(row["0"] || row["800013"] || "").trim();
+            const origSym = cnyesToOrig.get(cs);
+            if (!origSym) continue;
+            const last = parseCnbcNum(row["6"]);
+            if (last === null || last <= 0) continue;
+            const prev = parseCnbcNum(row["21"]);
+            const open = parseCnbcNum(row["19"]);
+            const high = parseCnbcNum(row["12"]);
+            const low = parseCnbcNum(row["13"]);
+            const change = parseCnbcNum(row["11"]);
+            const changePct = parseCnbcNum(row["56"]);
+            const ts = Number(row["200007"]) || 0;
+            out.set(origSym, {
+              last,
+              prev: prev !== null && prev > 0 ? prev : null,
+              open: open !== null && open > 0 ? open : null,
+              high: high !== null && high > 0 ? high : null,
+              low: low !== null && low > 0 ? low : null,
+              change,
+              changePct,
+              ts: ts > 1e8 ? Math.floor(ts) : 0,
+            });
+          }
+        } catch {
+          // ignore Cnyes transient error; CNBC fallback handles it
+        }
+      })
+    );
+    return out;
+  }
+
+  /**
+   * Fetch 0-second real-time 5-minute TAIEX intraday bars from Cnyes (CORS *).
+   */
+  async function fetchCnyesTwIndexBars(closePrice, prevClose, lastTimeTw, isLive, quoteTs) {
+    try {
+      const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?symbol=TWS:TSE01:INDEX&resolution=5&quote=1&_=${Date.now()}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return null;
+      const payload = await resp.json();
+      const d = payload?.data;
+      const tArr = Array.isArray(d?.t) ? d.t : [];
+      const cArr = Array.isArray(d?.c) ? d.c : [];
+      if (!tArr.length || tArr.length !== cArr.length) return null;
+
+      const byDate = new Map();
+      for (let i = 0; i < tArr.length; i++) {
+        const ts = Number(tArr[i]);
+        const cVal = Number(cArr[i]);
+        if (!Number.isFinite(ts) || ts < 1e8 || !Number.isFinite(cVal) || cVal <= 0) continue;
+        const dStr = formatTwDateStr(ts * 1000);
+        const hm = formatTwHmStr(ts * 1000);
+        const mins = hmToMinutes(hm);
+        if (mins === null || mins < 540 || mins > 815) continue;
+        if (!byDate.has(dStr)) byDate.set(dStr, []);
+        byDate.get(dStr).push({ t: Math.floor(ts), et: hm, p: round2(cVal) });
+      }
+      if (!byDate.size) return null;
+
+      const sortedDates = Array.from(byDate.keys()).sort();
+      const chosenDate = sortedDates[sortedDates.length - 1];
+      const pts = sanitizeIndexChartPoints(byDate.get(chosenDate) || [], true, "09:00", "13:30");
+      if (!pts.length) return null;
+
+      const liveDate = quoteTs ? formatTwDateStr(quoteTs * 1000) : chosenDate;
+      if (isLive && closePrice > 0 && liveDate === chosenDate) {
+        const tail = pts[pts.length - 1];
+        const liveHm = lastTimeTw || formatTwHmStr((quoteTs || Math.floor(Date.now() / 1000)) * 1000);
+        const liveM = hmToMinutes(liveHm);
+        const tailM = hmToMinutes(tail.et);
+        if (liveM !== null && (tailM === null || liveM >= tailM)) {
+          if (tail.et === liveHm) {
+            tail.p = round2(closePrice);
+            if (quoteTs) tail.t = quoteTs;
+          } else {
+            pts.push({ t: Math.max(quoteTs || 0, tail.t + 60), et: liveHm, p: round2(closePrice) });
+          }
+        }
+        if (pts.length === 1) {
+          pts.unshift({ t: pts[0].t - 60, et: "09:00", p: round2(prevClose || closePrice) });
+        }
+      }
+      return { sessionDate: chosenDate, points: pts };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Fetch clean single-day 5M intraday bars for Asian indices (^N225, ^KS11, ^TWII fallback)
+   * from CNBC Harmony (CORS *), converting timestamps to Asia/Taipei, filtering out weekend flat ticks,
+   * and correcting CNBC's +20min KOSPI publishing timestamp offset so charts draw cleanly left-to-right.
+   */
+  async function fetchCnbcAsianIndexBars(cnbcSym, origSym, targetDateStr, closePrice, prevClose, lastTimeTw, isLive, quoteTs) {
+    try {
+      const startYmd = formatEtDateStr(Date.now() - 4 * 86400_000).replace(/-/g, "");
+      const endYmd = formatEtDateStr(Date.now() + 86400_000).replace(/-/g, "");
+      const url = `https://ts-api.cnbc.com/harmony/app/bars/${encodeURIComponent(cnbcSym)}/5M/${startYmd}000000/${endYmd}235959/adjusted/EST5EDT.json?_=${Date.now()}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const rawBars = data?.barData?.priceBars;
+      if (!Array.isArray(rawBars) || !rawBars.length) return null;
+
+      const openHm = origSym === "^TWII" ? "09:00" : "08:00";
+      const closeHm = origSym === "^TWII" ? "13:30" : "14:30";
+      const openM = hmToMinutes(openHm);
+      const closeM = hmToMinutes(closeHm);
+
+      // Group raw bars by Asia/Taipei weekday date first
+      const rawByDate = new Map();
+      for (const b of rawBars) {
+        const ms = Number(b.tradeTimeinMills);
+        const closeVal = Number.parseFloat(b.close);
+        if (!Number.isFinite(ms) || ms < 1e11 || !Number.isFinite(closeVal) || closeVal <= 0) continue;
+        const dStr = formatTwDateStr(ms);
+        const dow = new Date(`${dStr}T12:00:00Z`).getUTCDay();
+        if (dow === 0 || dow === 6) continue;
+        const hm = formatTwHmStr(ms);
+        const mins = hmToMinutes(hm);
+        if (mins === null) continue;
+        // Allow up to +25m tolerance before shift detection (CNBC KOSPI timestamps are shifted +20m)
+        if (mins < openM || mins > closeM + 25) continue;
+        if (!rawByDate.has(dStr)) rawByDate.set(dStr, []);
+        rawByDate.get(dStr).push({
+          t: Math.floor(ms / 1000),
+          et: hm,
+          mins,
+          p: round2(closeVal),
+          hi: parseCnbcNum(b.high),
+          lo: parseCnbcNum(b.low),
+        });
+      }
+      if (!rawByDate.size) return null;
+
+      const sortedDates = Array.from(rawByDate.keys()).sort();
+      const chosenDate = targetDateStr && rawByDate.has(targetDateStr) ? targetDateStr : sortedDates[sortedDates.length - 1];
+      let dayBars = (rawByDate.get(chosenDate) || []).sort((a, b) => a.t - b.t);
+      if (!dayBars.length) return null;
+
+      // CNBC KOSPI (.KS11) 5M bar timestamps are emitted at 20-min-delayed publishing time (08:20 TW instead of 08:00 TW)
+      let shiftSec = 0;
+      if (origSym === "^KS11" && dayBars[0].mins >= 498 && dayBars[0].mins <= 502) {
+        shiftSec = -20 * 60;
+      }
+
+      const shifted = [];
+      let barHigh = 0;
+      let barLow = Infinity;
+      for (const b of dayBars) {
+        const adjT = b.t + shiftSec;
+        const adjHm = formatTwHmStr(adjT * 1000);
+        const adjM = hmToMinutes(adjHm);
+        if (adjM === null || adjM < openM || adjM > closeM + 5) continue;
+        if (b.hi !== null && b.hi > barHigh) barHigh = b.hi;
+        if (b.lo !== null && b.lo > 0 && b.lo < barLow) barLow = b.lo;
+        shifted.push({ t: adjT, et: adjHm, p: b.p });
+      }
+
+      const pts = sanitizeIndexChartPoints(shifted, true, openHm, closeHm);
+      if (!pts.length) return null;
+
+      const latestBar = pts[pts.length - 1];
+      const quoteDateMatch = !targetDateStr || chosenDate === targetDateStr;
+      if (isLive && quoteDateMatch && closePrice > 0) {
+        const liveM = hmToMinutes(lastTimeTw);
+        const tailM = hmToMinutes(latestBar.et);
+        // Only append restQuote tip if it is at or after the latest 5M bar (never draw backwards!)
+        if (liveM !== null && (tailM === null || liveM > tailM)) {
+          pts.push({ t: Math.max(quoteTs || 0, latestBar.t + 60), et: lastTimeTw, p: round2(closePrice) });
+        } else if (liveM !== null && tailM !== null && liveM === tailM) {
+          latestBar.p = round2(closePrice);
+        }
+        if (pts.length === 1) {
+          pts.unshift({ t: pts[0].t - 60, et: openHm, p: round2(prevClose || closePrice) });
+        }
+      }
+
+      return {
+        sessionDate: chosenDate,
+        points: pts,
+        latestBarTs: latestBar.t,
+        latestBarHm: latestBar.et,
+        latestBarPrice: latestBar.p,
+        barHigh: barHigh > 0 ? round2(barHigh) : null,
+        barLow: Number.isFinite(barLow) && barLow > 0 ? round2(barLow) : null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function appendOrResetIndexLivePoint(idxObj, isTw, targetDate, prevSessionDate, liveHm, liveTs, openHm, isLive = true) {
+    const sameDay = Boolean(targetDate && prevSessionDate && targetDate === prevSessionDate);
+    const existingPts = Array.isArray(idxObj.points) ? idxObj.points : [];
+    const lastExistingDate =
+      existingPts.length > 0 && existingPts[existingPts.length - 1]?.t > 1e8
+        ? isTw
+          ? formatTwDateStr(existingPts[existingPts.length - 1].t * 1000)
+          : formatEtDateStr(existingPts[existingPts.length - 1].t * 1000)
+        : prevSessionDate;
+    const isNewDay = Boolean(targetDate && lastExistingDate && targetDate > lastExistingDate);
+
+    if (isNewDay || existingPts.length < 2) {
+      // Fresh trading day! Reset points cleanly instead of appending onto yesterday's close (prevents diagonal slash!)
+      const nowSec = liveTs || Math.floor(Date.now() / 1000);
+      const openPt = { t: nowSec - 60, et: openHm, p: round2(idxObj.prevClose || idxObj.close) };
+      const curPt = { t: nowSec, et: liveHm, p: idxObj.close };
+      idxObj.points = openPt.et === curPt.et ? [openPt, { ...curPt, t: nowSec + 1 }] : [openPt, curPt];
+      return true;
+    }
+
+    if (!sameDay || !isLive) return false;
+    const tail = existingPts[existingPts.length - 1];
+    const tailM = hmToMinutes(tail.et);
+    const liveM = hmToMinutes(liveHm);
+    if (liveM !== null && tailM !== null && liveM < tailM) {
+      // Never append an earlier time-of-day after a later bar!
+      return false;
+    }
+    if (Math.abs(tail.p - idxObj.close) > 0.005 || tail.et !== liveHm) {
+      if (tail.et === liveHm) {
+        tail.p = idxObj.close;
+        tail.t = liveTs || tail.t;
+      } else {
+        existingPts.push({ t: Math.max(liveTs || 0, (tail.t || 0) + 60), et: liveHm, p: idxObj.close });
+      }
+    }
+    return false;
+  }
+
   async function applyRealtimeBrowserQuotes(quotesObj, options = {}) {
     if (!quotesObj || typeof quotesObj !== "object") return false;
     const { fetchBars = true, marketOverride = null } = options;
@@ -3488,26 +3823,40 @@
         encodeURIComponent(expandedSyms.join("|")) +
         `&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1&_=${Date.now()}`;
 
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 4500);
-      const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!resp.ok) return false;
+      // For Taiwan market, fetch 0-second Cnyes live quotes in parallel with CNBC (CNBC covers JP/KR + fallback)!
+      const cnyesPromise = isTw
+        ? fetchCnyesTwQuotesMap([...idxList.map((x) => x.symbol), ...watchList.map((x) => x.symbol)])
+        : Promise.resolve(new Map());
 
-      const payload = await resp.json();
-      const rawQuotes = payload?.FormattedQuoteResult?.FormattedQuote;
-      if (!Array.isArray(rawQuotes) || !rawQuotes.length) return false;
+      const cnbcPromise = (async () => {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 4500);
+          const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!resp.ok) return new Map();
+          const payload = await resp.json();
+          const rawQuotes = payload?.FormattedQuoteResult?.FormattedQuote;
+          const map = new Map();
+          if (Array.isArray(rawQuotes)) {
+            for (const rq of rawQuotes) {
+              if (rq?.symbol) map.set(String(rq.symbol).toUpperCase(), rq);
+            }
+          }
+          return map;
+        } catch {
+          return new Map();
+        }
+      })();
 
-      const qBySym = new Map();
-      for (const rq of rawQuotes) {
-        if (rq?.symbol) qBySym.set(String(rq.symbol).toUpperCase(), rq);
-      }
+      const [cnyesBySym, qBySym] = await Promise.all([cnyesPromise, cnbcPromise]);
+      if (!qBySym.size && !cnyesBySym.size) return false;
 
       let anyUpdated = false;
       const etSessionNow = getEtSessionCodeNow();
       const inRegularWindow = isTw ? isTwRegularSessionNow() : etSessionNow === "REGULAR";
 
-      // 1. Update Three Major Indices (US or TW) + US Index Futures (YM / NQ / ES)
+      // 1. Update Three Major Indices (US or TW/JP/KR) + US Index Futures (YM / NQ / ES)
       const barTasks = [];
       const futSessNow = !isTw ? getUsFuturesSessionStatus() : null;
       for (const idxObj of idxList) {
@@ -3552,6 +3901,81 @@
           }
         }
 
+        const prevSessionDate = idxObj.sessionDate || "";
+        const defaultOpenHm = isTw ? (idxObj.symbol === "^TWII" ? "09:00" : "08:00") : "09:30";
+        const fallbackCloseHm = idxObj.closeHm || (isTw ? (idxObj.symbol === "^TWII" ? "13:30" : "14:30") : "16:00");
+        const asianSt = isTw ? getAsianIndexSessionState(idxObj.symbol) : null;
+        const idxInRegWin = isTw ? Boolean(asianSt?.isLive) : etSessionNow === "REGULAR";
+        const idxInLunch = Boolean(asianSt?.inLunch);
+
+        // 1A. Primary 0-second live TAIEX path via Cnyes (never 20-min delayed!)
+        const cnyesQ = isTw ? cnyesBySym.get(idxObj.symbol) : null;
+        if (cnyesQ && cnyesQ.last > 0) {
+          const regPrice = cnyesQ.last;
+          const regTs = cnyesQ.ts || Math.floor(Date.now() / 1000);
+          const regMs = regTs * 1000;
+          const cnyesDate = formatTwDateStr(regMs);
+          const cnyesHm = formatTwHmStr(regMs);
+          const isFreshTick = Date.now() - regMs < 45 * 60 * 1000;
+          const isLive = idxInRegWin && isFreshTick;
+          const prevC = cnyesQ.prev || idxObj.prevClose || regPrice;
+          const chg = cnyesQ.change !== null ? cnyesQ.change : regPrice - prevC;
+          const chgPct = cnyesQ.changePct !== null ? cnyesQ.changePct : prevC ? (chg / prevC) * 100 : 0;
+
+          if (regTs >= (idxObj.quoteTs || 0) - 5 || cnyesDate > prevSessionDate || idxObj.isLive !== isLive) {
+            const rolledDay = cnyesDate > prevSessionDate;
+            idxObj.close = round2(regPrice);
+            idxObj.prevClose = round2(prevC);
+            idxObj.change = round2(chg);
+            idxObj.changePct = round2(chgPct);
+            idxObj.high = round2(
+              cnyesQ.high !== null && cnyesQ.high > 0
+                ? Math.max(cnyesQ.high, regPrice)
+                : rolledDay
+                ? regPrice
+                : Math.max(idxObj.high || regPrice, regPrice)
+            );
+            idxObj.low = round2(
+              cnyesQ.low !== null && cnyesQ.low > 0
+                ? Math.min(cnyesQ.low, regPrice)
+                : rolledDay
+                ? regPrice
+                : Math.min(idxObj.low || regPrice, regPrice)
+            );
+            idxObj.isUp = idxObj.change >= 0;
+            idxObj.sessionDate = cnyesDate;
+            idxObj.isLive = isLive;
+            idxObj.inLunch = idxInLunch;
+            idxObj.statusLabel = isLive ? "盤中即時" : "收盤";
+            idxObj.lastTimeET = isLive ? cnyesHm : fallbackCloseHm;
+            idxObj.quoteTs = regTs;
+            anyUpdated = true;
+
+            const didReset = appendOrResetIndexLivePoint(
+              idxObj,
+              true,
+              cnyesDate,
+              prevSessionDate,
+              cnyesHm,
+              regTs,
+              idxObj.openHm || defaultOpenHm,
+              isLive
+            );
+            if (fetchBars || didReset || (idxObj.points || []).length < 3) {
+              barTasks.push(
+                fetchCnyesTwIndexBars(idxObj.close, idxObj.prevClose, idxObj.lastTimeET, isLive, regTs).then((barRes) => {
+                  if (barRes?.points?.length >= 2) {
+                    idxObj.sessionDate = barRes.sessionDate;
+                    idxObj.points = barRes.points;
+                  }
+                })
+              );
+            }
+          }
+          continue;
+        }
+
+        // 1B. CNBC quote path (US indices + JP ^N225 / KR ^KS11 + TW fallback)
         const cSym = (CNBC_INDEX_MAP[idxObj.symbol] || idxObj.symbol).toUpperCase();
         const cq = lookupCnbcQuote(qBySym, idxObj.symbol, cSym);
         if (!cq) continue;
@@ -3564,9 +3988,6 @@
 
         const mktStatus = String(cq.curmktstatus || "").toUpperCase();
         const isFreshTick = !ltInfo.isDateOnly && (!regMs || Date.now() - regMs < 45 * 60 * 1000);
-        const asianSt = isTw ? getAsianIndexSessionState(idxObj.symbol) : null;
-        const idxInRegWin = isTw ? Boolean(asianSt?.isLive) : etSessionNow === "REGULAR";
-        const idxInLunch = Boolean(asianSt?.inLunch);
         const isLive = mktStatus === "REG_MKT" && idxInRegWin && isFreshTick;
         const cnbcDate = ltInfo.isDateOnly
           ? ltInfo.dateStr
@@ -3575,7 +3996,6 @@
             ? formatTwDateStr(regMs)
             : formatEtDateStr(regMs)
           : idxObj.sessionDate;
-        const fallbackCloseHm = idxObj.closeHm || (isTw ? (idxObj.symbol === "^TWII" ? "13:30" : "14:30") : "16:00");
         const cnbcHm = regMs
           ? isTw
             ? formatTwHmStr(regMs)
@@ -3593,10 +4013,11 @@
 
         if (
           regTs >= (idxObj.quoteTs || 0) - 5 ||
-          cnbcDate > (idxObj.sessionDate || "") ||
+          cnbcDate > prevSessionDate ||
           idxObj.isLive !== isLive ||
           needsZeroChangeHeal
         ) {
+          const rolledDay = Boolean(cnbcDate && prevSessionDate && cnbcDate > prevSessionDate);
           const prevC = resolveCnbcPrevClose(regPrice, rawPrev, cnbcChg, idxObj.prevClose, isLive);
           const isUnchProtected =
             !isLive &&
@@ -3617,8 +4038,20 @@
           idxObj.prevClose = round2(prevC);
           idxObj.change = round2(chg);
           idxObj.changePct = round2(chgPct);
-          idxObj.high = round2(hi !== null && hi > 0 ? Math.max(hi, regPrice) : Math.max(idxObj.high || regPrice, regPrice));
-          idxObj.low = round2(lo !== null && lo > 0 ? Math.min(lo, regPrice) : Math.min(idxObj.low || regPrice, regPrice));
+          idxObj.high = round2(
+            hi !== null && hi > 0
+              ? Math.max(hi, regPrice)
+              : rolledDay
+              ? regPrice
+              : Math.max(idxObj.high || regPrice, regPrice)
+          );
+          idxObj.low = round2(
+            lo !== null && lo > 0
+              ? Math.min(lo, regPrice)
+              : rolledDay
+              ? regPrice
+              : Math.min(idxObj.low || regPrice, regPrice)
+          );
           idxObj.isUp = idxObj.change >= 0;
           idxObj.sessionDate = cnbcDate;
           idxObj.isLive = isLive;
@@ -3634,23 +4067,18 @@
           idxObj.quoteTs = regTs || idxObj.quoteTs || 0;
           anyUpdated = true;
 
-          if (isTw || !fetchBars) {
-            if (Array.isArray(idxObj.points) && idxObj.points.length >= 2) {
-              const tail = idxObj.points[idxObj.points.length - 1];
-              if (isLive) {
-                if (Math.abs(tail.p - idxObj.close) > 0.005 || tail.et !== cnbcHm) {
-                  if (tail.et === cnbcHm) {
-                    tail.p = idxObj.close;
-                    tail.t = regTs || tail.t;
-                  } else {
-                    idxObj.points.push({ t: regTs || tail.t + 60, et: cnbcHm, p: idxObj.close });
-                  }
-                }
-              } else {
-                tail.p = idxObj.close;
-              }
-            }
-          } else {
+          const didReset = appendOrResetIndexLivePoint(
+            idxObj,
+            isTw,
+            cnbcDate,
+            prevSessionDate,
+            cnbcHm,
+            regTs,
+            idxObj.openHm || defaultOpenHm,
+            isLive
+          );
+
+          if (!isTw && (fetchBars || didReset)) {
             barTasks.push(
               fetchCnbcIntradayIndexBars(cSym, cnbcDate, idxObj.close, idxObj.prevClose, idxObj.lastTimeET, isLive, regTs).then(
                 (barRes) => {
@@ -3669,11 +4097,103 @@
               )
             );
           }
+          if (isTw && (fetchBars || didReset || (idxObj.points || []).length < 3)) {
+            idxObj.__needAsianBarRefresh = true;
+          }
+        }
+
+        // Always allow Asian 5M bar refresh on scheduled bar ticks even when CNBC restQuote lags behind latest 5M bar
+        if (isTw && (idxObj.__needAsianBarRefresh || fetchBars || (idxObj.points || []).length < 3)) {
+          delete idxObj.__needAsianBarRefresh;
+          const todayTwStr = formatTwDateStr(Date.now());
+          barTasks.push(
+            fetchCnbcAsianIndexBars(
+              cSym,
+              idxObj.symbol,
+              idxInRegWin ? todayTwStr : cnbcDate,
+              idxObj.close,
+              idxObj.prevClose,
+              idxObj.lastTimeET,
+              isLive,
+              regTs
+            ).then((barRes) => {
+              if (barRes?.points?.length >= 2) {
+                const barRolledDay = Boolean(barRes.sessionDate && prevSessionDate && barRes.sessionDate > prevSessionDate);
+                idxObj.sessionDate = barRes.sessionDate;
+                idxObj.points = barRes.points;
+                anyUpdated = true;
+                // For ^N225 / ^KS11, CNBC Harmony 5M bars are often 15m fresher than delayed CNBC restQuote!
+                const barIsTodayLive = idxInRegWin && barRes.sessionDate === todayTwStr;
+                if (
+                  (isLive || barIsTodayLive) &&
+                  barRes.latestBarTs >= (idxObj.quoteTs || 0) &&
+                  barRes.latestBarPrice > 0
+                ) {
+                  if (barRolledDay && !isLive && idxObj.close > 0 && idxObj.sessionDate > prevSessionDate) {
+                    // Delayed restQuote was still yesterday's close -> use it as prevClose when Harmony already rolled to today!
+                    idxObj.prevClose = round2(idxObj.close);
+                  }
+                  idxObj.close = round2(barRes.latestBarPrice);
+                  idxObj.change = round2(idxObj.close - idxObj.prevClose);
+                  idxObj.changePct = round2(idxObj.prevClose ? (idxObj.change / idxObj.prevClose) * 100 : 0);
+                  idxObj.isUp = idxObj.change >= 0;
+                  idxObj.isLive = true;
+                  idxObj.statusLabel = "盤中即時";
+                  idxObj.lastTimeET = barRes.latestBarHm;
+                  idxObj.quoteTs = barRes.latestBarTs;
+                  if (barRes.barHigh) {
+                    idxObj.high = round2(
+                      barRolledDay ? Math.max(barRes.barHigh, idxObj.close) : Math.max(idxObj.high || 0, barRes.barHigh, idxObj.close)
+                    );
+                  }
+                  if (barRes.barLow) {
+                    idxObj.low = round2(
+                      barRolledDay ? Math.min(barRes.barLow, idxObj.close) : Math.min(idxObj.low || Infinity, barRes.barLow, idxObj.close)
+                    );
+                  }
+                }
+              }
+            })
+          );
         }
       }
 
-      // 2. Update Watchlist stocks/ETFs/futures (preserving fresher Yahoo Overnight quotes during 20:00-04:00 ET)
+      // 2. Update Watchlist stocks/ETFs/futures (Cnyes 0s real-time for TW; Yahoo Overnight + CNBC for US)
       for (const st of watchList) {
+        // 2A. Primary 0-second live TW stock/ETF path via Cnyes
+        const cnyesSt = isTw ? cnyesBySym.get(st.symbol) : null;
+        if (cnyesSt && cnyesSt.last > 0) {
+          const regPrice = cnyesSt.last;
+          const regTs = cnyesSt.ts || Math.floor(Date.now() / 1000);
+          const regMs = regTs * 1000;
+          const isFreshStockTick = Date.now() - regMs < 45 * 60 * 1000;
+          const isStockRegLive = inRegularWindow && isFreshStockTick;
+          const prevClose = cnyesSt.prev || st.prevClose || regPrice;
+          const regChg = cnyesSt.change !== null ? cnyesSt.change : regPrice - prevClose;
+          const regChgPct = cnyesSt.changePct !== null ? cnyesSt.changePct : prevClose ? (regChg / prevClose) * 100 : 0;
+
+          if (regTs >= (st.quoteTs || 0) - 5 || (isStockRegLive && st.session !== "盤中")) {
+            st.price = round2(regPrice);
+            st.prevClose = round2(prevClose);
+            st.regularPrice = round2(regPrice);
+            st.regularChangePct = round2(regChgPct);
+            st.change = round2(regChg);
+            st.changePct = round2(regChgPct);
+            st.extChangePct = null;
+            st.isUp = st.changePct >= 0;
+            st.session = isStockRegLive ? "盤中" : "收盤";
+            st.quoteTs = regTs;
+            st.updatedAt = formatTwShortStr(regMs);
+            if (cnyesSt.high !== null && cnyesSt.high > 0) st.dayHigh = round2(Math.max(cnyesSt.high, regPrice));
+            if (cnyesSt.low !== null && cnyesSt.low > 0) st.dayLow = round2(Math.min(cnyesSt.low, regPrice));
+            if (Array.isArray(st.sparkline) && st.sparkline.length >= 2) {
+              st.sparkline[st.sparkline.length - 1] = st.price;
+            }
+            anyUpdated = true;
+          }
+          continue;
+        }
+
         const cSym = (CNBC_STOCK_MAP[st.symbol] || st.symbol).toUpperCase();
         const cq = lookupCnbcQuote(qBySym, st.symbol, cSym);
         if (!cq) continue;
@@ -3955,12 +4475,27 @@
         footerSpans[0].textContent = `昨收 ${formatNumber(idx.prevClose)}`;
         footerSpans[1].textContent = `當日區間 ${formatNumber(idx.low)} – ${formatNumber(idx.high)}`;
       }
-      if (anyIdxMoved) {
+      if (idxIsLive || Math.abs(diff) > 0.004 || anyIdxMoved) {
         const canvas = document.getElementById(`index-canvas-${i}`);
         const tooltip = document.getElementById(`index-tooltip-${i}`);
         if (canvas) drawSingleIndexChart(canvas, tooltip, idx);
       }
     });
+
+    // Keep Indices section subtitle date & live clock synced in-place too
+    if (elIndicesSubtitle && indices.length > 0) {
+      const ruleTag = isTw ? "漲紅跌綠" : "漲綠跌紅";
+      const latestDate = indices.reduce((mx, x) => ((x.sessionDate || "") > mx ? x.sessionDate : mx), "") || indices[0].sessionDate || "";
+      const liveFirst = indices.find((x) => {
+        if (isTw) return Boolean(x.isLive) && Boolean(getAsianIndexSessionState(x.symbol)?.isLive);
+        return Boolean(x.isLive) && getEtSessionCodeNow() === "REGULAR";
+      });
+      if (liveFirst) {
+        elIndicesSubtitle.textContent = isTw
+          ? `交易日 ${latestDate} 亞股盤中即時 (${liveFirst.lastTimeET || ""} TW) · 5Y/3Y PE · ${ruleTag}`
+          : `交易日 ${latestDate} 盤中即時 (${liveFirst.lastTimeET || ""} ${tzTag}) · 5Y/3Y PE · ${ruleTag}`;
+      }
+    }
 
     // 2. Patch Watchlist rows (or cleanly re-render if actively sorting by price/change)
     const changedDirs = new Map();
@@ -5309,7 +5844,7 @@
       const workingQ = JSON.parse(JSON.stringify(mergedLiveData ? baseQ : state.quotesData));
       applyCustomWatchlist(workingQ, tickMarket);
       const cnbcUpdated = await applyRealtimeBrowserQuotes(workingQ, {
-        fetchBars: false,
+        fetchBars: state.fastTickCount % 6 === 0,
         marketOverride: tickMarket,
       });
       if (state.market !== tickMarket) return;

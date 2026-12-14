@@ -3565,11 +3565,105 @@ def fetch_cnbc_quote_map(cnbc_symbols: list[str]) -> dict[str, dict]:
         return {}
 
 
+def fetch_cnyes_tw_quote_map(tw_symbols: list[str]) -> dict[str, dict]:
+    """Fetch 0-second live Taiwan market quotes from Cnyes API (TAIEX, .TW, .TWO)."""
+    cnyes_to_sym: dict[str, str] = {}
+    cnyes_syms: list[str] = []
+    for sym in tw_symbols:
+        cs = ""
+        if sym == "^TWII":
+            cs = "TWS:TSE01:INDEX"
+        elif sym.endswith(".TW"):
+            cs = f"TWS:{sym[:-3]}:STOCK"
+        elif sym.endswith(".TWO"):
+            cs = f"TWS:{sym[:-4]}:STOCK"
+        if cs and cs not in cnyes_to_sym:
+            cnyes_to_sym[cs] = sym
+            cnyes_syms.append(cs)
+    if not cnyes_syms:
+        return {}
+
+    out: dict[str, dict] = {}
+    for i in range(0, len(cnyes_syms), 40):
+        chunk = cnyes_syms[i : i + 40]
+        url = (
+            "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/"
+            + urllib.parse.quote(",".join(chunk), safe=":,")
+            + f"?_={int(time.time() * 1000)}"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            raw = json.loads(urllib.request.urlopen(req, timeout=6).read().decode("utf-8"))
+            for row in raw.get("data") or []:
+                if not isinstance(row, dict):
+                    continue
+                cs = str(row.get("0") or "").strip()
+                sym = cnyes_to_sym.get(cs)
+                if not sym:
+                    continue
+                last_val = _parse_cnbc_float(row.get("6"))
+                if last_val is None or last_val <= 0:
+                    continue
+                prev_val = _parse_cnbc_float(row.get("21"))
+                hi_val = _parse_cnbc_float(row.get("12"))
+                lo_val = _parse_cnbc_float(row.get("13"))
+                ts_raw = row.get("200007")
+                ts_sec = int(float(ts_raw)) if ts_raw and float(ts_raw) > 1e8 else int(time.time())
+                out[sym] = {
+                    "last": last_val,
+                    "prev": prev_val if (prev_val is not None and prev_val > 0) else None,
+                    "high": hi_val if (hi_val is not None and hi_val > 0) else None,
+                    "low": lo_val if (lo_val is not None and lo_val > 0) else None,
+                    "ts": ts_sec,
+                }
+        except Exception as exc:
+            print(f"[warn] fetch_cnyes_tw_quote_map failed: {exc}", file=sys.stderr)
+    return out
+
+
+def fetch_cnyes_tw_index_bars() -> dict[str, list[tuple[int, float, float, float]]]:
+    """Fetch 0-second real-time 5M TAIEX intraday bars from Cnyes charting history."""
+    url = f"https://ws.api.cnyes.com/ws/api/v1/charting/history?symbol=TWS:TSE01:INDEX&resolution=5&quote=1&_={int(time.time() * 1000)}"
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    by_date: dict[str, list[tuple[int, float, float, float]]] = {}
+    try:
+        raw = json.loads(urllib.request.urlopen(req, timeout=6).read().decode("utf-8"))
+        d = raw.get("data") or {}
+        t_arr = d.get("t") or []
+        c_arr = d.get("c") or []
+        h_arr = d.get("h") or []
+        l_arr = d.get("l") or []
+        for i in range(min(len(t_arr), len(c_arr))):
+            ts = int(t_arr[i])
+            c = float(c_arr[i])
+            if ts < 1e8 or c <= 0:
+                continue
+            h = float(h_arr[i]) if i < len(h_arr) and h_arr[i] else c
+            l = float(l_arr[i]) if i < len(l_arr) and l_arr[i] else c
+            d_tw = dt.datetime.fromtimestamp(ts, TW_TZ)
+            if d_tw.weekday() >= 5:
+                continue
+            hm = d_tw.hour * 60 + d_tw.minute
+            if 9 * 60 <= hm <= 13 * 60 + 35:
+                d_key = d_tw.strftime("%Y-%m-%d")
+                by_date.setdefault(d_key, []).append((ts, c, h, l))
+        for d_key in by_date:
+            by_date[d_key].sort(key=lambda x: x[0])
+    except Exception as exc:
+        print(f"[warn] fetch_cnyes_tw_index_bars failed: {exc}", file=sys.stderr)
+    return by_date
+
+
 def fetch_twse_mis_quote_map(tw_symbols: list[str]) -> dict[str, dict]:
-    """Fetch official 5-second real-time quotes from TWSE MIS API for TAIEX & .TW securities."""
+    """Fetch 0-second live Taiwan quotes (Cnyes primary + TWSE MIS fallback for any missing symbols)."""
+    out = fetch_cnyes_tw_quote_map(tw_symbols)
+    missing = [s for s in tw_symbols if s not in out]
+    if not missing:
+        return out
+
     ex_chs: list[str] = []
     code_to_sym: dict[str, str] = {}
-    for sym in tw_symbols:
+    for sym in missing:
         if sym == "^TWII":
             ex_chs.append("tse_t00.tw")
             code_to_sym["t00"] = "^TWII"
@@ -3582,7 +3676,7 @@ def fetch_twse_mis_quote_map(tw_symbols: list[str]) -> dict[str, dict]:
             ex_chs.append(f"otc_{code}.tw")
             code_to_sym[code] = sym
     if not ex_chs:
-        return {}
+        return out
 
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
@@ -3603,7 +3697,6 @@ def fetch_twse_mis_quote_map(tw_symbols: list[str]) -> dict[str, dict]:
             + f"&json=1&delay=0&_={int(time.time() * 1000)}"
         )
         raw = json.loads(opener.open(url, timeout=6).read().decode("utf-8"))
-        out: dict[str, dict] = {}
         for row in raw.get("msgArray") or []:
             if not isinstance(row, dict):
                 continue
@@ -3629,7 +3722,7 @@ def fetch_twse_mis_quote_map(tw_symbols: list[str]) -> dict[str, dict]:
         return out
     except Exception as exc:
         print(f"[warn] fetch_twse_mis_quote_map failed: {exc}", file=sys.stderr)
-        return {}
+        return out
 
 
 def _parse_cnbc_float(val: object) -> float | None:
@@ -3642,6 +3735,67 @@ def _parse_cnbc_float(val: object) -> float | None:
         return float(s)
     except ValueError:
         return None
+
+
+def _parse_cnbc_ts(cq: dict) -> int:
+    raw = str(cq.get("last_time") or "").strip()
+    if not raw or len(raw) <= 10:
+        return 0
+    try:
+        return int(dt.datetime.fromisoformat(raw.replace("Z", "+00:00")).timestamp())
+    except Exception:
+        return 0
+
+
+def _append_or_reset_intraday_point(
+    idx_obj: dict,
+    tz: dt.tzinfo,
+    live_ts: int,
+    open_hm: str,
+) -> None:
+    """Safely append a live intraday point, resetting points on trading-day rollover and preventing backwards slashes."""
+    live_dt = dt.datetime.fromtimestamp(live_ts, tz)
+    live_date = live_dt.strftime("%Y-%m-%d")
+    live_hm = live_dt.strftime("%H:%M")
+    idx_obj["sessionDate"] = live_date
+    idx_obj["lastTimeET"] = live_hm
+
+    raw_pts = [p for p in (idx_obj.get("points") or []) if isinstance(p, dict) and p.get("p") is not None]
+    same_day_pts: list[dict] = []
+    for p in raw_pts:
+        t_val = int(p.get("t") or 0)
+        if t_val > 1e8 and dt.datetime.fromtimestamp(t_val, tz).strftime("%Y-%m-%d") == live_date:
+            same_day_pts.append(p)
+    same_day_pts.sort(key=lambda x: int(x.get("t") or 0))
+
+    # Enforce monotonically non-decreasing HH:MM within the session
+    pts: list[dict] = []
+    for p in same_day_pts:
+        hm = str(p.get("et") or "")
+        if pts and hm and str(pts[-1].get("et") or "") > hm:
+            continue
+        pts.append(p)
+
+    close_p = round(float(idx_obj["close"]), 2)
+    prev_p = round(float(idx_obj.get("prevClose") or close_p), 2)
+    if not pts:
+        open_pt = {"t": live_ts - 60, "et": open_hm, "p": prev_p}
+        cur_pt = {"t": live_ts, "et": live_hm, "p": close_p}
+        idx_obj["points"] = [open_pt, {"t": live_ts + 1, "et": live_hm, "p": close_p}] if open_hm == live_hm else [open_pt, cur_pt]
+        return
+
+    tail = pts[-1]
+    tail_hm = str(tail.get("et") or "")
+    if tail_hm and live_hm < tail_hm:
+        idx_obj["points"] = pts[-120:]
+        return
+
+    if tail_hm == live_hm:
+        tail["p"] = close_p
+        tail["t"] = max(int(tail.get("t") or 0), live_ts)
+    elif abs(float(tail.get("p") or 0) - close_p) > 0.005 or tail_hm != live_hm:
+        pts.append({"t": max(live_ts, int(tail.get("t") or 0) + 60), "et": live_hm, "p": close_p})
+    idx_obj["points"] = pts[-120:]
 
 
 def get_tw_market_session_overview() -> dict:
@@ -3711,20 +3865,33 @@ def build_tw_index_data(
             d_key = d_tw.strftime("%Y-%m-%d")
             by_date.setdefault(d_key, []).append((ts, float(c), float(h), float(l)))
 
+    if sym == "^TWII":
+        cnyes_bars = fetch_cnyes_tw_index_bars()
+        for d_key, c_list in cnyes_bars.items():
+            if c_list and (d_key not in by_date or len(c_list) >= len(by_date[d_key]) or c_list[-1][0] > by_date[d_key][-1][0]):
+                by_date[d_key] = c_list
+
     sorted_dates = sorted(by_date.keys())
     now_tw = dt.datetime.now(TW_TZ)
     today_key = now_tw.strftime("%Y-%m-%d")
     hm_now = now_tw.hour * 60 + now_tw.minute
 
     target_date = sorted_dates[-1] if sorted_dates else today_key
-    bars = by_date.get(target_date, [])
+    bars = sorted(by_date.get(target_date, []), key=lambda x: x[0])
     target_idx = sorted_dates.index(target_date) if target_date in sorted_dates else -1
     prev_bars = by_date[sorted_dates[target_idx - 1]] if target_idx > 0 else []
 
-    q_reg_time = int(tq.get("ts") or q.get("regularMarketTime") or 0)
+    q_reg_time = int(tq.get("ts") or _parse_cnbc_ts(cq) or q.get("regularMarketTime") or 0)
+    q_date = dt.datetime.fromtimestamp(q_reg_time, TW_TZ).strftime("%Y-%m-%d") if q_reg_time > 1e8 else ""
+    if q_date == today_key and target_date != today_key:
+        # Live quote rolled over to today while Yahoo 5m bars are still on previous trading day
+        prev_bars = bars
+        bars = []
+        target_date = today_key
+
     in_lunch = bool(lunch_start is not None and lunch_end is not None and lunch_start <= hm_now < lunch_end)
     is_live = bool(
-        (target_date == today_key or bool(tq))
+        (target_date == today_key or q_date == today_key)
         and now_tw.weekday() < 5
         and (open_min <= hm_now < close_min + 2)
         and not in_lunch
@@ -3799,14 +3966,31 @@ def build_tw_index_data(
     points = []
     for ts, c, _, _ in bars:
         t_tw = dt.datetime.fromtimestamp(ts, TW_TZ).strftime("%H:%M")
-        points.append({"t": ts, "et": t_tw, "p": round(c, 2)})
+        if points and t_tw < points[-1]["et"]:
+            continue
+        if points and points[-1]["et"] == t_tw:
+            points[-1]["p"] = round(c, 2)
+            points[-1]["t"] = ts
+        else:
+            points.append({"t": ts, "et": t_tw, "p": round(c, 2)})
 
     if is_live:
         live_ts = q_reg_time or int(now_tw.timestamp())
-        live_hm = dt.datetime.fromtimestamp(live_ts, TW_TZ).strftime("%H:%M")
-        if not points or abs(points[-1]["p"] - close_price) > 0.005 or points[-1]["et"] != live_hm:
-            points.append({"t": live_ts, "et": live_hm, "p": close_price})
-    elif points and abs(points[-1]["p"] - close_price) > 0.01 and not in_lunch:
+        live_dt = dt.datetime.fromtimestamp(live_ts, TW_TZ)
+        live_date = live_dt.strftime("%Y-%m-%d")
+        live_hm = live_dt.strftime("%H:%M")
+        if live_date == target_date:
+            if not points:
+                if open_hm != live_hm:
+                    points.append({"t": live_ts - 60, "et": open_hm, "p": prev_close})
+                points.append({"t": live_ts, "et": live_hm, "p": close_price})
+            elif live_hm >= points[-1]["et"]:
+                if points[-1]["et"] == live_hm:
+                    points[-1]["p"] = close_price
+                    points[-1]["t"] = max(points[-1]["t"], live_ts)
+                elif abs(points[-1]["p"] - close_price) > 0.005 or points[-1]["et"] != live_hm:
+                    points.append({"t": max(live_ts, points[-1]["t"] + 60), "et": live_hm, "p": close_price})
+    elif points and abs(points[-1]["p"] - close_price) > 0.01 and not in_lunch and close_hm >= points[-1]["et"]:
         points.append({"t": points[-1]["t"] + 60, "et": close_hm, "p": close_price})
 
     last_time_tw = points[-1]["et"] if points else (close_hm if not is_live else now_tw.strftime("%H:%M"))
@@ -4337,13 +4521,13 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         if lo_v is not None:
             idx_obj["low"] = round(min(float(lo_v), reg_p), 2)
         if is_live:
-            live_hm = dt.datetime.fromtimestamp(now_ts, NY_TZ).strftime("%H:%M")
-            idx_obj["lastTimeET"] = live_hm
             idx_obj["quoteTs"] = now_ts
-            pts = idx_obj.get("points") or []
-            if pts and (abs(pts[-1].get("p", 0) - idx_obj["close"]) > 0.005 or pts[-1].get("et") != live_hm):
-                pts.append({"t": now_ts, "et": live_hm, "p": idx_obj["close"]})
-                idx_obj["points"] = pts[-120:]
+            _append_or_reset_intraday_point(
+                idx_obj,
+                NY_TZ,
+                now_ts,
+                str(idx_obj.get("openHm") or "09:30"),
+            )
 
     # 2. Patch US watchlist (supports Overnight, Pre, Regular, Post)
     for st in us_payload.get("watchlist") or []:
@@ -4510,6 +4694,11 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
             last_p = float(q["regularMarketPrice"])
         if last_p is None or last_p <= 0:
             continue
+        cnbc_ts_val = _parse_cnbc_ts(cq)
+        q_ts = int(tq.get("ts") or cnbc_ts_val or q.get("regularMarketTime") or now_ts)
+        q_date = dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%Y-%m-%d")
+        idx_live = bool(idx_live and q_date == tw_today_str)
+
         cnbc_prev_val = _parse_cnbc_float(cq.get("previous_day_closing"))
         cnbc_chg_val = _parse_cnbc_float(cq.get("change"))
         raw_prev = tq.get("prev") or cnbc_prev_val
@@ -4522,7 +4711,6 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         )
         chg = last_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
-        q_ts = int(tq.get("ts") or q.get("regularMarketTime") or now_ts)
         idx_obj["close"] = round(last_p, 2)
         idx_obj["prevClose"] = round(prev_c, 2)
         idx_obj["change"] = round(chg, 2)
@@ -4532,8 +4720,6 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         idx_obj["inLunch"] = idx_lunch
         idx_obj["statusLabel"] = "盤中即時" if idx_live else ("午休 (11:30 復盤)" if idx_lunch else "收盤")
         idx_obj["quoteTs"] = q_ts
-        if idx_live:
-            idx_obj["sessionDate"] = tw_today_str
         hi_v = tq.get("high") or _parse_cnbc_float(cq.get("high"))
         lo_v = tq.get("low") or _parse_cnbc_float(cq.get("low"))
         if hi_v is not None and float(hi_v) > 0:
@@ -4541,12 +4727,12 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         if lo_v is not None and float(lo_v) > 0:
             idx_obj["low"] = round(min(float(lo_v), last_p), 2)
         if idx_live:
-            live_hm = dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%H:%M")
-            idx_obj["lastTimeET"] = live_hm
-            pts = idx_obj.get("points") or []
-            if pts and (abs(pts[-1].get("p", 0) - idx_obj["close"]) > 0.005 or pts[-1].get("et") != live_hm):
-                pts.append({"t": q_ts, "et": live_hm, "p": idx_obj["close"]})
-                idx_obj["points"] = pts[-120:]
+            _append_or_reset_intraday_point(
+                idx_obj,
+                TW_TZ,
+                q_ts,
+                str(icfg.get("openHm") or ("09:00" if sym == "^TWII" else "08:00")),
+            )
 
     for st in tw_payload.get("watchlist") or []:
         sym = st.get("symbol", "")
@@ -4572,7 +4758,8 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         )
         chg = last_p - prev_c
         chg_pct = (chg / prev_c * 100.0) if prev_c else 0.0
-        q_ts = int(tq.get("ts") or q.get("regularMarketTime") or now_ts)
+        q_ts = int(tq.get("ts") or _parse_cnbc_ts(cq) or q.get("regularMarketTime") or now_ts)
+        st_live = bool(tw_is_live and dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%Y-%m-%d") == tw_today_str)
         st["price"] = round(last_p, 2)
         st["prevClose"] = round(prev_c, 2)
         st["regularPrice"] = round(last_p, 2)
@@ -4580,7 +4767,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
         st["change"] = round(chg, 2)
         st["changePct"] = round(chg_pct, 2)
         st["isUp"] = chg_pct >= 0
-        st["session"] = "盤中" if tw_is_live else "收盤"
+        st["session"] = "盤中" if st_live else "收盤"
         st["quoteTs"] = q_ts
         st["updatedAt"] = dt.datetime.fromtimestamp(q_ts, TW_TZ).strftime("%m/%d %H:%M")
         hi_v = tq.get("high") or _parse_cnbc_float(cq.get("high")) or q.get("regularMarketDayHigh")

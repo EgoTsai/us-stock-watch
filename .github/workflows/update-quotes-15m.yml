@@ -101,8 +101,8 @@ jobs:
               echo "[ok] Published live quotes to branch live-data"
             fi
 
-            # Stay awake unless both US and TW markets are in full weekend closure
-            SHOULD_STAY_AWAKE=$(python3 -c 'import datetime as dt; from zoneinfo import ZoneInfo; n_et = dt.datetime.now(ZoneInfo("America/New_York")); n_tw = dt.datetime.now(ZoneInfo("Asia/Taipei")); us_wknd = (n_et.weekday() == 5 or (n_et.weekday() == 6 and n_et.hour * 60 + n_et.minute < 1050) or (n_et.weekday() == 4 and n_et.hour * 60 + n_et.minute >= 1215)); tw_open = (n_tw.weekday() < 5 and 510 <= (n_tw.hour * 60 + n_tw.minute) <= 840); print("0" if (us_wknd and not tw_open) else "1")')
+            # Stay awake unless both US and Asian (TW/JP/KR) markets are in full weekend closure
+            SHOULD_STAY_AWAKE=$(python3 -c 'import datetime as dt; from zoneinfo import ZoneInfo; n_et = dt.datetime.now(ZoneInfo("America/New_York")); n_tw = dt.datetime.now(ZoneInfo("Asia/Taipei")); us_wknd = (n_et.weekday() == 5 or (n_et.weekday() == 6 and n_et.hour * 60 + n_et.minute < 1050) or (n_et.weekday() == 4 and n_et.hour * 60 + n_et.minute >= 1215)); asia_open = (n_tw.weekday() < 5 and 475 <= (n_tw.hour * 60 + n_tw.minute) <= 880); print("0" if (us_wknd and not asia_open) else "1")')
 
             if [ "$SHOULD_STAY_AWAKE" = "0" ]; then
               echo "[sleep] US & TW markets in weekend closure; single sync done, exiting cleanly."
