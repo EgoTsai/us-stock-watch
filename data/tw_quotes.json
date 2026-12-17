@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-17T05:30:04.027453+00:00",
-  "updatedAtTW": "2026-12-17 13:30:04",
+  "generatedAt": "2026-12-17T06:41:40.240080+00:00",
+  "updatedAtTW": "2026-12-17 14:41:40",
   "refreshIntervalSeconds": 45,
   "marketSession": {
-    "statusText": "台股盤後定價交易 (13:30–14:30 TW)",
-    "sessionCode": "POST",
-    "etTime": "2026-12-17 00:30 ET",
-    "twTime": "2026-12-17 13:30 台灣時間"
+    "statusText": "台股已收盤 · 聚焦台積電ADR與美股連動",
+    "sessionCode": "CLOSED",
+    "etTime": "2026-12-17 01:41 ET",
+    "twTime": "2026-12-17 14:41 台灣時間"
   },
   "indices": [
     {
@@ -15,19 +15,19 @@
       "name": "台股加權指數",
       "enName": "TAIEX",
       "sessionDate": "2026-12-17",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "13:29",
+      "statusLabel": "收盤",
+      "lastTimeET": "13:30",
       "tzLabel": "TW",
       "openHm": "09:00",
       "midHm": "11:15",
       "closeHm": "13:30",
-      "quoteTs": 1797485395,
-      "close": 38366.72,
+      "quoteTs": 1797485595,
+      "close": 38267.23,
       "prevClose": 36866.52,
-      "change": 1500.2,
-      "changePct": 4.07,
+      "change": 1400.71,
+      "changePct": 3.8,
       "high": 38411.45,
       "low": 37487.85,
       "isUp": true,
@@ -40,7 +40,7 @@
         {
           "t": 1797469500,
           "et": "09:05",
-          "p": 38045.22
+          "p": 38042.22
         },
         {
           "t": 1797469800,
@@ -145,7 +145,27 @@
         {
           "t": 1797475800,
           "et": "10:50",
-          "p": 38076.89
+          "p": 38087.56
+        },
+        {
+          "t": 1797476100,
+          "et": "10:55",
+          "p": 38101.09
+        },
+        {
+          "t": 1797476400,
+          "et": "11:00",
+          "p": 38113.42
+        },
+        {
+          "t": 1797476700,
+          "et": "11:05",
+          "p": 38128.7
+        },
+        {
+          "t": 1797477000,
+          "et": "11:10",
+          "p": 38210.08
         },
         {
           "t": 1797477300,
@@ -283,9 +303,9 @@
           "p": 38366.72
         },
         {
-          "t": 1797485395,
-          "et": "13:29",
-          "p": 38366.72
+          "t": 1797485400,
+          "et": "13:30",
+          "p": 38267.23
         }
       ]
     },
@@ -295,20 +315,20 @@
       "name": "日經 225 指數",
       "enName": "Nikkei 225 (JP)",
       "sessionDate": "2026-12-17",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "13:15",
+      "statusLabel": "收盤",
+      "lastTimeET": "14:25",
       "tzLabel": "TW",
       "openHm": "08:00",
       "midHm": "11:15",
       "closeHm": "14:30",
-      "quoteTs": 1797484500,
-      "close": 59548.32,
+      "quoteTs": 1797488800,
+      "close": 59689.06,
       "prevClose": 58033.11,
-      "change": 1515.21,
-      "changePct": 2.61,
-      "high": 59646.59,
+      "change": 1655.95,
+      "changePct": 2.85,
+      "high": 59700.17,
       "low": 58485.15,
       "isUp": true,
       "points": [
@@ -580,7 +600,77 @@
         {
           "t": 1797484500,
           "et": "13:15",
-          "p": 59548.32
+          "p": 59611.67
+        },
+        {
+          "t": 1797484800,
+          "et": "13:20",
+          "p": 59617.15
+        },
+        {
+          "t": 1797485100,
+          "et": "13:25",
+          "p": 59628.17
+        },
+        {
+          "t": 1797485400,
+          "et": "13:30",
+          "p": 59641.53
+        },
+        {
+          "t": 1797485700,
+          "et": "13:35",
+          "p": 59647.18
+        },
+        {
+          "t": 1797486000,
+          "et": "13:40",
+          "p": 59651.61
+        },
+        {
+          "t": 1797486300,
+          "et": "13:45",
+          "p": 59638.55
+        },
+        {
+          "t": 1797486600,
+          "et": "13:50",
+          "p": 59635.9
+        },
+        {
+          "t": 1797486900,
+          "et": "13:55",
+          "p": 59653.22
+        },
+        {
+          "t": 1797487200,
+          "et": "14:00",
+          "p": 59694.58
+        },
+        {
+          "t": 1797487500,
+          "et": "14:05",
+          "p": 59645.27
+        },
+        {
+          "t": 1797487800,
+          "et": "14:10",
+          "p": 59671.01
+        },
+        {
+          "t": 1797488100,
+          "et": "14:15",
+          "p": 59627.62
+        },
+        {
+          "t": 1797488400,
+          "et": "14:20",
+          "p": 59689.17
+        },
+        {
+          "t": 1797488700,
+          "et": "14:25",
+          "p": 59689.06
         }
       ]
     },
@@ -590,19 +680,19 @@
       "name": "韓國綜合指數",
       "enName": "KOSPI (KR)",
       "sessionDate": "2026-12-17",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "13:10",
+      "statusLabel": "收盤",
+      "lastTimeET": "14:00",
       "tzLabel": "TW",
       "openHm": "08:00",
       "midHm": "11:15",
       "closeHm": "14:30",
-      "quoteTs": 1797484200,
-      "close": 5117.52,
+      "quoteTs": 1797488490,
+      "close": 5150.17,
       "prevClose": 5039.69,
-      "change": 77.83,
-      "changePct": 1.54,
+      "change": 110.48,
+      "changePct": 2.19,
       "high": 5192.3,
       "low": 5103.24,
       "isUp": true,
@@ -920,7 +1010,57 @@
         {
           "t": 1797484200,
           "et": "13:10",
-          "p": 5117.52
+          "p": 5119.06
+        },
+        {
+          "t": 1797484500,
+          "et": "13:15",
+          "p": 5129.2
+        },
+        {
+          "t": 1797484800,
+          "et": "13:20",
+          "p": 5130.01
+        },
+        {
+          "t": 1797485100,
+          "et": "13:25",
+          "p": 5130.4
+        },
+        {
+          "t": 1797485400,
+          "et": "13:30",
+          "p": 5133.99
+        },
+        {
+          "t": 1797485700,
+          "et": "13:35",
+          "p": 5133.88
+        },
+        {
+          "t": 1797486000,
+          "et": "13:40",
+          "p": 5135.54
+        },
+        {
+          "t": 1797486300,
+          "et": "13:45",
+          "p": 5133.48
+        },
+        {
+          "t": 1797486600,
+          "et": "13:50",
+          "p": 5143.5
+        },
+        {
+          "t": 1797486900,
+          "et": "13:55",
+          "p": 5142.77
+        },
+        {
+          "t": 1797487200,
+          "et": "14:00",
+          "p": 5150.17
         }
       ]
     }
@@ -934,23 +1074,21 @@
       "category": "semi",
       "isHolding": true,
       "holdingBadge": "AI晶圓龍頭",
-      "price": 2100.0,
-      "change": 80.0,
-      "changePct": 3.96,
+      "price": 2090.0,
+      "change": 70.0,
+      "changePct": 3.47,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485097,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 2020.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 2100.0,
-      "regularChangePct": 3.96,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 2090.0,
+      "regularChangePct": 3.47,
       "extChangePct": null,
       "dayHigh": 2105.0,
       "dayLow": 2060.0,
       "high52w": 2590.0,
       "sparkline": [
-        1960.0,
-        1970.0,
         1980.0,
         1990.0,
         1990.0,
@@ -997,7 +1135,9 @@
         2095.0,
         2090.0,
         2085.0,
-        2100.0
+        2095.0,
+        2100.0,
+        2090.0
       ]
     },
     {
@@ -1008,23 +1148,21 @@
       "category": "semi",
       "isHolding": true,
       "holdingBadge": "AI邊緣/ASIC",
-      "price": 3625.0,
-      "change": 115.0,
-      "changePct": 3.28,
+      "price": 3610.0,
+      "change": 100.0,
+      "changePct": 2.85,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485091,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 3510.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 3625.0,
-      "regularChangePct": 3.28,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 3610.0,
+      "regularChangePct": 2.85,
       "extChangePct": null,
       "dayHigh": 3655.0,
       "dayLow": 3570.0,
       "high52w": 5480.0,
       "sparkline": [
-        3195.0,
-        3210.0,
         3255.0,
         3280.0,
         3340.0,
@@ -1071,7 +1209,9 @@
         3640.0,
         3620.0,
         3620.0,
-        3625.0
+        3630.0,
+        3625.0,
+        3610.0
       ]
     },
     {
@@ -1082,23 +1222,21 @@
       "category": "ai",
       "isHolding": true,
       "holdingBadge": "GB200/300機櫃",
-      "price": 217.0,
-      "change": 5.0,
-      "changePct": 2.36,
+      "price": 216.0,
+      "change": 4.0,
+      "changePct": 1.89,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485097,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 212.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 217.0,
-      "regularChangePct": 2.36,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 216.0,
+      "regularChangePct": 1.89,
       "extChangePct": null,
       "dayHigh": 218.0,
       "dayLow": 213.5,
       "high52w": 314.0,
       "sparkline": [
-        201.0,
-        202.5,
         204.5,
         204.5,
         205.5,
@@ -1145,7 +1283,9 @@
         217.5,
         217.0,
         216.5,
-        217.0
+        216.5,
+        217.0,
+        216.0
       ]
     },
     {
@@ -1156,23 +1296,21 @@
       "category": "ai",
       "isHolding": true,
       "holdingBadge": "AI伺服器龍頭",
-      "price": 272.0,
-      "change": 8.0,
-      "changePct": 3.03,
+      "price": 270.5,
+      "change": 6.5,
+      "changePct": 2.46,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485098,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 264.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 272.0,
-      "regularChangePct": 3.03,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 270.5,
+      "regularChangePct": 2.46,
       "extChangePct": null,
       "dayHigh": 276.0,
       "dayLow": 267.0,
       "high52w": 438.0,
       "sparkline": [
-        254.0,
-        256.5,
         260.5,
         261.0,
         261.5,
@@ -1219,7 +1357,9 @@
         274.0,
         274.0,
         274.0,
-        272.0
+        272.5,
+        272.0,
+        270.5
       ]
     },
     {
@@ -1234,10 +1374,10 @@
       "change": 220.0,
       "changePct": 9.32,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485099,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 2360.0,
-      "updatedAt": "12/17 13:24",
+      "updatedAt": "12/17 13:30",
       "regularPrice": 2580.0,
       "regularChangePct": 9.32,
       "extChangePct": null,
@@ -1245,8 +1385,6 @@
       "dayLow": 2430.0,
       "high52w": 3700.0,
       "sparkline": [
-        2080.0,
-        2085.0,
         2065.0,
         2090.0,
         2135.0,
@@ -1293,6 +1431,7 @@
         2575.0,
         2590.0,
         2585.0,
+        2585.0,
         2580.0
       ]
     },
@@ -1304,23 +1443,21 @@
       "category": "ai",
       "isHolding": true,
       "holdingBadge": "CSP純AI伺服器",
-      "price": 1575.0,
-      "change": 70.0,
-      "changePct": 4.65,
+      "price": 1565.0,
+      "change": 60.0,
+      "changePct": 3.99,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485097,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 1505.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 1575.0,
-      "regularChangePct": 4.65,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 1565.0,
+      "regularChangePct": 3.99,
       "extChangePct": null,
       "dayHigh": 1625.0,
       "dayLow": 1520.0,
       "high52w": 2875.0,
       "sparkline": [
-        1335.0,
-        1330.0,
         1355.0,
         1365.0,
         1390.0,
@@ -1367,7 +1504,9 @@
         1585.0,
         1575.0,
         1580.0,
-        1575.0
+        1580.0,
+        1575.0,
+        1565.0
       ]
     },
     {
@@ -1378,23 +1517,21 @@
       "category": "etf",
       "isHolding": true,
       "holdingBadge": "市值型核心",
-      "price": 90.0,
-      "change": 3.5,
-      "changePct": 4.05,
+      "price": 89.95,
+      "change": 3.45,
+      "changePct": 3.99,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485099,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 86.5,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 90.0,
-      "regularChangePct": 4.05,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 89.95,
+      "regularChangePct": 3.99,
       "extChangePct": null,
       "dayHigh": 90.0,
       "dayLow": 88.3,
       "high52w": 116.6,
       "sparkline": [
-        82.3,
-        82.2,
         82.7,
         83.3,
         84.05,
@@ -1441,7 +1578,9 @@
         89.95,
         89.7,
         89.65,
-        90.0
+        89.85,
+        90.0,
+        89.95
       ]
     },
     {
@@ -1452,23 +1591,21 @@
       "category": "etf",
       "isHolding": true,
       "holdingBadge": "低內扣市值型",
-      "price": 202.25,
-      "change": 8.0,
-      "changePct": 4.12,
+      "price": 202.15,
+      "change": 7.9,
+      "changePct": 4.07,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485094,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 194.25,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 202.25,
-      "regularChangePct": 4.12,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 202.15,
+      "regularChangePct": 4.07,
       "extChangePct": null,
       "dayHigh": 202.25,
       "dayLow": 198.1,
       "high52w": 266.65,
       "sparkline": [
-        185.5,
-        185.0,
         186.25,
         187.4,
         189.3,
@@ -1515,7 +1652,9 @@
         202.0,
         201.5,
         201.2,
-        202.25
+        201.8,
+        202.25,
+        202.15
       ]
     },
     {
@@ -1530,10 +1669,10 @@
       "change": 64.0,
       "changePct": 6.59,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485099,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 971.0,
-      "updatedAt": "12/17 13:24",
+      "updatedAt": "12/17 13:30",
       "regularPrice": 1035.0,
       "regularChangePct": 6.59,
       "extChangePct": null,
@@ -1541,8 +1680,6 @@
       "dayLow": 998.0,
       "high52w": 2585.0,
       "sparkline": [
-        882.0,
-        882.0,
         884.0,
         897.0,
         912.0,
@@ -1589,6 +1726,7 @@
         1040.0,
         1030.0,
         1030.0,
+        1035.0,
         1035.0
       ]
     },
@@ -1600,23 +1738,21 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 535.0,
-      "change": 43.0,
-      "changePct": 8.74,
+      "price": 534.0,
+      "change": 42.0,
+      "changePct": 8.54,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485096,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 492.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 535.0,
-      "regularChangePct": 8.74,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 534.0,
+      "regularChangePct": 8.54,
       "extChangePct": null,
       "dayHigh": 539.0,
       "dayLow": 516.0,
       "high52w": 765.0,
       "sparkline": [
-        450.5,
-        458.5,
         466.0,
         467.0,
         471.0,
@@ -1663,7 +1799,9 @@
         536.0,
         535.0,
         533.0,
-        535.0
+        533.0,
+        535.0,
+        534.0
       ]
     },
     {
@@ -1674,23 +1812,21 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 4510.0,
-      "change": 15.0,
-      "changePct": 0.33,
-      "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485099,
+      "price": 4480.0,
+      "change": -15.0,
+      "changePct": -0.33,
+      "isUp": false,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 4495.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 4510.0,
-      "regularChangePct": 0.33,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 4480.0,
+      "regularChangePct": -0.33,
       "extChangePct": null,
       "dayHigh": 4820.0,
       "dayLow": 4480.0,
       "high52w": 5640.0,
       "sparkline": [
-        3925.0,
-        3925.0,
         3980.0,
         4040.0,
         4200.0,
@@ -1736,7 +1872,10 @@
         4545.0,
         4540.0,
         4500.0,
-        4510.0
+        4510.0,
+        4505.0,
+        4510.0,
+        4480.0
       ]
     },
     {
@@ -1747,23 +1886,21 @@
       "category": "semi",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 6910.0,
-      "change": 305.0,
-      "changePct": 4.62,
+      "price": 6895.0,
+      "change": 290.0,
+      "changePct": 4.39,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485094,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 6605.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 6910.0,
-      "regularChangePct": 4.62,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 6895.0,
+      "regularChangePct": 4.39,
       "extChangePct": null,
       "dayHigh": 7245.0,
       "dayLow": 6785.0,
       "high52w": 8750.0,
       "sparkline": [
-        5790.0,
-        5555.0,
         5405.0,
         5610.0,
         5600.0,
@@ -1810,7 +1947,9 @@
         6980.0,
         6980.0,
         6945.0,
-        6910.0
+        6950.0,
+        6910.0,
+        6895.0
       ]
     },
     {
@@ -1825,10 +1964,10 @@
       "change": 1.0,
       "changePct": 0.7,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485098,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 143.0,
-      "updatedAt": "12/17 13:24",
+      "updatedAt": "12/17 13:30",
       "regularPrice": 144.0,
       "regularChangePct": 0.7,
       "extChangePct": null,
@@ -1836,8 +1975,6 @@
       "dayLow": 140.0,
       "high52w": 206.0,
       "sparkline": [
-        131.0,
-        133.0,
         136.0,
         135.5,
         136.0,
@@ -1883,6 +2020,8 @@
         143.0,
         143.5,
         143.5,
+        144.0,
+        144.0,
         144.0
       ]
     },
@@ -1894,23 +2033,21 @@
       "category": "ai",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 1825.0,
-      "change": 125.0,
-      "changePct": 7.35,
+      "price": 1830.0,
+      "change": 130.0,
+      "changePct": 7.65,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485092,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 1700.0,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 1825.0,
-      "regularChangePct": 7.35,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 1830.0,
+      "regularChangePct": 7.65,
       "extChangePct": null,
       "dayHigh": 1870.0,
       "dayLow": 1745.0,
       "high52w": 2825.0,
       "sparkline": [
-        1500.0,
-        1500.0,
         1525.0,
         1555.0,
         1575.0,
@@ -1957,7 +2094,9 @@
         1800.0,
         1805.0,
         1800.0,
-        1825.0
+        1810.0,
+        1825.0,
+        1830.0
       ]
     },
     {
@@ -1968,23 +2107,21 @@
       "category": "etf",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 52.4,
-      "change": 2.2,
-      "changePct": 4.38,
+      "price": 52.35,
+      "change": 2.15,
+      "changePct": 4.28,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485098,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 50.2,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 52.4,
-      "regularChangePct": 4.38,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 52.35,
+      "regularChangePct": 4.28,
       "extChangePct": null,
       "dayHigh": 52.4,
       "dayLow": 51.3,
       "high52w": 68.15,
       "sparkline": [
-        47.81,
-        47.77,
         48.05,
         48.4,
         48.9,
@@ -2031,7 +2168,9 @@
         52.25,
         52.2,
         52.1,
-        52.4
+        52.25,
+        52.4,
+        52.35
       ]
     },
     {
@@ -2042,23 +2181,21 @@
       "category": "etf",
       "isHolding": false,
       "holdingBadge": "",
-      "price": 27.75,
-      "change": 0.52,
-      "changePct": 1.91,
+      "price": 27.73,
+      "change": 0.5,
+      "changePct": 1.84,
       "isUp": true,
-      "session": "盤中",
-      "quoteTs": 1797485095,
+      "session": "收盤",
+      "quoteTs": 1797485400,
       "prevClose": 27.23,
-      "updatedAt": "12/17 13:24",
-      "regularPrice": 27.75,
-      "regularChangePct": 1.91,
+      "updatedAt": "12/17 13:30",
+      "regularPrice": 27.73,
+      "regularChangePct": 1.84,
       "extChangePct": null,
       "dayHigh": 27.76,
       "dayLow": 27.45,
       "high52w": 35.75,
       "sparkline": [
-        26.02,
-        25.95,
         26.15,
         26.34,
         26.49,
@@ -2104,7 +2241,10 @@
         27.73,
         27.75,
         27.74,
-        27.75
+        27.75,
+        27.74,
+        27.75,
+        27.73
       ]
     }
   ]
