@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-21T06:28:15.717154+00:00",
-  "updatedAtTW": "2026-12-21 14:28:15",
+  "generatedAt": "2026-12-21T14:49:54.514838+00:00",
+  "updatedAtTW": "2026-12-21 22:49:54",
   "refreshIntervalSeconds": 45,
   "marketSession": {
-    "statusText": "台股盤後定價交易 (13:30–14:30 TW)",
-    "sessionCode": "POST",
-    "etTime": "2026-12-21 01:28 ET",
-    "twTime": "2026-12-21 14:28 台灣時間"
+    "statusText": "台股已收盤 · 聚焦台積電ADR與美股連動",
+    "sessionCode": "CLOSED",
+    "etTime": "2026-12-21 09:49 ET",
+    "twTime": "2026-12-21 22:49 台灣時間"
   },
   "indices": [
     {
@@ -315,19 +315,19 @@
       "name": "日經 225 指數",
       "enName": "Nikkei 225 (JP)",
       "sessionDate": "2026-12-21",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "14:13",
+      "statusLabel": "收盤",
+      "lastTimeET": "14:30",
       "tzLabel": "TW",
       "openHm": "08:00",
       "midHm": "11:15",
       "closeHm": "14:30",
-      "quoteTs": 1797833595,
-      "close": 61361.33,
+      "quoteTs": 1797835503,
+      "close": 61438.76,
       "prevClose": 60482.35,
-      "change": 878.98,
-      "changePct": 1.45,
+      "change": 956.41,
+      "changePct": 1.58,
       "high": 61632.06,
       "low": 60858.94,
       "isUp": true,
@@ -655,12 +655,27 @@
         {
           "t": 1797833400,
           "et": "14:10",
-          "p": 61352.02
+          "p": 61375.83
         },
         {
-          "t": 1797833595,
-          "et": "14:13",
-          "p": 61361.33
+          "t": 1797833700,
+          "et": "14:15",
+          "p": 61389.04
+        },
+        {
+          "t": 1797834000,
+          "et": "14:20",
+          "p": 61406.2
+        },
+        {
+          "t": 1797834300,
+          "et": "14:25",
+          "p": 61409.61
+        },
+        {
+          "t": 1797834600,
+          "et": "14:30",
+          "p": 61438.76
         }
       ]
     },
@@ -670,19 +685,19 @@
       "name": "韓國綜合指數",
       "enName": "KOSPI (KR)",
       "sessionDate": "2026-12-21",
-      "isLive": true,
+      "isLive": false,
       "inLunch": false,
-      "statusLabel": "盤中即時",
-      "lastTimeET": "14:08",
+      "statusLabel": "收盤",
+      "lastTimeET": "14:00",
       "tzLabel": "TW",
       "openHm": "08:00",
       "midHm": "11:15",
       "closeHm": "14:30",
-      "quoteTs": 1797833290,
-      "close": 5299.55,
+      "quoteTs": 1797851140,
+      "close": 5290.34,
       "prevClose": 5150.48,
-      "change": 149.07,
-      "changePct": 2.89,
+      "change": 139.86,
+      "changePct": 2.72,
       "high": 5305.79,
       "low": 5156.03,
       "isUp": true,
@@ -1050,12 +1065,7 @@
         {
           "t": 1797832800,
           "et": "14:00",
-          "p": 5299.55
-        },
-        {
-          "t": 1797833290,
-          "et": "14:08",
-          "p": 5299.55
+          "p": 5290.34
         }
       ]
     }
