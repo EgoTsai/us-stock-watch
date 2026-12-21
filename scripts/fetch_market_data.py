@@ -4906,6 +4906,7 @@ def main() -> None:
         us_fc, tw_fc = build_market_forecasts(
             existing_us_ins.get("indexValuations"),
             existing_tw_ins.get("indexValuations"),
+            data_dir / "forecast_history.json",
         )
         if us_fc and existing_us_ins:
             existing_us_ins["marketForecast"] = us_fc
@@ -5059,7 +5060,7 @@ def main() -> None:
             us_index_vals, tw_index_vals = f_pe.result()
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=9) as pool:
-            fc_future = pool.submit(build_market_forecasts, us_index_vals, tw_index_vals)
+            fc_future = pool.submit(build_market_forecasts, us_index_vals, tw_index_vals, data_dir / "forecast_history.json")
             ins_futures = [
                 pool.submit(
                     build_stock_insight,

@@ -1,40 +1,30 @@
 #!/usr/bin/env python3
 """
-Adaptive Market Index Next-Day Forecast & 3-Month Walk-Forward Backtest Engine (v2).
+Adaptive Market Index Next-Day Forecast & Walk-Forward Backtest Engine (v2.1).
 
 100% Pure Python stdlib (zero third-party dependencies, safe for GitHub Actions).
 Public-repo safe: uses ONLY public market indices, macro yields, VIX, and public
 CIO Strategy 2.0 rules (zero personal holdings or private account data).
 
 Strict Zero-Look-Ahead Walk-Forward Pipeline:
-1. Fetches ~1 year of completed daily OHLC bars for US (^GSPC, ^NDX, ^DJI) and
+1. Fetches ~2 years of completed daily OHLC bars for US (^GSPC, ^NDX, ^DJI) and
    Asia (^TWII, ^N225, ^KS11) indices plus macro/leader series (^VIX, ^TNX, ^SOX, TSM).
    Drops any currently-unfinished intraday bar using DST-accurate exchange clocks.
 2. Builds 5 market-specific, economically grounded Strategy 2.0 signals strictly
-   known before each target day, with exact overnight US date deduplication for Asia
-   (zero double-counting on US holidays or pre-US-open afternoons):
-   - US (same-close t -> t+1):
-     * trend:      Healthy uptrend support vs extreme parabolic stretch cooldown
-     * meanRev:    3D/5D sharp-move + RSI14 panic-dip bounce / overheat guard
-     * vixRegime:  Asymmetric VIX fear-exhaustion bounce premium (no false bear bias when VIX is calm)
-     * rateYield:  US 10Y Treasury (^TNX) 5D delta + 5.0% high-yield ceiling pressure
-     * leaderLead: Intraday close-location capitulation + semiconductor (^SOX) flow
-   - Asia (prior US close -> Asia next close):
-     * trend:      5D/20D local moving-average regime
-     * meanRev:    5D local mean-reversion + RSI14 + intraday close location
-     * vixRegime:  Overnight US VIX drop/spike transmission (deduplicated)
-     * rateYield:  US 10Y Treasury (^TNX) 5D delta + 5.0% ceiling pressure
-     * leaderLead: Fresh overnight US close (^NDX / ^SOX / TSM) spillover (0% on US holiday/stale bar)
-3. Daily Rolling 63-Trading-Day (3-Month) Bayesian L2-Regularized Ridge Self-Adjustment:
-   - Every trading day t across the 63-day evaluation window, solves a regularized 6x6
-     normal equation strictly on the past 63 trading days [t-63 .. t-1] anchored to the
-     Strategy 2.0 Bayesian Gaussian prior.
-   - Eliminates single-day noise whipsaw while continuously adapting factor weights,
-     factor polarity (positive/inverse regime), expected return magnitude (minimizing
-     MAE/RMSE), and adaptive 1-sigma volatility band coverage (~70% target).
-4. Evaluates Baseline vs Self-Adjusted vs Always-Up under identical strict sign-match
-   rules (zero flat-day bias) plus out-of-sample Brier Score and signal-regime
-   conditioned Beta-Binomial probability calibration.
+   known before each target day, with exact overnight US date deduplication for Asia.
+3. Daily Rolling 63-Trading-Day Bayesian L2-Regularized Ridge Self-Adjustment:
+   every day t is predicted with weights fitted ONLY on days [t-63 .. t-1], anchored to
+   the Strategy 2.0 Gaussian prior (intercept constraint solved exactly, not post-clipped).
+4. Walk-forward runs across the FULL out-of-sample history (~400 days), reporting:
+   - 3M (last 63 days) and full-OOS strict sign-match hit rates with Wilson 95% CI,
+   - edge vs. naive "always up" and vs. fixed Strategy 2.0 prior,
+   - out-of-sample Brier score of the published probabilities.
+5. Volatility-normalized split-conformal prediction band (70% coverage target) and
+   signal-regime Beta-Binomial direction probability, both fitted on the trailing
+   126 out-of-sample days.
+6. Locked live forecast ledger (data/forecast_history.json): every published forecast
+   is frozen at the target session open and later scored against the real close,
+   building a genuine forward (non-backtested) track record.
 """
 
 from __future__ import annotations
@@ -47,6 +37,7 @@ import statistics
 import sys
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 
@@ -76,6 +67,15 @@ class _USEasternTZ(dt.tzinfo):
     def tzname(self, d: dt.datetime | None) -> str:
         return "EDT" if self._is_dst(d) else "EST"
 
+    def fromutc(self, d: dt.datetime) -> dt.datetime:
+        # Correct UTC -> local conversion (base tzinfo.fromutc assumes a fixed DST rule input)
+        naive_utc = d.replace(tzinfo=None)
+        y = naive_utc.year
+        start_utc = dt.datetime.combine(self._nth_sunday(y, 3, 2), dt.time(7, 0))  # 02:00 EST
+        end_utc = dt.datetime.combine(self._nth_sunday(y, 11, 1), dt.time(6, 0))   # 02:00 EDT
+        offset = 4 if start_utc <= naive_utc < end_utc else 5
+        return (naive_utc - dt.timedelta(hours=offset)).replace(tzinfo=self)
+
 
 def load_tz(key: str, fallback_offset_hours: int) -> dt.tzinfo:
     try:
@@ -90,75 +90,41 @@ NY_TZ = load_tz("America/New_York", -5)
 TW_TZ = load_tz("Asia/Taipei", 8)
 UTC_TZ = dt.timezone.utc
 
+MODEL_VERSION = "v2.1-bayesian-ridge-63d-conformal"
+FIT_WINDOW = 63
+CALIB_WINDOW = 126
+BAND_COVERAGE = 0.70
+STRONG_Z = 0.18
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
 US_FACTOR_META = [
-    {
-        "key": "trend",
-        "label": "右側均線結構",
-        "short": "均線",
-        "desc": "20日均線健康多頭延續；僅於極端噴出(>1.2σ)降溫、急破均線保護",
-    },
-    {
-        "key": "meanRev",
-        "label": "急跌反轉／過熱濾網",
-        "short": "乖離",
-        "desc": "3日/5日急殺＋RSI14 極值保護（恐慌低檔不殺低、連噴不追高）",
-    },
-    {
-        "key": "vixRegime",
-        "label": "VIX 恐慌反彈溢價",
-        "short": "VIX",
-        "desc": "非對稱恐慌溢價：VIX 偏高與急飆後次日反彈機率上升，低波動不誤判偏空",
-    },
-    {
-        "key": "rateYield",
-        "label": "10Y 美債殖利率壓力",
-        "short": "美債",
-        "desc": "10年期美債 5日變化與 5.0% 高息天花板壓抑效應",
-    },
-    {
-        "key": "leaderLead",
-        "label": "收盤力道／費半動向",
-        "short": "費半",
-        "desc": "當日收盤位階(CLV)換手＋費城半導體(^SOX)短線強弱收斂",
-    },
+    {"key": "trend", "label": "右側均線結構", "short": "均線",
+     "desc": "20日均線健康多頭延續；僅於極端噴出(>1.2σ)降溫、急破均線保護"},
+    {"key": "meanRev", "label": "急跌反轉／過熱濾網", "short": "乖離",
+     "desc": "3日/5日急殺＋RSI14 極值保護（恐慌低檔不殺低、連噴不追高）"},
+    {"key": "vixRegime", "label": "VIX 恐慌反彈溢價", "short": "VIX",
+     "desc": "非對稱恐慌溢價：VIX 偏高與急飆後次日反彈機率上升，低波動不誤判偏空"},
+    {"key": "rateYield", "label": "10Y 美債殖利率壓力", "short": "美債",
+     "desc": "10年期美債 5日變化與 5.0% 高息天花板壓抑效應"},
+    {"key": "leaderLead", "label": "收盤力道／費半動向", "short": "費半",
+     "desc": "當日收盤位階(CLV)換手＋費城半導體(^SOX)短線強弱收斂"},
 ]
 
 ASIA_FACTOR_META = [
-    {
-        "key": "trend",
-        "label": "亞股均線趨勢",
-        "short": "趨勢",
-        "desc": "5日/20日均線排列與中期多空結構",
-    },
-    {
-        "key": "meanRev",
-        "label": "短線乖離／收盤位階",
-        "short": "乖離",
-        "desc": "5日漲跌幅＋RSI14＋日內收盤位階(CLV)短線過熱與超跌濾網",
-    },
-    {
-        "key": "vixRegime",
-        "label": "隔夜 VIX 風險情緒",
-        "short": "VIX",
-        "desc": "隔夜美股 VIX 回落/急飆傳導至亞股開盤風險偏好（美股休市自動去重歸零）",
-    },
-    {
-        "key": "rateYield",
-        "label": "10Y 美債殖利率壓力",
-        "short": "美債",
-        "desc": "10年期美債 5日變化與 5.0% 高息天花板外資估值壓力",
-    },
-    {
-        "key": "leaderLead",
-        "label": "隔夜美股／費半／TSM 連動",
-        "short": "美股連動",
-        "desc": "前一夜納指100(^NDX)、費半(^SOX)與台積電ADR(TSM)最新收盤傳導（嚴格防重複計入）",
-    },
+    {"key": "trend", "label": "亞股均線趨勢", "short": "趨勢",
+     "desc": "5日/20日均線排列與中期多空結構"},
+    {"key": "meanRev", "label": "短線乖離／收盤位階", "short": "乖離",
+     "desc": "5日漲跌幅＋RSI14＋日內收盤位階(CLV)短線過熱與超跌濾網"},
+    {"key": "vixRegime", "label": "隔夜 VIX 風險情緒", "short": "VIX",
+     "desc": "隔夜美股 VIX 回落/急飆傳導至亞股開盤風險偏好（美股休市自動去重歸零）"},
+    {"key": "rateYield", "label": "10Y 美債殖利率壓力", "short": "美債",
+     "desc": "10年期美債 5日變化與 5.0% 高息天花板外資估值壓力"},
+    {"key": "leaderLead", "label": "隔夜美股／費半／TSM 連動", "short": "美股連動",
+     "desc": "前一夜納指100(^NDX)、費半(^SOX)與台積電ADR(TSM)最新收盤傳導（嚴格防重複計入）"},
 ]
 
 US_TARGETS = [
@@ -234,7 +200,7 @@ def _is_bar_unfinished(symbol: str, bar_date_str: str) -> bool:
     return hm < 16 * 60 + 5
 
 
-def fetch_daily_history(symbol: str, range_str: str = "1y", tz=NY_TZ) -> list[dict]:
+def fetch_daily_history(symbol: str, range_str: str = "2y", tz=NY_TZ) -> list[dict]:
     """Fetch clean, completed daily OHLC bars from Yahoo Finance v8 chart API."""
     sym_q = urllib.parse.quote(symbol)
     url = (
@@ -243,7 +209,7 @@ def fetch_daily_history(symbol: str, range_str: str = "1y", tz=NY_TZ) -> list[di
     )
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8")
+        raw = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
         res = (json.loads(raw).get("chart", {}).get("result") or [None])[0]
         if not res:
             return []
@@ -293,6 +259,18 @@ def next_trading_date(last_date_str: str, market: str = "us", symbol: str = "") 
     while d.weekday() >= 5 or d.isoformat() in holidays:
         d += dt.timedelta(days=1)
     return d.isoformat()
+
+
+def session_open_utc(symbol: str, date_str: str) -> dt.datetime:
+    """Regular-session opening time (UTC) of `symbol` on `date_str`."""
+    d = dt.date.fromisoformat(date_str)
+    if symbol == "^TWII":
+        local = dt.datetime(d.year, d.month, d.day, 9, 0, tzinfo=TW_TZ)
+    elif symbol in ("^N225", "^KS11"):
+        local = dt.datetime(d.year, d.month, d.day, 8, 0, tzinfo=TW_TZ)  # 09:00 JST / KST
+    else:
+        local = dt.datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY_TZ)
+    return local.astimezone(UTC_TZ)
 
 
 def _compute_rsi14(closes: list[float], idx: int) -> float:
@@ -361,6 +339,26 @@ def _solve_linear_system(a_mat: list[list[float]], rhs: list[float]) -> list[flo
     return [mat[i][n] for i in range(n)]
 
 
+def _wilson_ci(hits: int, n: int, z: float = 1.96) -> list[float]:
+    if n <= 0:
+        return [0.0, 100.0]
+    p = hits / n
+    denom = 1.0 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = (z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / denom
+    return [round(max(0.0, centre - half) * 100.0, 1), round(min(1.0, centre + half) * 100.0, 1)]
+
+
+def _conformal_quantile(norm_residuals: list[float], coverage: float = BAND_COVERAGE) -> float | None:
+    """Finite-sample split-conformal quantile of volatility-normalized absolute residuals."""
+    n = len(norm_residuals)
+    if n < 30:
+        return None
+    srt = sorted(norm_residuals)
+    k = min(n - 1, max(0, math.ceil((n + 1) * coverage) - 1))
+    return srt[k]
+
+
 def _fit_bayesian_ridge(
     past_window: list[tuple[list[float], float, float]],
     prior_beta: list[float],
@@ -375,7 +373,8 @@ def _fit_bayesian_ridge(
     """
     Strictly out-of-sample Bayesian L2-Regularized Ridge Regression on volatility-normalized
     returns y_t = actual_ret_t / vol20_t, anchored to the Strategy 2.0 Gaussian prior.
-    Uses mild recency weighting (0.70 -> 1.30 across the rolling 63-day window).
+    If the intercept hits its bound, the betas are re-solved EXACTLY conditional on the
+    clamped intercept (no inconsistent post-hoc clipping).
     """
     k = len(prior_beta)
     if len(past_window) < 15:
@@ -404,7 +403,13 @@ def _fit_bayesian_ridge(
 
     sol = _solve_linear_system(a_mat, rhs)
     b0 = _clamp(sol[0], b0_min, b0_max)
-    betas = [_clamp(sol[j + 1], beta_min, beta_max) for j in range(k)]
+    if abs(b0 - sol[0]) > 1e-12:
+        a_red = [[a_mat[i + 1][j + 1] for j in range(k)] for i in range(k)]
+        rhs_red = [rhs[i + 1] - a_mat[i + 1][0] * b0 for i in range(k)]
+        betas_raw = _solve_linear_system(a_red, rhs_red)
+    else:
+        betas_raw = sol[1:]
+    betas = [_clamp(b, beta_min, beta_max) for b in betas_raw]
     return b0, betas
 
 
@@ -470,7 +475,7 @@ def _build_features_for_index(
         if market == "tw":
             ndx_r1, _, ndx_d = _aux_ret("^NDX", d_str, lookback=1)
             tsm_r1, _, _ = _aux_ret("TSM", d_str, lookback=1)
-            # Exact US-close deduplication: zero double-counting on US holidays or pre-US-open afternoons!
+            # Exact US-close deduplication: zero double-counting on US holidays or pre-US-open afternoons
             is_fresh_us = ndx_d != "" and ndx_d != prev_ndx_d
             prev_ndx_d = ndx_d
             overnight_us_date = ndx_d
@@ -491,7 +496,6 @@ def _build_features_for_index(
             lead_combo = (0.40 * ndx_r1 + 0.35 * sox_r1 + 0.25 * tsm_r1) if is_fresh_us else 0.0
             f_leader = _clamp(lead_combo / 0.011, -1.8, 1.8)
         else:
-            # US Strategy 2.0 Asymmetric Factors (verified over 2Y / 479 trading days)
             z_d20 = dist20 / max(vol20 * 2.4, 0.018)
             if z_d20 > 1.2:
                 f_trend = _clamp(-(z_d20 - 1.0) * 0.75, -1.3, 0.0)
@@ -507,7 +511,6 @@ def _build_features_for_index(
                 -1.4,
                 1.5,
             )
-            # Asymmetric VIX fear-exhaustion premium (NO false bearish bias when VIX is calm 12-17)
             vix_fear = _clamp((vix_val - 18.0) / 5.5, 0.0, 1.4)
             vix_spike = _clamp(vix_ret1 * 3.5 + vix_ret5 * 1.6, -0.45, 1.1)
             f_vix = _clamp(0.65 * vix_fear + 0.35 * vix_spike, -0.5, 1.5)
@@ -536,24 +539,16 @@ def _build_features_for_index(
     return rows
 
 
-def _predict_from_betas(
-    signals: list[float],
-    b0: float,
-    betas: list[float],
-    vol20: float,
-) -> tuple[float, float]:
+def _predict_from_betas(signals: list[float], b0: float, betas: list[float], vol20: float) -> tuple[float, float]:
     pred_z = b0 + sum(bj * sj for bj, sj in zip(betas, signals))
     pred_ret = _clamp(pred_z * vol20, -vol20 * 2.1, vol20 * 2.1)
     return pred_ret, pred_z
 
 
-def _estimate_dir_prob(
-    past_recs: list[dict],
-    pred_z: float,
-) -> float:
+def _estimate_dir_prob(past_recs: list[dict], pred_z: float) -> float:
     """
-    Signal-regime conditioned Beta-Binomial probability estimate strictly from past_recs.
-    Returns honest probability in [50.0, 78.0] (never < 50% for the model's own predicted direction).
+    Signal-regime conditioned Beta-Binomial probability strictly from past out-of-sample records.
+    Returns an honest probability in [50.0, 78.0] for the model's own predicted direction.
     """
     n = len(past_recs)
     if n == 0:
@@ -566,101 +561,77 @@ def _estimate_dir_prob(
     shrunk_all = (dir_hits + 7.0) / (n + 14.0)
     shrunk_r20 = (r20_hits + 5.0) / (len(recent20) + 10.0)
 
-    is_strong = abs(pred_z) >= 0.18
-    if is_strong:
-        regime_recs = [r for r in past_recs if abs(r["predZ"]) >= 0.18]
-    else:
-        regime_recs = [r for r in past_recs if abs(r["predZ"]) < 0.18]
+    is_strong = abs(pred_z) >= STRONG_Z
+    regime_recs = [r for r in past_recs if (abs(r["predZ"]) >= STRONG_Z) == is_strong]
 
     if len(regime_recs) >= 10:
         reg_hits = sum(1 for r in regime_recs if r["dirHit"])
         shrunk_reg = (reg_hits + 5.0) / (len(regime_recs) + 10.0)
-        blended = 0.45 * shrunk_all + 0.20 * shrunk_r20 + 0.35 * shrunk_reg
+        blended = 0.40 * shrunk_all + 0.15 * shrunk_r20 + 0.45 * shrunk_reg
     else:
-        blended = 0.65 * shrunk_all + 0.35 * shrunk_r20
+        blended = 0.70 * shrunk_all + 0.30 * shrunk_r20
 
-    sig_adj = _clamp((abs(pred_z) - 0.18) * 0.06, -0.02, 0.045)
-    return round(_clamp((blended + sig_adj) * 100.0, 50.0, 78.0), 1)
+    return round(_clamp(blended * 100.0, 50.0, 78.0), 1)
 
 
-def _calibrate_summary(
-    eval_records: list[dict],
-    pred_z_tmrw: float,
-) -> tuple[float, float, str, str, dict]:
-    n = len(eval_records)
+def _estimate_band_prob(past_recs: list[dict]) -> float:
+    n = len(past_recs)
     if n == 0:
-        return 52.0, 68.0, "低信心・五五波", "neutral", {
-            "dirHits": 0, "bandHits": 0, "samples": 0,
-            "dirHitPct": 50.0, "bandHitPct": 68.0,
-            "recent20DirHitPct": 50.0, "recent20BandHitPct": 68.0,
-            "highConfSamples": 0, "highConfHitPct": 50.0,
-            "brierScore": 0.250,
-        }
+        return 68.0
+    band_hits = sum(1 for r in past_recs if r["bandHit"])
+    recent20 = past_recs[-20:]
+    r20 = sum(1 for r in recent20 if r["bandHit"])
+    shrunk = (band_hits + 7.0) / (n + 10.0)
+    shrunk_r20 = (r20 + 7.0) / (len(recent20) + 10.0)
+    return round(_clamp((0.70 * shrunk + 0.30 * shrunk_r20) * 100.0, 55.0, 84.0), 1)
 
-    dir_hits = sum(1 for r in eval_records if r["dirHit"])
-    band_hits = sum(1 for r in eval_records if r["bandHit"])
-    recent20 = eval_records[-20:]
-    r20_dir_hits = sum(1 for r in recent20 if r["dirHit"])
-    r20_band_hits = sum(1 for r in recent20 if r["bandHit"])
 
-    strong_recs = [r for r in eval_records if abs(r["predZ"]) >= 0.18]
-    strong_hits = sum(1 for r in strong_recs if r["dirHit"])
-    strong_pct = round((strong_hits / len(strong_recs)) * 100.0, 1) if strong_recs else round((dir_hits / n) * 100.0, 1)
-
-    brier = sum(((r["calProb"] / 100.0) - (1.0 if r["dirHit"] else 0.0)) ** 2 for r in eval_records) / n
-
-    dir_prob = _estimate_dir_prob(eval_records, pred_z_tmrw)
-    shrunk_band = (band_hits + 10.2) / (n + 15.0)
-    shrunk_band_r20 = (r20_band_hits + 6.8) / (len(recent20) + 10.0)
-    band_prob = round(_clamp((0.65 * shrunk_band + 0.35 * shrunk_band_r20) * 100.0, 55.0, 84.0), 1)
-
-    if dir_prob >= 62.0:
-        conf_label, conf_tone = "高信心", "bargain"
-    elif dir_prob >= 55.0:
-        conf_label, conf_tone = "中信心", "low"
-    else:
-        conf_label, conf_tone = "低信心・五五波", "neutral"
-
-    return dir_prob, band_prob, conf_label, conf_tone, {
-        "dirHits": dir_hits,
+def _summarize(records: list[dict]) -> dict:
+    n = len(records)
+    if n == 0:
+        return {"n": 0}
+    hits = sum(1 for r in records if r["dirHit"])
+    base_hits = sum(1 for r in records if r["baseHit"])
+    up_hits = sum(1 for r in records if r["actualRet"] >= 0)
+    band_hits = sum(1 for r in records if r["bandHit"])
+    strong = [r for r in records if abs(r["predZ"]) >= STRONG_Z]
+    strong_hits = sum(1 for r in strong if r["dirHit"])
+    brier = sum(((r["calProb"] / 100.0) - (1.0 if r["dirHit"] else 0.0)) ** 2 for r in records) / n
+    return {
+        "n": n,
+        "hits": hits,
+        "dirHitPct": round(hits / n * 100.0, 1),
+        "ci95": _wilson_ci(hits, n),
+        "baselinePct": round(base_hits / n * 100.0, 1),
+        "alwaysUpPct": round(up_hits / n * 100.0, 1),
         "bandHits": band_hits,
-        "samples": n,
-        "dirHitPct": round((dir_hits / n) * 100.0, 1),
-        "bandHitPct": round((band_hits / n) * 100.0, 1),
-        "recent20DirHitPct": round((r20_dir_hits / len(recent20)) * 100.0, 1),
-        "recent20BandHitPct": round((r20_band_hits / len(recent20)) * 100.0, 1),
-        "highConfSamples": len(strong_recs),
-        "highConfHitPct": strong_pct,
-        "brierScore": round(brier, 3),
+        "bandHitPct": round(band_hits / n * 100.0, 1),
+        "strongN": len(strong),
+        "strongHitPct": round(strong_hits / len(strong) * 100.0, 1) if strong else None,
+        "brier": round(brier, 3),
+        "maePct": round(sum(r["absErrPct"] for r in records) / n, 2),
+        "rmsePct": round(math.sqrt(sum(r["errPct"] ** 2 for r in records) / n), 2),
+        "dateFrom": records[0]["targetDate"],
+        "dateTo": records[-1]["targetDate"],
     }
 
 
-def _build_strategy_verdict(
-    row: dict,
-    pred_pct: float,
-    market: str,
-    val_meta: dict | None = None,
-) -> tuple[str, str, str]:
+def _build_strategy_verdict(row: dict, pred_pct: float, market: str, val_meta: dict | None = None) -> tuple[str, str, str]:
     rsi = row["rsi14"]
     ret3_pct = row["ret3"] * 100.0
     vix = row["vix"]
     tnx = row["tnx"]
 
     if ret3_pct <= -2.6 or rsi <= 34.0 or vix >= 24.0:
-        tag = "恐慌低檔・嚴禁殺低"
-        tone = "bargain"
+        tag, tone = "恐慌低檔・嚴禁殺低", "bargain"
     elif ret3_pct >= 3.0 or rsi >= 69.0:
-        tag = "右側強彈・分批換防"
-        tone = "warm"
+        tag, tone = "右側強彈・分批換防", "warm"
     elif pred_pct >= 0.20:
-        tag = "偏多震盪・右側持有"
-        tone = "bull"
+        tag, tone = "偏多震盪・右側持有", "bull"
     elif pred_pct <= -0.20:
-        tag = "偏空整理・等拉回接"
-        tone = "caution"
+        tag, tone = "偏空整理・等拉回接", "caution"
     else:
-        tag = "箱型震盪・紀律觀望"
-        tone = "neutral"
+        tag, tone = "箱型震盪・紀律觀望", "neutral"
 
     parts = []
     if vix >= 22.0:
@@ -697,7 +668,7 @@ def run_index_walkforward_forecast(
     market: str = "us",
     val_meta: dict | None = None,
     eval_days: int = 63,
-    fit_window: int = 63,
+    fit_window: int = FIT_WINDOW,
 ) -> dict | None:
     if len(target_bars) < 95:
         return None
@@ -711,91 +682,77 @@ def run_index_walkforward_forecast(
         nxt_i = r["idx"] + 1
         if nxt_i < len(target_bars):
             nxt_bar = target_bars[nxt_i]
-            actual_ret = (nxt_bar["close"] / r["close"]) - 1.0
             paired.append({
                 "feat": r,
                 "targetDate": nxt_bar["date"],
                 "actualClose": nxt_bar["close"],
-                "actualRet": actual_ret,
+                "actualRet": (nxt_bar["close"] / r["close"]) - 1.0,
             })
 
-    if len(paired) < 65:
+    if len(paired) < fit_window + 25:
         return None
 
     if market == "tw":
-        prior_beta = ASIA_PRIOR_BETA[:]
-        prior_int = ASIA_PRIOR_INTERCEPT
+        prior_beta, prior_int = ASIA_PRIOR_BETA[:], ASIA_PRIOR_INTERCEPT
         lam_beta, lam_int, b0_min = 45.0, 120.0, 0.005
         factor_meta = ASIA_FACTOR_META
     else:
-        prior_beta = US_PRIOR_BETA[:]
-        prior_int = US_PRIOR_INTERCEPT
+        prior_beta, prior_int = US_PRIOR_BETA[:], US_PRIOR_INTERCEPT
         lam_beta, lam_int, b0_min = 120.0, 240.0, 0.030
         factor_meta = US_FACTOR_META
 
-    actual_eval_days = min(eval_days, max(20, len(paired) - 30))
-    eval_start = len(paired) - actual_eval_days
+    def _fit(end_idx: int) -> tuple[float, list[float]]:
+        start = max(0, end_idx - fit_window)
+        win = [
+            (paired[j]["feat"]["signals"], paired[j]["actualRet"], paired[j]["feat"]["vol20"])
+            for j in range(start, end_idx)
+        ]
+        return _fit_bayesian_ridge(win, prior_beta, prior_int, lam_beta=lam_beta, lam_int=lam_int, b0_min=b0_min)
 
-    vol_mult = 1.05
-    rolling_sq_err: list[float] = []
-    eval_records: list[dict] = []
-    baseline_dir_hits = 0
-    always_up_hits = 0
+    def _band_half(past_recs: list[dict], vol20: float) -> tuple[float, float]:
+        q = _conformal_quantile([r["normRes"] for r in past_recs[-CALIB_WINDOW:]])
+        if q is None:
+            q = 1.05
+        return _clamp(q * vol20, 0.004, 0.055), q
+
+    records: list[dict] = []
+    oos_start = fit_window  # every record is predicted with weights fitted strictly on prior days
+    eval_start = max(oos_start, len(paired) - eval_days)
     factor_hits = [0] * len(prior_beta)
     factor_active = [0] * len(prior_beta)
 
-    for p_idx in range(eval_start, len(paired)):
+    for p_idx in range(oos_start, len(paired)):
         cur = paired[p_idx]
         f = cur["feat"]
         act_c = cur["actualClose"]
         act_ret = cur["actualRet"]
 
-        # Fit strictly on past 63 trading days [p_idx - fit_window .. p_idx - 1] (ZERO look-ahead!)
-        w_start = max(0, p_idx - fit_window)
-        past_win = [
-            (paired[j]["feat"]["signals"], paired[j]["actualRet"], paired[j]["feat"]["vol20"])
-            for j in range(w_start, p_idx)
-        ]
-        b0, betas = _fit_bayesian_ridge(
-            past_win, prior_beta, prior_int, lam_beta=lam_beta, lam_int=lam_int, b0_min=b0_min
-        )
-
-        # 1. Static Baseline (fixed Strategy 2.0 prior) vs 2. Self-Adjusted (Rolling 63D Bayesian Ridge)
-        # Strict identical sign-match scoring for BOTH (zero flat-day bias!)
-        base_pred_ret, _ = _predict_from_betas(f["signals"], prior_int, prior_beta, f["vol20"])
-        if (base_pred_ret >= 0 and act_ret >= 0) or (base_pred_ret < 0 and act_ret < 0):
-            baseline_dir_hits += 1
-        if act_ret >= 0:
-            always_up_hits += 1
-
+        b0, betas = _fit(p_idx)
         pred_ret, pred_z = _predict_from_betas(f["signals"], b0, betas, f["vol20"])
-        cal_prob_today = _estimate_dir_prob(eval_records, pred_z)
+        base_pred_ret, _ = _predict_from_betas(f["signals"], prior_int, prior_beta, f["vol20"])
 
-        if len(rolling_sq_err) >= 8:
-            past_rmse = math.sqrt(sum(rolling_sq_err[-20:]) / len(rolling_sq_err[-20:]))
-            eff_vol = 0.55 * past_rmse + 0.45 * f["vol20"]
-        else:
-            eff_vol = f["vol20"]
-        band_half = _clamp(eff_vol * vol_mult, 0.0055, 0.042)
+        calib_recs = records[-CALIB_WINDOW:]
+        cal_prob = _estimate_dir_prob(calib_recs, pred_z)
+        band_half, _ = _band_half(records, f["vol20"])
 
         base_c = f["close"]
         pred_c = base_c * (1.0 + pred_ret)
         pred_lo = base_c * (1.0 + pred_ret - band_half)
         pred_hi = base_c * (1.0 + pred_ret + band_half)
-
         err_pct = ((pred_c - act_c) / act_c) * 100.0
-        abs_err = abs(act_ret - pred_ret)
-        dir_hit = (pred_ret >= 0 and act_ret >= 0) or (pred_ret < 0 and act_ret < 0)
+        dir_hit = (pred_ret >= 0) == (act_ret >= 0)
+        base_hit = (base_pred_ret >= 0) == (act_ret >= 0)
         band_hit = pred_lo <= act_c <= pred_hi
 
-        for fi, sv in enumerate(f["signals"]):
-            if abs(sv) >= 0.12:
-                factor_active[fi] += 1
-                eff_sv = sv * (1.0 if betas[fi] >= 0 else -1.0)
-                if (eff_sv > 0 and act_ret >= 0) or (eff_sv < 0 and act_ret < 0):
-                    factor_hits[fi] += 1
+        if p_idx >= eval_start:
+            for fi, sv in enumerate(f["signals"]):
+                if abs(sv) >= 0.12:
+                    factor_active[fi] += 1
+                    eff_sv = sv * (1.0 if betas[fi] >= 0 else -1.0)
+                    if (eff_sv > 0) == (act_ret >= 0):
+                        factor_hits[fi] += 1
 
-        eval_records.append({
+        records.append({
             "baseDate": f["date"],
             "targetDate": cur["targetDate"],
             "baseClose": round(base_c, 2),
@@ -804,73 +761,55 @@ def run_index_walkforward_forecast(
             "predHigh": round(pred_hi, 2),
             "predRet": pred_ret,
             "predZ": pred_z,
-            "calProb": cal_prob_today,
+            "calProb": cal_prob,
             "predPct": round(pred_ret * 100.0, 2),
             "actualClose": round(act_c, 2),
+            "actualRet": act_ret,
             "actualPct": round(act_ret * 100.0, 2),
             "errPct": round(err_pct, 2),
             "absErrPct": round(abs(err_pct), 2),
-            "effVol": eff_vol,
+            "normRes": abs(act_ret - pred_ret) / max(f["vol20"], 0.0045),
             "dirHit": dir_hit,
+            "baseHit": base_hit,
             "bandHit": band_hit,
         })
 
-        # Post-close adaptive volatility calibration strictly from observed outcomes
-        rolling_sq_err.append(abs_err * abs_err)
-        if len(eval_records) >= 10:
-            cov20 = sum(1 for r in eval_records[-20:] if r["bandHit"]) / len(eval_records[-20:])
-            vol_mult = _clamp(vol_mult + (0.70 - cov20) * 0.16, 0.82, 1.45)
+    eval_records = records[-(len(paired) - eval_start):]
+    s3m = _summarize(eval_records)
+    soos = _summarize(records)
 
-    # Fit FINAL weights on the most recent 63 completed trading days to forecast NEXT trading day
-    final_win = [
-        (paired[j]["feat"]["signals"], paired[j]["actualRet"], paired[j]["feat"]["vol20"])
-        for j in range(max(0, len(paired) - fit_window), len(paired))
-    ]
-    b0_fin, betas_fin = _fit_bayesian_ridge(
-        final_win, prior_beta, prior_int, lam_beta=lam_beta, lam_int=lam_int, b0_min=b0_min
-    )
-
+    # Final forecast for the NEXT trading day: fit on the latest 63 completed pairs
+    b0_fin, betas_fin = _fit(len(paired))
     latest_feat = feat_rows[-1]
-    pred_ret_tmrw, pred_z_tmrw = _predict_from_betas(
-        latest_feat["signals"], b0_fin, betas_fin, latest_feat["vol20"]
-    )
-    past_rmse_fin = (
-        math.sqrt(sum(rolling_sq_err[-20:]) / len(rolling_sq_err[-20:]))
-        if rolling_sq_err
-        else latest_feat["vol20"]
-    )
-    eff_vol_fin = 0.55 * past_rmse_fin + 0.45 * latest_feat["vol20"]
-    band_half_fin = _clamp(eff_vol_fin * vol_mult, 0.0055, 0.042)
+    pred_ret_tmrw, pred_z_tmrw = _predict_from_betas(latest_feat["signals"], b0_fin, betas_fin, latest_feat["vol20"])
+    band_half_fin, q_fin = _band_half(records, latest_feat["vol20"])
+    dir_prob = _estimate_dir_prob(records[-CALIB_WINDOW:], pred_z_tmrw)
+    band_prob = _estimate_band_prob(records[-CALIB_WINDOW:])
+
+    if dir_prob >= 62.0:
+        conf_label, conf_tone = "高信心", "bargain"
+    elif dir_prob >= 55.0:
+        conf_label, conf_tone = "中信心", "low"
+    else:
+        conf_label, conf_tone = "低信心・五五波", "neutral"
 
     last_close = latest_feat["close"]
     pred_close_tmrw = last_close * (1.0 + pred_ret_tmrw)
     pred_low_tmrw = last_close * (1.0 + pred_ret_tmrw - band_half_fin)
     pred_high_tmrw = last_close * (1.0 + pred_ret_tmrw + band_half_fin)
-    pred_pts = pred_close_tmrw - last_close
     pred_pct = pred_ret_tmrw * 100.0
-
-    dir_prob, band_prob, conf_label, conf_tone, stats = _calibrate_summary(eval_records, pred_z_tmrw)
-    baseline_dir_pct = round((baseline_dir_hits / len(eval_records)) * 100.0, 1)
-    always_up_pct = round((always_up_hits / len(eval_records)) * 100.0, 1)
-    mae_pct = round(sum(r["absErrPct"] for r in eval_records) / len(eval_records), 2)
-    rmse_pct = round(math.sqrt(sum(r["errPct"] ** 2 for r in eval_records) / len(eval_records)), 2)
 
     strat_tag, strat_tone, strat_note = _build_strategy_verdict(latest_feat, pred_pct, market, val_meta)
     tgt_date = next_trading_date(latest_feat["date"], market=market, symbol=cfg["symbol"])
 
-    # Normalize absolute beta magnitudes into intuitive 0-100% influence weights + polarity tag
     prior_l1 = sum(abs(x) for x in prior_beta) or 1.0
     fin_l1 = sum(abs(x) for x in betas_fin) or 1.0
-
     factor_weights = []
     for fi, meta in enumerate(factor_meta):
         cur_pct = round((abs(betas_fin[fi]) / fin_l1) * 100.0, 1)
         ini_pct = round((abs(prior_beta[fi]) / prior_l1) * 100.0, 1)
         f_hit = round((factor_hits[fi] / factor_active[fi]) * 100.0, 1) if factor_active[fi] > 0 else 50.0
-        cur_sig = round(latest_feat["signals"][fi], 2)
-        inverted = betas_fin[fi] < 0
         eff_contrib = latest_feat["signals"][fi] * betas_fin[fi]
-        sig_label = "偏多" if eff_contrib >= 0.012 else ("偏空" if eff_contrib <= -0.012 else "中性")
         factor_weights.append({
             "key": meta["key"],
             "label": meta["label"],
@@ -879,26 +818,17 @@ def run_index_walkforward_forecast(
             "weightPct": cur_pct,
             "initWeightPct": ini_pct,
             "deltaWeightPct": round(cur_pct - ini_pct, 1),
-            "inverted": inverted,
+            "inverted": betas_fin[fi] < 0,
             "hitRate3mPct": f_hit,
-            "currentSignal": cur_sig,
-            "signalLabel": sig_label,
+            "currentSignal": round(latest_feat["signals"][fi], 2),
+            "signalLabel": "偏多" if eff_contrib >= 0.012 else ("偏空" if eff_contrib <= -0.012 else "中性"),
         })
 
     recent_ledger = [
-        {
-            "targetDate": r["targetDate"],
-            "baseClose": r["baseClose"],
-            "predClose": r["predClose"],
-            "predPct": r["predPct"],
-            "predLow": r["predLow"],
-            "predHigh": r["predHigh"],
-            "actualClose": r["actualClose"],
-            "actualPct": r["actualPct"],
-            "errPct": r["errPct"],
-            "dirHit": r["dirHit"],
-            "bandHit": r["bandHit"],
-        }
+        {k: r[k] for k in (
+            "targetDate", "baseClose", "predClose", "predPct", "predLow", "predHigh",
+            "actualClose", "actualPct", "errPct", "dirHit", "bandHit",
+        )}
         for r in reversed(eval_records[-15:])
     ]
 
@@ -913,7 +843,7 @@ def run_index_walkforward_forecast(
         "targetDate": tgt_date,
         "baseClose": round(last_close, 2),
         "predictedClose": round(pred_close_tmrw, 2),
-        "predictedChange": round(pred_pts, 2),
+        "predictedChange": round(pred_close_tmrw - last_close, 2),
         "predictedChangePct": round(pred_pct, 2),
         "rangeLow": round(pred_low_tmrw, 2),
         "rangeHigh": round(pred_high_tmrw, 2),
@@ -936,58 +866,162 @@ def run_index_walkforward_forecast(
             "vix": round(latest_feat["vix"], 2),
             "us10y": round(latest_feat["tnx"], 2),
             "vol20Pct": round(latest_feat["vol20"] * 100.0, 2),
-            "volMultiplier": round(vol_mult, 2),
+            "bandQuantile": round(q_fin, 2),
             "predZ": round(pred_z_tmrw, 2),
         },
         "backtest3m": {
-            "windowDays": stats["samples"],
-            "dateFrom": eval_records[0]["targetDate"],
-            "dateTo": eval_records[-1]["targetDate"],
-            "alwaysUpPct": always_up_pct,
-            "baselineDirHitPct": baseline_dir_pct,
-            "selfAdjustGainPct": round(stats["dirHitPct"] - baseline_dir_pct, 1),
-            "directionHits": stats["dirHits"],
-            "directionHitPct": stats["dirHitPct"],
-            "recent20DirHitPct": stats["recent20DirHitPct"],
-            "highConfSamples": stats["highConfSamples"],
-            "highConfHitPct": stats["highConfHitPct"],
-            "brierScore": stats["brierScore"],
-            "rangeHits": stats["bandHits"],
-            "rangeHitPct": stats["bandHitPct"],
-            "recent20RangeHitPct": stats["recent20BandHitPct"],
-            "maePct": mae_pct,
-            "rmsePct": rmse_pct,
+            "windowDays": s3m["n"],
+            "dateFrom": s3m["dateFrom"],
+            "dateTo": s3m["dateTo"],
+            "alwaysUpPct": s3m["alwaysUpPct"],
+            "baselineDirHitPct": s3m["baselinePct"],
+            "selfAdjustGainPct": round(s3m["dirHitPct"] - s3m["baselinePct"], 1),
+            "edgeVsAlwaysUpPct": round(s3m["dirHitPct"] - s3m["alwaysUpPct"], 1),
+            "directionHits": s3m["hits"],
+            "directionHitPct": s3m["dirHitPct"],
+            "dirHitCi95": s3m["ci95"],
+            "recent20DirHitPct": round(sum(1 for r in eval_records[-20:] if r["dirHit"]) / len(eval_records[-20:]) * 100.0, 1),
+            "highConfSamples": s3m["strongN"],
+            "highConfHitPct": s3m["strongHitPct"] if s3m["strongHitPct"] is not None else s3m["dirHitPct"],
+            "brierScore": s3m["brier"],
+            "rangeHits": s3m["bandHits"],
+            "rangeHitPct": s3m["bandHitPct"],
+            "recent20RangeHitPct": round(sum(1 for r in eval_records[-20:] if r["bandHit"]) / len(eval_records[-20:]) * 100.0, 1),
+            "maePct": s3m["maePct"],
+            "rmsePct": s3m["rmsePct"],
+        },
+        "backtestOos": {
+            "windowDays": soos["n"],
+            "dateFrom": soos["dateFrom"],
+            "dateTo": soos["dateTo"],
+            "directionHitPct": soos["dirHitPct"],
+            "dirHitCi95": soos["ci95"],
+            "alwaysUpPct": soos["alwaysUpPct"],
+            "baselineDirHitPct": soos["baselinePct"],
+            "edgeVsAlwaysUpPct": round(soos["dirHitPct"] - soos["alwaysUpPct"], 1),
+            "highConfSamples": soos["strongN"],
+            "highConfHitPct": soos["strongHitPct"],
+            "rangeHitPct": soos["bandHitPct"],
+            "brierScore": soos["brier"],
+            "maePct": soos["maePct"],
         },
         "factorWeights": factor_weights,
         "recentLedger": recent_ledger,
     }
 
 
+def update_forecast_history(path: Path, items: list[dict], hist: dict[str, list[dict]], now_utc: dt.datetime | None = None) -> dict:
+    """
+    Maintain a locked forward ledger of published forecasts:
+      * upsert a (symbol, targetDate) forecast ONLY before that target session opens,
+      * once the target session opens the entry is frozen (no peeking),
+      * fill actual close + strict direction/band hit once the target bar is completed.
+    Returns {symbol: liveRecord}.
+    """
+    now_utc = now_utc or dt.datetime.now(UTC_TZ)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except Exception:
+        data = {}
+    entries: list[dict] = data.get("entries") or []
+    by_key = {(e.get("symbol"), e.get("targetDate")): e for e in entries}
+
+    for it in items:
+        key = (it["symbol"], it["targetDate"])
+        if now_utc >= session_open_utc(it["symbol"], it["targetDate"]):
+            continue
+        existing = by_key.get(key)
+        if existing and existing.get("actualClose") is not None:
+            continue
+        rec = {
+            "symbol": it["symbol"],
+            "code": it["code"],
+            "targetDate": it["targetDate"],
+            "baseDate": it["baseDate"],
+            "baseClose": it["baseClose"],
+            "predictedClose": it["predictedClose"],
+            "predictedChangePct": it["predictedChangePct"],
+            "rangeLow": it["rangeLow"],
+            "rangeHigh": it["rangeHigh"],
+            "directionProbPct": it["directionProbPct"],
+            "modelVersion": MODEL_VERSION,
+            "publishedAt": now_utc.isoformat(timespec="seconds"),
+            "actualClose": None,
+            "actualPct": None,
+            "dirHit": None,
+            "bandHit": None,
+        }
+        if existing:
+            existing.update(rec)
+        else:
+            entries.append(rec)
+            by_key[key] = rec
+
+    # Fill actual outcomes from completed bars; drop entries whose target date never traded
+    kept = []
+    for e in entries:
+        if e.get("actualClose") is None:
+            bars = hist.get(e.get("symbol"), [])
+            if bars:
+                bar = next((b for b in bars if b["date"] == e["targetDate"]), None)
+                if bar is not None and e.get("baseClose"):
+                    act_pct = (bar["close"] / e["baseClose"] - 1.0) * 100.0
+                    e["actualClose"] = round(bar["close"], 2)
+                    e["actualPct"] = round(act_pct, 2)
+                    e["dirHit"] = (e["predictedChangePct"] >= 0) == (act_pct >= 0)
+                    e["bandHit"] = e["rangeLow"] <= bar["close"] <= e["rangeHigh"]
+                elif bars[-1]["date"] > e["targetDate"]:
+                    continue  # market was unexpectedly closed: void the entry
+        kept.append(e)
+
+    kept.sort(key=lambda e: (e.get("symbol", ""), e.get("targetDate", "")))
+    pruned: list[dict] = []
+    for sym in sorted({e.get("symbol") for e in kept}):
+        pruned.extend([e for e in kept if e.get("symbol") == sym][-260:])
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"version": 1, "updatedAt": now_utc.isoformat(timespec="seconds"), "entries": pruned},
+                   ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+
+    out: dict[str, dict] = {}
+    for sym in {e.get("symbol") for e in pruned}:
+        rows = [e for e in pruned if e.get("symbol") == sym]
+        done = [e for e in rows if e.get("actualClose") is not None]
+        hits = sum(1 for e in done if e.get("dirHit"))
+        band = sum(1 for e in done if e.get("bandHit"))
+        out[sym] = {
+            "samples": len(done),
+            "pending": len(rows) - len(done),
+            "since": rows[0]["targetDate"] if rows else None,
+            "dirHits": hits,
+            "dirHitPct": round(hits / len(done) * 100.0, 1) if done else None,
+            "bandHitPct": round(band / len(done) * 100.0, 1) if done else None,
+            "dirHitCi95": _wilson_ci(hits, len(done)) if done else None,
+        }
+    return out
+
+
 def build_market_forecasts(
     us_index_vals: dict | None = None,
     tw_index_vals: dict | None = None,
+    history_path: str | Path | None = None,
 ) -> tuple[dict, dict]:
     now_iso = dt.datetime.now(UTC_TZ).isoformat()
     now_tw = dt.datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M")
 
     jobs = {
-        "^GSPC": NY_TZ,
-        "^NDX": NY_TZ,
-        "^DJI": NY_TZ,
-        "^VIX": NY_TZ,
-        "^TNX": NY_TZ,
-        "^SOX": NY_TZ,
-        "TSM": NY_TZ,
-        "^TWII": TW_TZ,
-        "^N225": TW_TZ,
-        "^KS11": TW_TZ,
+        "^GSPC": NY_TZ, "^NDX": NY_TZ, "^DJI": NY_TZ,
+        "^VIX": NY_TZ, "^TNX": NY_TZ, "^SOX": NY_TZ, "TSM": NY_TZ,
+        "^TWII": TW_TZ, "^N225": TW_TZ, "^KS11": TW_TZ,
     }
     hist: dict[str, list[dict]] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        futs = {pool.submit(fetch_daily_history, sym, "1y", tz): sym for sym, tz in jobs.items()}
+        futs = {pool.submit(fetch_daily_history, sym, "2y", tz): sym for sym, tz in jobs.items()}
         for fut in concurrent.futures.as_completed(futs):
-            sym = futs[fut]
-            hist[sym] = fut.result() or []
+            hist[futs[fut]] = fut.result() or []
 
     aux_all = {k: hist.get(k, []) for k in ("^VIX", "^TNX", "^SOX", "^NDX", "TSM")}
 
@@ -1005,33 +1039,46 @@ def build_market_forecasts(
         if res:
             tw_items.append(res)
 
+    if history_path:
+        try:
+            live = update_forecast_history(Path(history_path), us_items + tw_items, hist)
+            for it in us_items + tw_items:
+                it["liveRecord"] = live.get(it["symbol"])
+        except Exception as exc:
+            print(f"[warn] forecast history update failed: {exc}", file=sys.stderr)
+
     def _pack(market_key: str, items: list[dict]) -> dict:
         if not items:
             return {}
-        avg_dir_hit = round(sum(x["backtest3m"]["directionHitPct"] for x in items) / len(items), 1)
-        avg_base_hit = round(sum(x["backtest3m"]["baselineDirHitPct"] for x in items) / len(items), 1)
-        avg_rng_hit = round(sum(x["backtest3m"]["rangeHitPct"] for x in items) / len(items), 1)
-        avg_mae = round(sum(x["backtest3m"]["maePct"] for x in items) / len(items), 2)
-        avg_brier = round(sum(x["backtest3m"]["brierScore"] for x in items) / len(items), 3)
+
+        def _avg(fn):
+            return round(sum(fn(x) for x in items) / len(items), 2)
+
         primary = items[0]
+        avg_dir = round(_avg(lambda x: x["backtest3m"]["directionHitPct"]), 1)
+        avg_base = round(_avg(lambda x: x["backtest3m"]["baselineDirHitPct"]), 1)
         return {
             "market": market_key,
-            "modelVersion": "v2-bayesian-ridge-63d",
+            "modelVersion": MODEL_VERSION,
             "generatedAt": now_iso,
             "updatedAtTW": now_tw,
             "modelName": "策略 2.0 貝氏滾動自適應模型",
-            "methodology": "每日收盤更新樣本 · 嚴格無未來函數 63 交易日（3 個月）滾動貝氏嶺回歸（Bayesian Ridge）每日自調五因子權重與波動區間 · 嚴格同向驗證（無平盤寬容）",
-            "disclaimer": "量化回測統計參考，非投資保證；股市受突發消息與政策影響，仍須嚴守倉位與風控紀律。",
+            "methodology": "每日收盤更新樣本 · 每一天皆只用前 63 交易日擬合（滾動貝氏嶺回歸）後預測，嚴格無未來函數 · 近 2 年全樣本外驗證＋Wilson 95% 信賴區間 · 波動標準化 conformal 70% 區間 · 實盤預測於開盤前鎖定並事後對帳",
+            "disclaimer": "量化回測統計參考，非投資保證；單日漲跌雜訊極高，勝率信賴區間寬，仍須嚴守倉位與風控紀律。",
             "primarySymbol": primary["symbol"],
             "targetDate": primary["targetDate"],
             "baseDate": primary["baseDate"],
             "summary": {
-                "avgDirectionHitPct": avg_dir_hit,
-                "avgBaselineDirHitPct": avg_base_hit,
-                "avgSelfAdjustGainPct": round(avg_dir_hit - avg_base_hit, 1),
-                "avgRangeHitPct": avg_rng_hit,
-                "avgMaePct": avg_mae,
-                "avgBrierScore": avg_brier,
+                "avgDirectionHitPct": avg_dir,
+                "avgBaselineDirHitPct": avg_base,
+                "avgSelfAdjustGainPct": round(avg_dir - avg_base, 1),
+                "avgAlwaysUpPct": round(_avg(lambda x: x["backtest3m"]["alwaysUpPct"]), 1),
+                "avgOosDirectionHitPct": round(_avg(lambda x: x["backtestOos"]["directionHitPct"]), 1),
+                "avgOosAlwaysUpPct": round(_avg(lambda x: x["backtestOos"]["alwaysUpPct"]), 1),
+                "oosDays": primary["backtestOos"]["windowDays"],
+                "avgRangeHitPct": round(_avg(lambda x: x["backtest3m"]["rangeHitPct"]), 1),
+                "avgMaePct": _avg(lambda x: x["backtest3m"]["maePct"]),
+                "avgBrierScore": round(_avg(lambda x: x["backtest3m"]["brierScore"]), 3),
                 "windowDays": primary["backtest3m"]["windowDays"],
                 "strategyTag": primary["strategyTag"],
                 "strategyTone": primary["strategyTone"],
@@ -1044,29 +1091,18 @@ def build_market_forecasts(
 
 if __name__ == "__main__":
     us_fc, tw_fc = build_market_forecasts()
-    print("=== US MARKET FORECAST v2 (63D BAYESIAN RIDGE WALK-FORWARD, STRICT SIGN) ===")
-    for item in us_fc.get("indices", []):
-        bt = item["backtest3m"]
-        print(
-            f"  {item['code']:5s} | Base {item['baseDate']} {item['baseClose']:>9,.2f} "
-            f"-> Tgt {item['targetDate']} {item['predictedClose']:>9,.2f} ({item['predictedChangePct']:+.2f}%) "
-            f"[{item['rangeLow']:,.1f}~{item['rangeHigh']:,.1f}] | "
-            f"DirProb {item['directionProbPct']}% ({item['confidenceLabel']}) | "
-            f"3M: Up {bt['alwaysUpPct']}% / Base {bt['baselineDirHitPct']}% -> Ridge {bt['directionHitPct']}% "
-            f"(HiConf {bt['highConfHitPct']}% n={bt['highConfSamples']}, Brier {bt['brierScore']}) | "
-            f"Rng {bt['rangeHitPct']}% MAE {bt['maePct']}%"
-        )
-        print("         Weights:", ", ".join(f"{w['short']}{'(反)' if w['inverted'] else ''} {w['initWeightPct']}%->{w['weightPct']}% (3M勝率{w['hitRate3mPct']}%)" for w in item["factorWeights"]))
-    print("\n=== TW / ASIA MARKET FORECAST v2 (63D BAYESIAN RIDGE WALK-FORWARD, STRICT SIGN) ===")
-    for item in tw_fc.get("indices", []):
-        bt = item["backtest3m"]
-        print(
-            f"  {item['code']:5s} | Base {item['baseDate']} {item['baseClose']:>9,.2f} "
-            f"-> Tgt {item['targetDate']} {item['predictedClose']:>9,.2f} ({item['predictedChangePct']:+.2f}%) "
-            f"[{item['rangeLow']:,.1f}~{item['rangeHigh']:,.1f}] | "
-            f"DirProb {item['directionProbPct']}% ({item['confidenceLabel']}) | "
-            f"3M: Up {bt['alwaysUpPct']}% / Base {bt['baselineDirHitPct']}% -> Ridge {bt['directionHitPct']}% "
-            f"(HiConf {bt['highConfHitPct']}% n={bt['highConfSamples']}, Brier {bt['brierScore']}) | "
-            f"Rng {bt['rangeHitPct']}% MAE {bt['maePct']}%"
-        )
-        print("         Weights:", ", ".join(f"{w['short']}{'(反)' if w['inverted'] else ''} {w['initWeightPct']}%->{w['weightPct']}% (3M勝率{w['hitRate3mPct']}%)" for w in item["factorWeights"]))
+    for title, fc in (("US", us_fc), ("TW / ASIA", tw_fc)):
+        print(f"=== {title} FORECAST {MODEL_VERSION} ===")
+        for item in fc.get("indices", []):
+            bt, oo = item["backtest3m"], item["backtestOos"]
+            print(
+                f"  {item['code']:5s} | {item['baseDate']} {item['baseClose']:>10,.2f} -> {item['targetDate']} "
+                f"{item['predictedClose']:>10,.2f} ({item['predictedChangePct']:+.2f}%) "
+                f"[{item['rangeLow']:,.1f}~{item['rangeHigh']:,.1f}] Dir {item['directionProbPct']}% {item['confidenceLabel']} Rng {item['rangeProbPct']}%"
+            )
+            print(
+                f"         3M: Up {bt['alwaysUpPct']}% Base {bt['baselineDirHitPct']}% -> Model {bt['directionHitPct']}% "
+                f"CI{bt['dirHitCi95']} Band {bt['rangeHitPct']}% Brier {bt['brierScore']} | "
+                f"OOS({oo['windowDays']}d): Up {oo['alwaysUpPct']}% Base {oo['baselineDirHitPct']}% -> Model {oo['directionHitPct']}% "
+                f"CI{oo['dirHitCi95']} Strong {oo['highConfHitPct']}%(n={oo['highConfSamples']}) Band {oo['rangeHitPct']}% Brier {oo['brierScore']}"
+            )
