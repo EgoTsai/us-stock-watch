@@ -31,8 +31,20 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-NY_TZ = ZoneInfo("America/New_York")
-TW_TZ = ZoneInfo("Asia/Taipei")
+try:
+    from market_forecast import build_market_forecasts
+except ImportError:
+    from scripts.market_forecast import build_market_forecasts
+
+def _load_tz(key: str, fallback_offset_hours: int):
+    try:
+        return ZoneInfo(key)
+    except Exception:
+        return dt.timezone(dt.timedelta(hours=fallback_offset_hours))
+
+
+NY_TZ = _load_tz("America/New_York", -5)
+TW_TZ = _load_tz("Asia/Taipei", 8)
 UTC_TZ = dt.timezone.utc
 
 USER_AGENT = (
@@ -4866,7 +4878,7 @@ def run_fast_quotes_patch(data_dir: Path, now_iso: str, now_tw_str: str) -> bool
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch US & Taiwan Stock Watchlist quotes, flash & 6H insights.")
-    parser.add_argument("--mode", choices=["all", "quotes", "quotes-fast", "insights", "flash"], default="all")
+    parser.add_argument("--mode", choices=["all", "quotes", "quotes-fast", "insights", "flash", "forecast"], default="all")
     parser.add_argument(
         "--preopen-check",
         action="store_true",
@@ -4886,6 +4898,38 @@ def main() -> None:
 
     now_tw_str = dt.datetime.now(TW_TZ).strftime("%Y-%m-%d %H:%M:%S")
     now_iso = dt.datetime.now(UTC_TZ).isoformat()
+
+    if args.mode == "forecast":
+        existing_us_ins = {}
+        existing_tw_ins = {}
+        try:
+            if (data_dir / "insights.json").exists():
+                existing_us_ins = json.loads((data_dir / "insights.json").read_text(encoding="utf-8"))
+            if (data_dir / "tw_insights.json").exists():
+                existing_tw_ins = json.loads((data_dir / "tw_insights.json").read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        us_fc, tw_fc = build_market_forecasts(
+            existing_us_ins.get("indexValuations"),
+            existing_tw_ins.get("indexValuations"),
+        )
+        if us_fc and existing_us_ins:
+            existing_us_ins["marketForecast"] = us_fc
+            existing_us_ins["generatedAt"] = now_iso
+            existing_us_ins["updatedAtTW"] = now_tw_str
+            (data_dir / "insights.json").write_text(
+                json.dumps(existing_us_ins, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            print(f"[ok] Updated marketForecast in data/insights.json ({len(us_fc.get('indices', []))} US indices)")
+        if tw_fc and existing_tw_ins:
+            existing_tw_ins["marketForecast"] = tw_fc
+            existing_tw_ins["generatedAt"] = now_iso
+            existing_tw_ins["updatedAtTW"] = now_tw_str
+            (data_dir / "tw_insights.json").write_text(
+                json.dumps(existing_tw_ins, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            print(f"[ok] Updated marketForecast in data/tw_insights.json ({len(tw_fc.get('indices', []))} TW indices)")
+        return
 
     if args.mode == "quotes-fast":
         if run_fast_quotes_patch(data_dir, now_iso, now_tw_str):
@@ -5045,12 +5089,24 @@ def main() -> None:
             tw_indices_data, tw_stocks_quotes, tw_stock_insights, stocks_quotes, cnn_fg, tw_index_vals
         )
 
+        try:
+            us_forecast, tw_forecast = build_market_forecasts(us_index_vals, tw_index_vals)
+        except Exception as exc:
+            print(f"[warn] build_market_forecasts failed, keeping prior snapshot: {exc}", file=sys.stderr)
+            us_forecast = existing_us_ins.get("marketForecast") or {}
+            tw_forecast = existing_tw_ins.get("marketForecast") or {}
+        if not us_forecast:
+            us_forecast = existing_us_ins.get("marketForecast") or {}
+        if not tw_forecast:
+            tw_forecast = existing_tw_ins.get("marketForecast") or {}
+
         insights_payload = {
             "generatedAt": now_iso,
             "updatedAtTW": now_tw_str,
-            "scheduleNote": "每 6 小時自動更新 ＋ 美股開盤前 10 分鐘 (09:20 ET) 強制更新",
+            "scheduleNote": "每 6 小時自動更新 ＋ 美股收盤/開盤前自動更新預測樣本",
             "cnnFearGreed": cnn_fg,
             "indexValuations": us_index_vals,
+            "marketForecast": us_forecast,
             "marketHeadlines": market_headlines,
             "stocks": stock_insights,
             "cioAdvisory": cio_advisory,
@@ -5060,15 +5116,16 @@ def main() -> None:
         )
         print(
             f"[ok] Wrote data/insights.json ({len(market_headlines)} US headlines, {len(stock_insights)} stocks, "
-            f"CNN={cnn_fg.get('score')}, PE={len(us_index_vals)} indices)"
+            f"CNN={cnn_fg.get('score')}, PE={len(us_index_vals)} indices, FC={len(us_forecast.get('indices', []))})"
         )
 
         tw_insights_payload = {
             "generatedAt": now_iso,
             "updatedAtTW": now_tw_str,
-            "scheduleNote": "每 6 小時自動更新 ＋ 台股盤中即時同步",
+            "scheduleNote": "每 6 小時自動更新 ＋ 台股收盤/開盤前自動更新預測樣本",
             "cnnFearGreed": cnn_fg,
             "indexValuations": tw_index_vals,
+            "marketForecast": tw_forecast,
             "marketHeadlines": tw_market_headlines,
             "stocks": tw_stock_insights,
             "cioAdvisory": tw_cio_advisory,
@@ -5078,7 +5135,7 @@ def main() -> None:
         )
         print(
             f"[ok] Wrote data/tw_insights.json ({len(tw_market_headlines)} TW headlines, {len(tw_stock_insights)} stocks, "
-            f"PE={len(tw_index_vals)} indices)"
+            f"PE={len(tw_index_vals)} indices, FC={len(tw_forecast.get('indices', []))})"
         )
 
 

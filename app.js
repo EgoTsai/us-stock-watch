@@ -284,6 +284,8 @@
     flashDrawerOpen: false,
     flashFilter: "all",
     indexDetailsOpen: false,
+    forecastDrawerOpen: false,
+    forecastActiveSymbol: "",
     activeFilter: "all",
     searchQuery: "",
     sortBy: "default",
@@ -326,6 +328,7 @@
   const elFlashTimeline = document.getElementById("flash-timeline-list");
   const flashFilterButtons = Array.from(document.querySelectorAll(".flash-filter-pill"));
   const elThermometerCard = document.getElementById("market-thermometer-card");
+  const elForecastCard = document.getElementById("market-forecast-card");
   const elHeadingIndices = document.getElementById("heading-indices");
   const elCnnFgPill = document.getElementById("cnn-fg-pill");
   const elUsErpPill = document.getElementById("us-erp-pill");
@@ -1293,10 +1296,248 @@
     `;
   }
 
+  function renderMarketForecast() {
+    if (!elForecastCard) return;
+    const fc = state.insightsData?.marketForecast;
+    const items = Array.isArray(fc?.indices) ? fc.indices : [];
+    if (!items.length) {
+      elForecastCard.hidden = true;
+      return;
+    }
+
+    elForecastCard.hidden = false;
+    const isTw = state.market === "tw";
+    const liveIdxMap = new Map((state.quotesData?.indices || []).map((x) => [x.symbol, x]));
+    const fSess = !isTw ? getUsFuturesSessionStatus() : null;
+    const sum = fc.summary || {};
+
+    if (!state.forecastActiveSymbol || !items.some((x) => x.symbol === state.forecastActiveSymbol)) {
+      state.forecastActiveSymbol = items[0].symbol;
+    }
+    const activeItem = items.find((x) => x.symbol === state.forecastActiveSymbol) || items[0];
+
+    const stratToneMap = {
+      bargain: "bargain",
+      warm: "warm",
+      bull: "low",
+      caution: "expensive",
+      neutral: "neutral",
+    };
+
+    const cardsHtml = items
+      .map((item) => {
+        const isUp = Number(item.predictedChangePct) >= 0;
+        const dirCls = Math.abs(Number(item.predictedChangePct)) < 0.08 ? "flat" : isUp ? "up" : "down";
+        const sTone = stratToneMap[item.strategyTone] || "neutral";
+        const bt = item.backtest3m || {};
+
+        const lo = Number(item.rangeLow) || 0;
+        const hi = Number(item.rangeHigh) || 1;
+        const span = Math.max(hi - lo, 0.01);
+        const clampP = (v) => Math.max(4, Math.min(96, v));
+        const basePctPos = clampP(((Number(item.baseClose) - lo) / span) * 100);
+        const predPctPos = clampP(((Number(item.predictedClose) - lo) / span) * 100);
+
+        // Live convergence note (US futures when live, or current intraday TW close)
+        const liveIdx = liveIdxMap.get(item.symbol);
+        let liveRefHtml = `<span class="fc-base-ref">基準 ${escapeHtml(item.baseDate)} 收盤 ${formatNumber(item.baseClose)}</span>`;
+        if (!isTw && fSess?.isLive && liveIdx?.futures?.price) {
+          const futPct = Number(liveIdx.futures.changePct) || 0;
+          const fCls = futPct >= 0 ? "up" : "down";
+          liveRefHtml = `<span class="fc-base-ref">收盤 ${formatNumber(item.baseClose)} · ${escapeHtml(fSess.label)} <strong class="${fCls}">${formatSignedPct(futPct)}</strong></span>`;
+        } else if (isTw && liveIdx?.isLive && liveIdx?.close) {
+          const lPct = Number(liveIdx.changePct) || 0;
+          const lCls = lPct >= 0 ? "up" : "down";
+          liveRefHtml = `<span class="fc-base-ref">昨收 ${formatNumber(item.baseClose)} · 盤中 <strong class="${lCls}">${formatNumber(liveIdx.close)} (${formatSignedPct(lPct)})</strong></span>`;
+        }
+
+        const dirProb = Number(item.directionProbPct) || 50;
+        const rngProb = Number(item.rangeProbPct) || 68;
+        const dirTone = dirProb >= 60 ? "bargain" : dirProb >= 53 ? "low" : "neutral";
+        const rngTone = rngProb >= 70 ? "bargain" : "low";
+        const gainVal = Number(bt.selfAdjustGainPct) || 0;
+        const gainStr = `${gainVal >= 0 ? "+" : ""}${gainVal.toFixed(1)}%`;
+
+        const dirTip = `明日方向正確機率（貝氏校準）${dirProb.toFixed(1)}%｜近3個月(${bt.windowDays || 63}日)實測 ${bt.directionHits}/${bt.windowDays} (${bt.directionHitPct}%)｜原始固定 ${bt.baselineDirHitPct}% → 自調後 ${bt.directionHitPct}% (${gainStr})｜近20日 ${bt.recent20DirHitPct}%`;
+        const rngTip = `明日收盤落於預測區間 [${formatNumber(lo, 1)}～${formatNumber(hi, 1)}] 的校準機率 ${rngProb.toFixed(1)}%｜近3個月實測命中 ${bt.rangeHits}/${bt.windowDays} (${bt.rangeHitPct}%)｜平均絕對誤差 MAE ±${bt.maePct}%`;
+
+        return `
+          <div class="fc-index-box ${item.symbol === state.forecastActiveSymbol && state.forecastDrawerOpen ? "is-selected" : ""}" data-fc-select="${escapeHtml(item.symbol)}">
+            <div class="fc-item-head">
+              <div class="fc-item-ident">
+                <span class="fc-item-name">${escapeHtml(item.name)}</span>
+                <span class="fc-item-code">${escapeHtml(item.code)}</span>
+              </div>
+              <span class="fc-strat-pill ${sTone}" title="${escapeHtml(item.rationale || "")}">${escapeHtml(item.strategyTag || "")}</span>
+            </div>
+
+            <div class="fc-target-row">
+              <div class="fc-target-val">${formatNumber(item.predictedClose)}</div>
+              <span class="fc-target-delta ${dirCls}" title="相對基準收盤 ${formatNumber(item.baseClose)} 預期變動 ${formatSignedNum(item.predictedChange)} (${formatSignedPct(item.predictedChangePct)})">
+                ${formatSignedPct(item.predictedChangePct)} <em>(${formatSignedNum(item.predictedChange)})</em>
+              </span>
+            </div>
+            ${liveRefHtml}
+
+            <div class="fc-range-wrap" title="${escapeHtml(rngTip)}">
+              <div class="fc-range-meta">
+                <span>1σ 區間 <strong>${formatNumber(lo, 1)}</strong> – <strong>${formatNumber(hi, 1)}</strong></span>
+                <span class="fc-band-half">±${Number(item.bandHalfPct || 0).toFixed(1)}%</span>
+              </div>
+              <div class="fc-range-track">
+                <span class="fc-range-base-tick" style="left: ${basePctPos.toFixed(1)}%" title="基準收盤 ${formatNumber(item.baseClose)}"></span>
+                <span class="fc-range-pred-dot ${dirCls}" style="left: ${predPctPos.toFixed(1)}%" title="預期點位 ${formatNumber(item.predictedClose)}"></span>
+              </div>
+            </div>
+
+            <div class="fc-prob-row">
+              <span class="fc-prob-badge ${dirTone}" title="${escapeHtml(dirTip)}">
+                方向正確機率 <strong>${dirProb.toFixed(1)}%</strong>
+              </span>
+              <span class="fc-prob-badge ${rngTone}" title="${escapeHtml(rngTip)}">
+                區間命中 <strong>${rngProb.toFixed(1)}%</strong>
+              </span>
+            </div>
+
+            <p class="fc-rationale" title="${escapeHtml(item.rationale || "")}">${escapeHtml(item.rationale || "")}</p>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Expandable drawer: self-adjusted factor weights + recent 15-day actual vs predicted ledger
+    let drawerHtml = "";
+    if (state.forecastDrawerOpen && activeItem) {
+      const bt = activeItem.backtest3m || {};
+      const snap = activeItem.snapshot || {};
+      const tabsHtml = items
+        .map(
+          (it) =>
+            `<button type="button" class="fc-tab-btn ${it.symbol === activeItem.symbol ? "active" : ""}" data-fc-tab="${escapeHtml(it.symbol)}">${escapeHtml(it.name)} (${escapeHtml(it.code)})</button>`
+        )
+        .join("");
+
+      const weightsHtml = (activeItem.factorWeights || [])
+        .map((fw) => {
+          const dVal = Number(fw.deltaWeightPct) || 0;
+          const dStr = `${dVal >= 0 ? "+" : ""}${dVal.toFixed(1)}%`;
+          const dCls = dVal > 0.2 ? "up" : dVal < -0.2 ? "down" : "flat";
+          const sigCls = fw.signalLabel === "偏多" ? "up" : fw.signalLabel === "偏空" ? "down" : "flat";
+          const barW = Math.max(6, Math.min(100, Number(fw.weightPct) * 1.55));
+          return `
+            <div class="fc-weight-row" title="${escapeHtml(fw.desc || "")}">
+              <div class="fc-weight-top">
+                <span class="fc-weight-name">${escapeHtml(fw.label)} <em class="fc-sig-tag ${sigCls}">${escapeHtml(fw.signalLabel || "中性")}</em></span>
+                <span class="fc-weight-nums">
+                  ${Number(fw.initWeightPct).toFixed(0)}% → <strong>${Number(fw.weightPct).toFixed(1)}%</strong>
+                  <em class="fc-delta-tag ${dCls}">(${dStr})</em> · 3M勝率 ${Number(fw.hitRate3mPct).toFixed(0)}%
+                </span>
+              </div>
+              <div class="fc-weight-track">
+                <span class="fc-weight-fill" style="width: ${barW.toFixed(1)}%"></span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const ledgerRowsHtml = (activeItem.recentLedger || [])
+        .slice(0, 12)
+        .map((row) => {
+          const pCls = Number(row.predPct) >= 0 ? "up" : "down";
+          const aCls = Number(row.actualPct) >= 0 ? "up" : "down";
+          const dMark = row.dirHit
+            ? `<span class="fc-hit ok" title="方向命中">✓</span>`
+            : `<span class="fc-hit miss" title="方向未中">✗</span>`;
+          const bMark = row.bandHit
+            ? `<span class="fc-hit ok" title="落於預測區間內">✓</span>`
+            : `<span class="fc-hit miss" title="超出預測區間">✗</span>`;
+          return `
+            <tr>
+              <td class="mono">${escapeHtml(String(row.targetDate || "").slice(5))}</td>
+              <td class="mono">${formatNumber(row.predClose)} <span class="${pCls}">(${formatSignedPct(row.predPct)})</span></td>
+              <td class="mono">${formatNumber(row.actualClose)} <span class="${aCls}">(${formatSignedPct(row.actualPct)})</span></td>
+              <td class="mono">${Number(row.errPct) >= 0 ? "+" : ""}${Number(row.errPct).toFixed(2)}%</td>
+              <td class="fc-hit-cell">${dMark} / ${bMark}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const adjDiff = Number(bt.selfAdjustGainPct) || 0;
+      const adjStr = `${adjDiff >= 0 ? "+" : ""}${adjDiff.toFixed(1)}%`;
+
+      drawerHtml = `
+        <div class="fc-drawer">
+          <div class="fc-drawer-tabs">${tabsHtml}</div>
+          <div class="fc-bt-strip">
+            <span>回測期間 <strong>${escapeHtml(bt.dateFrom || "--")} ～ ${escapeHtml(bt.dateTo || "--")}</strong> (${bt.windowDays || 63} 交易日)</span>
+            <span>方向勝率 <strong>${bt.directionHitPct}%</strong> (固定原始 ${bt.baselineDirHitPct}% → 自調 ${adjStr} · 近20日 ${bt.recent20DirHitPct}%)</span>
+            <span>區間命中 <strong>${bt.rangeHitPct}%</strong> · MAE <strong>±${bt.maePct}%</strong> · 波動乘數 <strong>${snap.volMultiplier ?? "--"}x</strong></span>
+          </div>
+          <div class="fc-drawer-grid">
+            <div class="fc-drawer-col">
+              <div class="fc-col-title">五因子每日自我調整權重（Hedge 演算法）</div>
+              <div class="fc-weights-list">${weightsHtml}</div>
+            </div>
+            <div class="fc-drawer-col">
+              <div class="fc-col-title">近 12 個交易日預測 vs 實際收盤驗證（方向 / 區間）</div>
+              <div class="fc-ledger-wrap">
+                <table class="fc-ledger-table">
+                  <thead>
+                    <tr>
+                      <th>日期</th>
+                      <th>模型預測</th>
+                      <th>實際收盤</th>
+                      <th>誤差</th>
+                      <th>方向/區間</th>
+                    </tr>
+                  </thead>
+                  <tbody>${ledgerRowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="fc-disclaimer">
+            ${escapeHtml(fc.methodology || "")}。${escapeHtml(fc.disclaimer || "")}
+          </div>
+        </div>
+      `;
+    }
+
+    elForecastCard.innerHTML = `
+      <div class="fc-header">
+        <div class="fc-header-left">
+          <div class="fc-title-row">
+            <span class="fc-title">明日大盤點位預測</span>
+            <span class="fc-model-pill">策略 2.0 自適應</span>
+            <span class="fc-date-pill">目標日 ${escapeHtml(fc.targetDate || "--")}</span>
+          </div>
+          <div class="fc-sub">
+            每日收盤更新樣本 · ${sum.windowDays || 63}日（3個月）無未來函數回測並每日自我調整權重 · 統計參考非保證
+          </div>
+        </div>
+        <div class="fc-header-right">
+          <div class="fc-summary-metrics">
+            <span class="fc-metric">3M均方向 <strong>${sum.avgDirectionHitPct ?? "--"}%</strong></span>
+            <span class="fc-metric">區間命中 <strong>${sum.avgRangeHitPct ?? "--"}%</strong></span>
+            <span class="fc-metric">均誤差 <strong>±${sum.avgMaePct ?? "--"}%</strong></span>
+          </div>
+          <button type="button" class="btn fc-toggle-btn ${state.forecastDrawerOpen ? "btn-active" : ""}" id="btn-toggle-forecast-drawer" aria-expanded="${state.forecastDrawerOpen}">
+            ${state.forecastDrawerOpen ? "收合回測明細" : "展開 3M 回測與權重"}
+          </button>
+        </div>
+      </div>
+      <div class="fc-grid">${cardsHtml}</div>
+      ${drawerHtml}
+    `;
+  }
+
   // 1. Three Major Indices (Minimalist 4-element cards + Progressive Disclosure)
   function renderIndices() {
     renderCnnFearGreedPill();
     renderMarketThermometer();
+    renderMarketForecast();
     const indices = getOrderedIndices(state.quotesData?.indices || []);
     if (!indices.length) return;
 
@@ -6250,8 +6491,11 @@
           ? Boolean(iv["^N225"]?.avg10yPe && iv["^KS11"]?.avg10yPe)
           : Boolean(iv["^NDX"]?.avg10yPe && iv["^GSPC"]?.avg10yPe);
       });
+      const richWithFc = richInsCands.filter((p) => Array.isArray(p.marketForecast?.indices) && p.marketForecast.indices.length > 0);
       const fallbackRichIns = insCands.filter((p) => p.indexValuations && Object.keys(p.indexValuations).length > 0);
-      const nextI = pickFresherPayload(...(richInsCands.length ? richInsCands : fallbackRichIns.length ? fallbackRichIns : insCands));
+      const nextI = pickFresherPayload(
+        ...(richWithFc.length ? richWithFc : richInsCands.length ? richInsCands : fallbackRichIns.length ? fallbackRichIns : insCands)
+      );
       const nextF = pickFresherPayload(cdnF, liveF, localF, mCache?.flash);
 
       if (nextBaseQ) {
@@ -6399,6 +6643,35 @@
     elIndicesContainer.addEventListener("click", (e) => {
       if (e.target.closest(".index-pe-mini-wrap")) {
         setIndexDetailsOpen(!state.indexDetailsOpen);
+      }
+    });
+  }
+
+  if (elForecastCard) {
+    elForecastCard.addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("#btn-toggle-forecast-drawer");
+      if (toggleBtn) {
+        state.forecastDrawerOpen = !state.forecastDrawerOpen;
+        renderMarketForecast();
+        return;
+      }
+      const tabBtn = e.target.closest("[data-fc-tab]");
+      if (tabBtn) {
+        state.forecastActiveSymbol = tabBtn.dataset.fcTab || "";
+        state.forecastDrawerOpen = true;
+        renderMarketForecast();
+        return;
+      }
+      const cardBox = e.target.closest("[data-fc-select]");
+      if (cardBox && !e.target.closest("button")) {
+        const sym = cardBox.dataset.fcSelect || "";
+        if (state.forecastDrawerOpen && state.forecastActiveSymbol === sym) {
+          state.forecastDrawerOpen = false;
+        } else {
+          state.forecastActiveSymbol = sym;
+          state.forecastDrawerOpen = true;
+        }
+        renderMarketForecast();
       }
     });
   }
