@@ -269,6 +269,7 @@
     customTwData: new Map(),
     customUsList: loadSavedUsCustomList(),
     customUsData: new Map(),
+    customHydrating: new Set(),
     twStockDirectory: null,
     twDirPromise: null,
     twSuggestItems: [],
@@ -2491,7 +2492,7 @@
           <span class="headline-age">(${escapeHtml(topHl.age)})</span>
           <a class="source-link" href="${escapeHtml(topHl.url)}" target="_blank" rel="noopener noreferrer">[${escapeHtml(topHl.source)} ↗]</a>
         </div>`
-      : `<span class="quiet-note" style="padding:0">近 6 小時暫無重大新聞</span>`;
+      : `<span class="quiet-note" style="padding:0">${item.category === "custom" ? "近 7 日無相關新聞" : "近 6 小時暫無重大新聞"}</span>`;
 
     const drawerCioHtml = sig?.factorsSummary
       ? `<div class="drawer-cio-bar"><strong>投資長左側判讀 (${escapeHtml(starsText)} · ${sigAction})：</strong>${escapeHtml(sig.factorsSummary)}</div>`
@@ -5404,13 +5405,13 @@
     }
   }
 
-  async function fetchCnbcAdjustedDailyBars(cnbcSym, daysBack = 385) {
+  async function fetchCnbcAdjustedDailyBars(cnbcSym, daysBack = 385, timeoutMs = 5500) {
     try {
       const startYmd = new Date(Date.now() - daysBack * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
       const endYmd = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
       const url = `https://ts-api.cnbc.com/harmony/app/bars/${encodeURIComponent(cnbcSym)}/1D/${startYmd}000000/${endYmd}000000/adjusted/EST5EDT.json?_=${Date.now()}`;
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5500);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       const resp = await fetch(url, { cache: "no-store", signal: ctrl.signal });
       clearTimeout(timer);
       if (!resp.ok) return [];
@@ -5866,7 +5867,7 @@
       cioSignal,
     };
 
-    state.customTwData.set(symbol, { entry, quote: quoteObj, insight: insightObj });
+    state.customTwData.set(symbol, { entry, quote: quoteObj, insight: { ...insightObj, isCustomInsight: true }, hydratedAt: Date.now() });
     return { ok: true, entry, quote: quoteObj, insight: insightObj };
   }
 
@@ -5882,9 +5883,13 @@
       encodeURIComponent(cnbcSym) +
       `&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1&_=${Date.now()}`;
 
+    const savedEntry = (state.customUsList || []).find((e) => e.symbol === sym);
+    const nameHint = savedEntry?.enName || savedEntry?.name || "";
+    const newsPromise = nameHint ? fetchCustomUsNews(sym, nameHint) : null;
+
     const [cnbcRes, dailyBars] = await Promise.all([
       fetchJsonSafe(cnbcUrl),
-      fetchCnbcAdjustedDailyBars(cnbcSym, 385),
+      fetchCnbcAdjustedDailyBars(cnbcSym, 385, 9000),
     ]);
 
     const rawCnbc = cnbcRes?.FormattedQuoteResult?.FormattedQuote?.[0];
@@ -5982,15 +5987,110 @@
       sparkline,
     };
 
-    const cioSignal = computeClientCioSignal(entry, quoteObj, dailyBars, [], false);
+    const headlines = await (newsPromise || fetchCustomUsNews(sym, enName || displayName));
+    const cioSignal = computeClientCioSignal(entry, quoteObj, dailyBars, headlines, false);
     const insightObj = {
-      headlines: [],
+      headlines,
       sentiment: { buyPct: 50, sellPct: 50, dominant: chgPct >= 0 ? "buy" : "sell", label: "自選追蹤", summary: "美股自訂觀察標的" },
       cioSignal,
+      isCustomInsight: true,
     };
 
-    state.customUsData.set(sym, { entry, quote: quoteObj, insight: insightObj });
+    state.customUsData.set(sym, { entry, quote: quoteObj, insight: insightObj, hydratedAt: Date.now() });
     return { ok: true, entry, quote: quoteObj, insight: insightObj };
+  }
+
+  // Theme queries for ETFs (ETFs rarely have ticker-specific news); regex keeps only on-topic headlines
+  const US_ETF_NEWS_THEMES = {
+    XLV: { q: "health care stocks", re: /health|pharma|biotech|drug|medic|hospital|insurer|vaccine|fda/i },
+    IHI: { q: "medical device", re: /medical|device|medtech|surgical|health/i },
+    GRID: { q: "power grid", re: /grid|power|electric|utilit|data center|nuclear|transmission/i },
+    XLU: { q: "utilities stocks", re: /utilit|power|electric|grid/i },
+    XLE: { q: "energy stocks", re: /oil|energy|crude|gas|opec/i },
+    XLK: { q: "tech stocks", re: /tech|software|chip|ai\b|nasdaq/i },
+    XLF: { q: "bank stocks", re: /bank|financial|lender|credit/i },
+    SMH: { q: "semiconductor stocks", re: /chip|semiconductor|nvidia|tsmc|broadcom/i },
+    SOXX: { q: "semiconductor stocks", re: /chip|semiconductor|nvidia|tsmc|broadcom/i },
+    SOXL: { q: "semiconductor stocks", re: /chip|semiconductor|nvidia|tsmc|broadcom/i },
+    BOTZ: { q: "robotics", re: /robot|automation|humanoid/i },
+    ICLN: { q: "clean energy", re: /clean energy|solar|wind|renewable/i },
+    URA: { q: "uranium", re: /uranium|nuclear/i },
+    GLD: { q: "gold prices", re: /gold/i },
+    IAU: { q: "gold prices", re: /gold/i },
+    TLT: { q: "Treasury yields", re: /treasur|yield|bond|fed\b/i },
+    IBIT: { q: "bitcoin", re: /bitcoin|crypto/i },
+  };
+  const US_NAME_STOPWORDS = /\b(inc|corp|corporation|co|company|plc|pbc|ltd|limited|holdings?|group|class [a-c]|cl [a-c]|sa|nv|ag|the|adr|sponsored)\b\.?/gi;
+  const US_FUND_WORDS = /\b(etf|fund|trust|spdr|ishares|invesco|vanguard|proshares|direxion|first trust|select sector|index|ix fd|etn)\b/i;
+
+  async function fetchCustomUsNews(sym, nameRaw) {
+    try {
+      const theme = US_ETF_NEWS_THEMES[sym];
+      const isFund = Boolean(theme) || US_FUND_WORDS.test(String(nameRaw || ""));
+      const nameKey = String(nameRaw || "")
+        .replace(/[,()]/g, " ")
+        .replace(US_NAME_STOPWORDS, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" ")
+        .slice(0, 2)
+        .join(" ");
+      let query;
+      let matcher;
+      if (theme) {
+        query = theme.q;
+        matcher = (t) => theme.re.test(t) || new RegExp(`\\b${sym}\\b`).test(t);
+      } else if (!isFund && nameKey.length >= 3) {
+        query = nameKey;
+        const nk = nameKey.toLowerCase();
+        const first = nk.split(" ")[0];
+        matcher = (t) => t.toLowerCase().includes(first.length >= 5 ? first : nk) || new RegExp(`\\b${sym}\\b`).test(t);
+      } else {
+        query = sym;
+        matcher = (t) => new RegExp(`\\b${sym.replace(/[^A-Z0-9]/g, "")}\\b`).test(t);
+      }
+      const url =
+        "https://api.queryly.com/cnbc/json.aspx?queryly_key=31a35d40a9a64ab3&endindex=0&batchsize=15&timezoneoffset=-480&sort=date&query=" +
+        encodeURIComponent(query);
+      const res = await fetchJsonSafe(url);
+      const nowSec = Date.now() / 1000;
+      const seen = new Set();
+      const out = [];
+      for (const a of Array.isArray(res?.results) ? res.results : []) {
+        const title = String(a["cn:title"] || a.title || "").trim();
+        const ts = Number(a.pubdateunix) || (Date.parse(a.datePublished || "") / 1000) || 0;
+        if (!title || !ts || seen.has(title)) continue;
+        if (nowSec - ts > 7 * 86400) continue;
+        const hay = `${title} ${a.description || ""} ${a["cn:keyword"] || ""}`;
+        if (!matcher(hay)) continue;
+        seen.add(title);
+        const hrs = Math.max(0, (nowSec - ts) / 3600);
+        out.push({
+          title,
+          summary: String(a.description || "").trim().slice(0, 220),
+          source: theme ? "CNBC · 產業" : "CNBC",
+          url: a.url || "#",
+          age: hrs < 1 ? `${Math.max(1, Math.round(hrs * 60))}分鐘前` : hrs < 24 ? `${Math.floor(hrs)}小時前` : `${Math.floor(hrs / 24)}天前`,
+          within6h: hrs <= 6,
+          ts,
+        });
+      }
+      out.sort((x, y) => y.ts - x.ts);
+      const top = out.slice(0, 3);
+      // Translate to Traditional Chinese (bounded wait; falls back to English)
+      await Promise.race([
+        Promise.all(
+          top.flatMap((h) => [
+            textNeedsZh(h.title) ? translateTextClient(h.title).then((zh) => { if (zh) h.title = zh; }).catch(() => {}) : null,
+            h.summary && textNeedsZh(h.summary) ? translateTextClient(h.summary).then((zh) => { if (zh) h.summary = zh; }).catch(() => {}) : null,
+          ])
+        ),
+        new Promise((r) => setTimeout(r, 4000)),
+      ]);
+      return top;
+    } catch {
+      return [];
+    }
   }
 
   function applyCustomWatchlist(quotesObj, marketName) {
@@ -6001,9 +6101,20 @@
 
     const customDataMap = isTw ? state.customTwData : state.customUsData;
     const builtinMap = new Map();
-    for (const w of state.cache[marketName]?.baseQuotes?.watchlist || []) builtinMap.set(w.symbol, w);
-    for (const w of quotesObj.watchlist) builtinMap.set(w.symbol, w);
+    const liveCustomMap = new Map();
+    for (const w of state.cache[marketName]?.baseQuotes?.watchlist || []) {
+      if (w.category !== "custom") builtinMap.set(w.symbol, w);
+    }
+    for (const w of quotesObj.watchlist) {
+      // Previously-rebuilt custom rows must NOT shadow freshly hydrated custom data
+      if (w.category === "custom") liveCustomMap.set(w.symbol, w);
+      else builtinMap.set(w.symbol, w);
+    }
 
+    const LIVE_FIELDS = [
+      "price", "change", "changePct", "isUp", "session", "quoteTs", "updatedAt", "prevClose",
+      "regularPrice", "regularChangePct", "extChangePct", "dayHigh", "dayLow",
+    ];
     const rebuilt = [];
     for (const entry of customList) {
       const built = builtinMap.get(entry.symbol);
@@ -6014,10 +6125,20 @@
         continue;
       }
       const cachedCustom = customDataMap.get(entry.symbol);
+      const liveRow = liveCustomMap.get(entry.symbol);
       if (cachedCustom?.quote) {
         const clone = JSON.parse(JSON.stringify(cachedCustom.quote));
+        // Keep the newer realtime-patched price, but the hydrated sparkline / history
+        if (liveRow && Number(liveRow.price) > 0 && (Number(liveRow.quoteTs) || 0) >= (Number(clone.quoteTs) || 0)) {
+          for (const k of LIVE_FIELDS) if (liveRow[k] !== undefined) clone[k] = liveRow[k];
+          if (Array.isArray(clone.sparkline) && clone.sparkline.length >= 2) {
+            clone.sparkline[clone.sparkline.length - 1] = clone.price;
+          }
+        }
         if (entry.name) clone.name = entry.name;
         rebuilt.push(clone);
+      } else if (liveRow) {
+        rebuilt.push(JSON.parse(JSON.stringify(liveRow)));
       } else {
         rebuilt.push({
           symbol: entry.symbol,
@@ -6053,11 +6174,14 @@
     if (!state.insightsData.stocks) state.insightsData.stocks = {};
     const customDataMap = state.market === "tw" ? state.customTwData : state.customUsData;
     for (const [sym, data] of customDataMap.entries()) {
-      if (data?.insight && !state.insightsData.stocks[sym]) {
+      const cur = state.insightsData.stocks[sym];
+      if (data?.insight && (!cur || cur.isCustomInsight)) {
         state.insightsData.stocks[sym] = data.insight;
       }
     }
   }
+
+  const CUSTOM_NEWS_TTL_MS = 10 * 60 * 1000;
 
   async function hydrateMissingCustomTickers() {
     const curMarket = state.market;
@@ -6068,12 +6192,24 @@
     const baseSet = new Set(
       (state.cache[curMarket]?.baseQuotes?.watchlist || state.baseQuotesData?.watchlist || []).map((x) => x.symbol)
     );
-    const need = customList.filter((e) => !baseSet.has(e.symbol) && !customDataMap.has(e.symbol));
+    const need = customList.filter((e) => {
+      if (baseSet.has(e.symbol)) return false;
+      const d = customDataMap.get(e.symbol);
+      // Re-hydrate every 10 min so custom-ticker news & daily history stay fresh
+      return !d || !d.hydratedAt || Date.now() - d.hydratedAt > CUSTOM_NEWS_TTL_MS;
+    });
     if (!need.length) {
       syncCustomInsightsIntoState();
       return;
     }
-    await Promise.all(need.map((e) => (isTw ? hydrateCustomTwTicker(e.code) : hydrateCustomUsTicker(e.symbol))));
+    const needFresh = need.filter((e) => !state.customHydrating.has(e.symbol));
+    if (!needFresh.length) return;
+    needFresh.forEach((e) => state.customHydrating.add(e.symbol));
+    try {
+      await Promise.all(needFresh.map((e) => (isTw ? hydrateCustomTwTicker(e.code) : hydrateCustomUsTicker(e.symbol))));
+    } finally {
+      needFresh.forEach((e) => state.customHydrating.delete(e.symbol));
+    }
     if (state.market !== curMarket) return;
     syncCustomInsightsIntoState();
     if (state.quotesData) {
@@ -6081,6 +6217,7 @@
       renderFilterTabsForMarket();
       renderWatchlist();
       renderCioAdvisory();
+      hydrateUntranslatedDom();
     }
   }
 
