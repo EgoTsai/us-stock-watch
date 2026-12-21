@@ -32,15 +32,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
-    from market_forecast import build_market_forecasts
+    from market_forecast import build_market_forecasts, load_tz as _load_tz
 except ImportError:
-    from scripts.market_forecast import build_market_forecasts
-
-def _load_tz(key: str, fallback_offset_hours: int):
-    try:
-        return ZoneInfo(key)
-    except Exception:
-        return dt.timezone(dt.timedelta(hours=fallback_offset_hours))
+    from scripts.market_forecast import build_market_forecasts, load_tz as _load_tz
 
 
 NY_TZ = _load_tz("America/New_York", -5)
@@ -5064,7 +5058,8 @@ def main() -> None:
             cnn_fg = f_cnn.result()
             us_index_vals, tw_index_vals = f_pe.result()
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=9) as pool:
+            fc_future = pool.submit(build_market_forecasts, us_index_vals, tw_index_vals)
             ins_futures = [
                 pool.submit(
                     build_stock_insight,
@@ -5083,18 +5078,18 @@ def main() -> None:
             ]
             stock_insights = dict(f.result() for f in ins_futures)
             tw_stock_insights = dict(f.result() for f in tw_ins_futures)
+            try:
+                us_forecast, tw_forecast = fc_future.result()
+            except Exception as exc:
+                print(f"[warn] build_market_forecasts failed, keeping prior snapshot: {exc}", file=sys.stderr)
+                us_forecast = existing_us_ins.get("marketForecast") or {}
+                tw_forecast = existing_tw_ins.get("marketForecast") or {}
 
         cio_advisory = build_cio_advisory(indices_data, stocks_quotes, stock_insights, cnn_fg, us_index_vals)
         tw_cio_advisory = build_tw_cio_advisory(
             tw_indices_data, tw_stocks_quotes, tw_stock_insights, stocks_quotes, cnn_fg, tw_index_vals
         )
 
-        try:
-            us_forecast, tw_forecast = build_market_forecasts(us_index_vals, tw_index_vals)
-        except Exception as exc:
-            print(f"[warn] build_market_forecasts failed, keeping prior snapshot: {exc}", file=sys.stderr)
-            us_forecast = existing_us_ins.get("marketForecast") or {}
-            tw_forecast = existing_tw_ins.get("marketForecast") or {}
         if not us_forecast:
             us_forecast = existing_us_ins.get("marketForecast") or {}
         if not tw_forecast:

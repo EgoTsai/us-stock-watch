@@ -3563,6 +3563,52 @@ body {
   background: var(--down-solid);
 }
 
+.fc-range-live-dot {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: #f59e0b;
+  border: 1.5px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.75);
+  transform: translate(-50%, -50%) rotate(45deg);
+  z-index: 2;
+}
+
+.fc-range-live-dot.up {
+  background: var(--up-solid);
+  box-shadow: 0 0 0 1px var(--up-border);
+}
+
+.fc-range-live-dot.down {
+  background: var(--down-solid);
+  box-shadow: 0 0 0 1px var(--down-border);
+}
+
+.fc-conf-tag {
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-left: 2px;
+}
+
+.fc-inv-tag {
+  font-style: normal;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 3px;
+  background: var(--val-high-bg);
+  color: var(--val-high-text);
+  border: 1px solid var(--val-high-border);
+}
+
+.fc-weight-fill.is-inv {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+
 .fc-prob-row {
   display: flex;
   align-items: center;

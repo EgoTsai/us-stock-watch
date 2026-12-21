@@ -296,6 +296,7 @@
     fullSyncSecondsLeft: FULL_SYNC_INTERVAL_SEC,
     fastTickCount: 0,
     isRefreshing: false,
+    pendingMarketReload: false,
     isFastTicking: false,
     realtimeActive: false,
   };
@@ -529,6 +530,7 @@
 
     state.market = next;
     state.activeFilter = "all";
+    state.forecastActiveSymbol = "";
     state.expandedSymbols.clear();
     closeTwWatchlistModal();
     applyMarketStaticLabels();
@@ -551,7 +553,13 @@
       renderCioAdvisory();
       hydrateMissingCustomTickers();
       await hydrateUntranslatedDom();
-      loadAllData(false);
+      if (state.isRefreshing) {
+        state.pendingMarketReload = true;
+      } else {
+        loadAllData(false);
+      }
+    } else if (state.isRefreshing) {
+      state.pendingMarketReload = true;
     } else {
       await loadAllData(false);
     }
@@ -1296,6 +1304,120 @@
     `;
   }
 
+  function getMarketTodayIso(isTw) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: isTw ? "Asia/Taipei" : "America/New_York",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date());
+      const m = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      return `${m.year}-${m.month}-${m.day}`;
+    } catch {
+      return "";
+    }
+  }
+
+  function getForecastHeadlineTitle(targetDate, isTw) {
+    if (!targetDate) return "大盤點位預測";
+    const todayIso = getMarketTodayIso(isTw);
+    if (!todayIso) return "明日大盤點位預測";
+    if (targetDate === todayIso) {
+      if (isTw) return "今日收盤點位預測";
+      return getEtSessionCodeNow() === "REGULAR" ? "今日收盤點位預測" : "今晚收盤點位預測";
+    }
+    if (targetDate > todayIso) {
+      const tMs = Date.parse(`${targetDate}T00:00:00Z`);
+      const cMs = Date.parse(`${todayIso}T00:00:00Z`);
+      const diffDays = Number.isFinite(tMs) && Number.isFinite(cMs) ? Math.round((tMs - cMs) / 86400000) : 1;
+      return diffDays <= 1 ? "明日大盤點位預測" : "下個交易日點位預測";
+    }
+    return "最新目標日點位預測";
+  }
+
+  function buildForecastLiveState(item, liveIdx, isTw, fSess) {
+    const lo = Number(item.rangeLow) || 0;
+    const hi = Number(item.rangeHigh) || 1;
+    const span = Math.max(hi - lo, 0.01);
+    const clampP = (v) => Math.max(3, Math.min(97, v));
+
+    if (!isTw && fSess?.isLive && liveIdx?.futures?.price > 0) {
+      const futPct = Number(liveIdx.futures.changePct) || 0;
+      const fCls = futPct >= 0 ? "up" : "down";
+      const impliedSpot = Number(item.baseClose) * (1 + futPct / 100);
+      const posPct = clampP(((impliedSpot - lo) / span) * 100);
+      const outTag = impliedSpot > hi ? " · 破上緣" : impliedSpot < lo ? " · 破下緣" : "";
+      return {
+        refHtml: `收盤 ${formatNumber(item.baseClose)} · ${escapeHtml(fSess.label)} <strong class="${fCls}">${formatSignedPct(futPct)}</strong>${outTag}`,
+        livePosPct: posPct,
+        liveTitle: `${fSess.fullLabel}隱含現貨約 ${formatNumber(impliedSpot)} (${formatSignedPct(futPct)})`,
+        liveCls: fCls,
+      };
+    }
+
+    if (isTw && liveIdx?.isLive && Number(liveIdx.close) > 0) {
+      const liveClose = Number(liveIdx.close);
+      const lPct = Number(liveIdx.changePct) || 0;
+      const lCls = lPct >= 0 ? "up" : "down";
+      const posPct = clampP(((liveClose - lo) / span) * 100);
+      const outTag = liveClose > hi ? " · 超越上緣" : liveClose < lo ? " · 跌破下緣" : "";
+      return {
+        refHtml: `昨收 ${formatNumber(item.baseClose)} · 盤中 <strong class="${lCls}">${formatNumber(liveClose)} (${formatSignedPct(lPct)})</strong>${outTag}`,
+        livePosPct: posPct,
+        liveTitle: `盤中即時 ${formatNumber(liveClose)} (${formatSignedPct(lPct)})`,
+        liveCls: lCls,
+      };
+    }
+
+    const usTag =
+      isTw && item.overnightUsFresh && item.overnightUsDate
+        ? ` · 含美股 ${escapeHtml(String(item.overnightUsDate).slice(5))}`
+        : isTw && item.overnightUsDate
+        ? " · 待今晚美股更新"
+        : "";
+    return {
+      refHtml: `基準 ${escapeHtml(item.baseDate)} 收盤 ${formatNumber(item.baseClose)}${usTag}`,
+      livePosPct: null,
+      liveTitle: "",
+      liveCls: "",
+    };
+  }
+
+  function patchForecastLiveRefDom() {
+    if (!elForecastCard || elForecastCard.hidden) return;
+    const fc = state.insightsData?.marketForecast;
+    const items = Array.isArray(fc?.indices) ? fc.indices : [];
+    if (!items.length) return;
+    const isTw = state.market === "tw";
+    const liveIdxMap = new Map((state.quotesData?.indices || []).map((x) => [x.symbol, x]));
+    const fSess = !isTw ? getUsFuturesSessionStatus() : null;
+
+    items.forEach((item) => {
+      const box = elForecastCard.querySelector(`.fc-index-box[data-fc-select="${CSS.escape(item.symbol)}"]`);
+      if (!box) return;
+      const liveSt = buildForecastLiveState(item, liveIdxMap.get(item.symbol), isTw, fSess);
+      const refEl = box.querySelector(".fc-base-ref");
+      if (refEl) refEl.innerHTML = liveSt.refHtml;
+      const track = box.querySelector(".fc-range-track");
+      if (track) {
+        let dot = track.querySelector(".fc-range-live-dot");
+        if (liveSt.livePosPct !== null) {
+          if (!dot) {
+            dot = document.createElement("span");
+            dot.className = "fc-range-live-dot";
+            track.appendChild(dot);
+          }
+          dot.className = `fc-range-live-dot ${liveSt.liveCls}`.trim();
+          dot.style.left = `${liveSt.livePosPct.toFixed(1)}%`;
+          dot.title = liveSt.liveTitle;
+        } else if (dot) {
+          dot.remove();
+        }
+      }
+    });
+  }
+
   function renderMarketForecast() {
     if (!elForecastCard) return;
     const fc = state.insightsData?.marketForecast;
@@ -1310,6 +1432,7 @@
     const liveIdxMap = new Map((state.quotesData?.indices || []).map((x) => [x.symbol, x]));
     const fSess = !isTw ? getUsFuturesSessionStatus() : null;
     const sum = fc.summary || {};
+    const titleText = getForecastHeadlineTitle(fc.targetDate, isTw);
 
     if (!state.forecastActiveSymbol || !items.some((x) => x.symbol === state.forecastActiveSymbol)) {
       state.forecastActiveSymbol = items[0].symbol;
@@ -1338,28 +1461,25 @@
         const basePctPos = clampP(((Number(item.baseClose) - lo) / span) * 100);
         const predPctPos = clampP(((Number(item.predictedClose) - lo) / span) * 100);
 
-        // Live convergence note (US futures when live, or current intraday TW close)
-        const liveIdx = liveIdxMap.get(item.symbol);
-        let liveRefHtml = `<span class="fc-base-ref">基準 ${escapeHtml(item.baseDate)} 收盤 ${formatNumber(item.baseClose)}</span>`;
-        if (!isTw && fSess?.isLive && liveIdx?.futures?.price) {
-          const futPct = Number(liveIdx.futures.changePct) || 0;
-          const fCls = futPct >= 0 ? "up" : "down";
-          liveRefHtml = `<span class="fc-base-ref">收盤 ${formatNumber(item.baseClose)} · ${escapeHtml(fSess.label)} <strong class="${fCls}">${formatSignedPct(futPct)}</strong></span>`;
-        } else if (isTw && liveIdx?.isLive && liveIdx?.close) {
-          const lPct = Number(liveIdx.changePct) || 0;
-          const lCls = lPct >= 0 ? "up" : "down";
-          liveRefHtml = `<span class="fc-base-ref">昨收 ${formatNumber(item.baseClose)} · 盤中 <strong class="${lCls}">${formatNumber(liveIdx.close)} (${formatSignedPct(lPct)})</strong></span>`;
-        }
+        const liveSt = buildForecastLiveState(item, liveIdxMap.get(item.symbol), isTw, fSess);
+        const liveRefHtml = `<span class="fc-base-ref">${liveSt.refHtml}</span>`;
+        const liveMarkerHtml =
+          liveSt.livePosPct !== null
+            ? `<span class="fc-range-live-dot ${liveSt.liveCls}" style="left: ${liveSt.livePosPct.toFixed(1)}%" title="${escapeHtml(liveSt.liveTitle)}"></span>`
+            : "";
 
-        const dirProb = Number(item.directionProbPct) || 50;
+        const dirProb = Math.max(50, Number(item.directionProbPct) || 50);
         const rngProb = Number(item.rangeProbPct) || 68;
-        const dirTone = dirProb >= 60 ? "bargain" : dirProb >= 53 ? "low" : "neutral";
+        const confLabel = item.confidenceLabel || (dirProb >= 62 ? "高信心" : dirProb >= 55 ? "中信心" : "五五波");
+        const dirTone = item.confidenceTone || (dirProb >= 62 ? "bargain" : dirProb >= 55 ? "low" : "neutral");
         const rngTone = rngProb >= 70 ? "bargain" : "low";
         const gainVal = Number(bt.selfAdjustGainPct) || 0;
         const gainStr = `${gainVal >= 0 ? "+" : ""}${gainVal.toFixed(1)}%`;
+        const hiConfInfo = bt.highConfSamples ? `｜強訊號 ${bt.highConfHitPct}% (${bt.highConfSamples}日)` : "";
+        const brierInfo = bt.brierScore !== undefined ? `｜Brier ${bt.brierScore}` : "";
 
-        const dirTip = `明日方向正確機率（貝氏校準）${dirProb.toFixed(1)}%｜近3個月(${bt.windowDays || 63}日)實測 ${bt.directionHits}/${bt.windowDays} (${bt.directionHitPct}%)｜原始固定 ${bt.baselineDirHitPct}% → 自調後 ${bt.directionHitPct}% (${gainStr})｜近20日 ${bt.recent20DirHitPct}%`;
-        const rngTip = `明日收盤落於預測區間 [${formatNumber(lo, 1)}～${formatNumber(hi, 1)}] 的校準機率 ${rngProb.toFixed(1)}%｜近3個月實測命中 ${bt.rangeHits}/${bt.windowDays} (${bt.rangeHitPct}%)｜平均絕對誤差 MAE ±${bt.maePct}%`;
+        const dirTip = `目標日方向正確機率（訊號分層貝氏校準）${dirProb.toFixed(1)}% (${confLabel})｜近3個月(${bt.windowDays || 63}日)嚴格同向實測 ${bt.directionHits}/${bt.windowDays} (${bt.directionHitPct}%)｜固定原始 ${bt.baselineDirHitPct}% → 自調 ${bt.directionHitPct}% (${gainStr})｜近20日 ${bt.recent20DirHitPct}%${hiConfInfo}${brierInfo}`;
+        const rngTip = `目標日收盤落於預測區間 [${formatNumber(lo, 1)}～${formatNumber(hi, 1)}] 的校準機率 ${rngProb.toFixed(1)}%｜近3個月實測命中 ${bt.rangeHits}/${bt.windowDays} (${bt.rangeHitPct}%)｜平均絕對誤差 MAE ±${bt.maePct}%`;
 
         return `
           <div class="fc-index-box ${item.symbol === state.forecastActiveSymbol && state.forecastDrawerOpen ? "is-selected" : ""}" data-fc-select="${escapeHtml(item.symbol)}">
@@ -1387,15 +1507,16 @@
               <div class="fc-range-track">
                 <span class="fc-range-base-tick" style="left: ${basePctPos.toFixed(1)}%" title="基準收盤 ${formatNumber(item.baseClose)}"></span>
                 <span class="fc-range-pred-dot ${dirCls}" style="left: ${predPctPos.toFixed(1)}%" title="預期點位 ${formatNumber(item.predictedClose)}"></span>
+                ${liveMarkerHtml}
               </div>
             </div>
 
             <div class="fc-prob-row">
               <span class="fc-prob-badge ${dirTone}" title="${escapeHtml(dirTip)}">
-                方向正確機率 <strong>${dirProb.toFixed(1)}%</strong>
+                方向 <strong>${dirProb.toFixed(1)}%</strong> <em class="fc-conf-tag">${escapeHtml(confLabel)}</em>
               </span>
               <span class="fc-prob-badge ${rngTone}" title="${escapeHtml(rngTip)}">
-                區間命中 <strong>${rngProb.toFixed(1)}%</strong>
+                區間 <strong>${rngProb.toFixed(1)}%</strong>
               </span>
             </div>
 
@@ -1405,7 +1526,7 @@
       })
       .join("");
 
-    // Expandable drawer: self-adjusted factor weights + recent 15-day actual vs predicted ledger
+    // Expandable drawer: self-adjusted factor weights + recent 12-day actual vs predicted ledger
     let drawerHtml = "";
     if (state.forecastDrawerOpen && activeItem) {
       const bt = activeItem.backtest3m || {};
@@ -1423,18 +1544,19 @@
           const dStr = `${dVal >= 0 ? "+" : ""}${dVal.toFixed(1)}%`;
           const dCls = dVal > 0.2 ? "up" : dVal < -0.2 ? "down" : "flat";
           const sigCls = fw.signalLabel === "偏多" ? "up" : fw.signalLabel === "偏空" ? "down" : "flat";
-          const barW = Math.max(6, Math.min(100, Number(fw.weightPct) * 1.55));
+          const invBadge = fw.inverted ? `<em class="fc-inv-tag" title="近3個月該因子呈現逆向有效，模型已自動翻轉為反向權重">反向</em>` : "";
+          const barW = Math.max(6, Math.min(100, Number(fw.weightPct) * 1.45));
           return `
             <div class="fc-weight-row" title="${escapeHtml(fw.desc || "")}">
               <div class="fc-weight-top">
-                <span class="fc-weight-name">${escapeHtml(fw.label)} <em class="fc-sig-tag ${sigCls}">${escapeHtml(fw.signalLabel || "中性")}</em></span>
+                <span class="fc-weight-name">${escapeHtml(fw.label)}${invBadge} <em class="fc-sig-tag ${sigCls}">${escapeHtml(fw.signalLabel || "中性")}</em></span>
                 <span class="fc-weight-nums">
                   ${Number(fw.initWeightPct).toFixed(0)}% → <strong>${Number(fw.weightPct).toFixed(1)}%</strong>
                   <em class="fc-delta-tag ${dCls}">(${dStr})</em> · 3M勝率 ${Number(fw.hitRate3mPct).toFixed(0)}%
                 </span>
               </div>
               <div class="fc-weight-track">
-                <span class="fc-weight-fill" style="width: ${barW.toFixed(1)}%"></span>
+                <span class="fc-weight-fill ${fw.inverted ? "is-inv" : ""}" style="width: ${barW.toFixed(1)}%"></span>
               </div>
             </div>
           `;
@@ -1447,7 +1569,7 @@
           const pCls = Number(row.predPct) >= 0 ? "up" : "down";
           const aCls = Number(row.actualPct) >= 0 ? "up" : "down";
           const dMark = row.dirHit
-            ? `<span class="fc-hit ok" title="方向命中">✓</span>`
+            ? `<span class="fc-hit ok" title="嚴格方向命中">✓</span>`
             : `<span class="fc-hit miss" title="方向未中">✗</span>`;
           const bMark = row.bandHit
             ? `<span class="fc-hit ok" title="落於預測區間內">✓</span>`
@@ -1466,22 +1588,25 @@
 
       const adjDiff = Number(bt.selfAdjustGainPct) || 0;
       const adjStr = `${adjDiff >= 0 ? "+" : ""}${adjDiff.toFixed(1)}%`;
+      const alwaysUpSpan = bt.alwaysUpPct !== undefined ? ` · 基準盲猜漲 ${bt.alwaysUpPct}%` : "";
+      const hiConfSpan = bt.highConfSamples ? ` · 強訊號 <strong>${bt.highConfHitPct}%</strong> (${bt.highConfSamples}日)` : "";
+      const brierSpan = bt.brierScore !== undefined ? ` · Brier <strong>${bt.brierScore}</strong>` : "";
 
       drawerHtml = `
         <div class="fc-drawer">
           <div class="fc-drawer-tabs">${tabsHtml}</div>
           <div class="fc-bt-strip">
-            <span>回測期間 <strong>${escapeHtml(bt.dateFrom || "--")} ～ ${escapeHtml(bt.dateTo || "--")}</strong> (${bt.windowDays || 63} 交易日)</span>
-            <span>方向勝率 <strong>${bt.directionHitPct}%</strong> (固定原始 ${bt.baselineDirHitPct}% → 自調 ${adjStr} · 近20日 ${bt.recent20DirHitPct}%)</span>
-            <span>區間命中 <strong>${bt.rangeHitPct}%</strong> · MAE <strong>±${bt.maePct}%</strong> · 波動乘數 <strong>${snap.volMultiplier ?? "--"}x</strong></span>
+            <span>回測期間 <strong>${escapeHtml(bt.dateFrom || "--")} ～ ${escapeHtml(bt.dateTo || "--")}</strong> (${bt.windowDays || 63}日)</span>
+            <span>嚴格方向勝率 <strong>${bt.directionHitPct}%</strong> (固定先驗 ${bt.baselineDirHitPct}% → 自調 ${adjStr}${alwaysUpSpan} · 近20日 ${bt.recent20DirHitPct}%${hiConfSpan})</span>
+            <span>區間命中 <strong>${bt.rangeHitPct}%</strong> · MAE <strong>±${bt.maePct}%</strong>${brierSpan} · 波動乘數 <strong>${snap.volMultiplier ?? "--"}x</strong></span>
           </div>
           <div class="fc-drawer-grid">
             <div class="fc-drawer-col">
-              <div class="fc-col-title">五因子每日自我調整權重（Hedge 演算法）</div>
+              <div class="fc-col-title">五因子 63 日貝氏滾動自調權重（Bayesian Ridge）</div>
               <div class="fc-weights-list">${weightsHtml}</div>
             </div>
             <div class="fc-drawer-col">
-              <div class="fc-col-title">近 12 個交易日預測 vs 實際收盤驗證（方向 / 區間）</div>
+              <div class="fc-col-title">近 12 個交易日預測 vs 實際收盤驗證（嚴格方向 / 區間）</div>
               <div class="fc-ledger-wrap">
                 <table class="fc-ledger-table">
                   <thead>
@@ -1509,12 +1634,12 @@
       <div class="fc-header">
         <div class="fc-header-left">
           <div class="fc-title-row">
-            <span class="fc-title">明日大盤點位預測</span>
-            <span class="fc-model-pill">策略 2.0 自適應</span>
+            <span class="fc-title">${escapeHtml(titleText)}</span>
+            <span class="fc-model-pill">策略 2.0 貝氏自調</span>
             <span class="fc-date-pill">目標日 ${escapeHtml(fc.targetDate || "--")}</span>
           </div>
           <div class="fc-sub">
-            每日收盤更新樣本 · ${sum.windowDays || 63}日（3個月）無未來函數回測並每日自我調整權重 · 統計參考非保證
+            每日收盤更新樣本 · ${sum.windowDays || 63}日（3個月）無未來函數滾動貝氏嶺回歸自調權重 · 嚴格同向回測僅供參考
           </div>
         </div>
         <div class="fc-header-right">
@@ -5032,6 +5157,7 @@
     if (anyIdxMoved || isTw) {
       renderMarketThermometer();
     }
+    patchForecastLiveRefDom();
     renderHeaderMeta();
 
     // 2. Patch Watchlist rows (or cleanly re-render if actively sorting by price/change)
@@ -6474,7 +6600,10 @@
         ]);
       }
 
-      if (state.market !== curMarket) return;
+      if (state.market !== curMarket) {
+        state.pendingMarketReload = true;
+        return;
+      }
 
       const mCache = state.cache[curMarket];
       const qCands = [cdnQ, rawQ, localQ, mCache?.baseQuotes].filter(Boolean);
@@ -6507,7 +6636,10 @@
           fetchBars: true,
           marketOverride: curMarket,
         });
-        if (state.market !== curMarket) return;
+        if (state.market !== curMarket) {
+        state.pendingMarketReload = true;
+        return;
+      }
         state.quotesData = workingQ;
       }
       if (nextI) state.insightsData = nextI;
@@ -6544,6 +6676,10 @@
       if (isManual && elRefreshText) {
         elRefreshText.textContent = "已更新 ✓";
         setTimeout(updateCountdownLabel, 1200);
+      }
+      if (state.pendingMarketReload) {
+        state.pendingMarketReload = false;
+        loadAllData(false);
       }
     }
   }

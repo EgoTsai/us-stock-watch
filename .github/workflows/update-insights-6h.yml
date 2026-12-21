@@ -2,9 +2,11 @@ name: Update 6H Headlines & Netizen Sentiment
 
 on:
   schedule:
-    # Every 6 hours (includes 06:00 UTC = 14:00 TW right after TW close)
+    # Every 6 hours
     - cron: "0 */6 * * *"
-    # Right after US Market Close (16:25 EST = 21:25 UTC) to refresh daily 3M backtest & next-day forecast
+    # Right after TW / JP / KR all close (14:40 TW = 06:40 UTC) so all 3 Asian indices share the same daily bar
+    - cron: "40 6 * * 1-5"
+    # Right after US Market Close (16:25 EST / 17:25 EDT = 21:25 UTC) to refresh daily 3M backtest & next-day forecast
     - cron: "25 21 * * 1-5"
     # 10 minutes before US Market Open (09:20 AM ET) - EDT (UTC-4) & EST (UTC-5)
     - cron: "18 13 * * 1-5"
