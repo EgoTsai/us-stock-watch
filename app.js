@@ -3862,6 +3862,9 @@
         .join("")
         .replace(/英偉達/g, "輝達")
         .replace(/美聯儲/g, "聯準會")
+        .replace(/人擇(公司)?/g, "Anthropic")
+        .replace(/星座能源/g, "Constellation Energy")
+        .replace(/^Startup\s*/i, "新創公司")
         .trim();
       if (zh && /[\u4e00-\u9fff]/.test(zh)) {
         clientZhCache.set(raw, zh);

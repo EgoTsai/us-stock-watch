@@ -1,101 +1,101 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant" data-theme="light" data-market="us">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>美股 / 台股即時觀察站 — 大盤10年/5年/3年TTM本益比估值・投資長左側低接評級與價位區間</title>
-  <meta name="description" content="清爽簡潔的美股與台股雙市場線上觀察站：內建大盤10年/5年/3年同口徑TTM本益比估值線、距52週高點回撤濾網、CNN恐懼貪婪與美債ERP、投資長左側低接星級評等與價位區間。" />
+  <title>蝢 / ?啗?單?閫撖? ??憭抒10撟?5撟?3撟幅TM?祉?瘥摯?潦???瑕椰?港??亥?蝝??嫣????/title>
+  <meta name="description" content="皜蝪⊥????∟??啗???渡?銝?撖?嚗撱箏之??0撟?5撟?3撟游????TTM?祉?瘥摯?潛???52?梢?暺??斗蕪蝬脯NN?鞎芸帚???湲RP??鞈撌血雿??閰??雿??? />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M6 21l6-6 5 4 9-10' fill='none' stroke='%2310b981' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=20261221v4" />
+  <link rel="stylesheet" href="./styles.css?v=20261221v5" />
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-group">
-        <h1 class="brand-title" id="brand-title-text">美股即時觀察站</h1>
-        <div class="market-switch-group" role="group" aria-label="美股與台股觀察站切換">
-          <button type="button" class="market-switch-pill active" id="btn-market-us" data-market-target="us" title="切換至美股即時觀察站（漲綠跌紅）">
-            🇺🇸 美股
+        <h1 class="brand-title" id="brand-title-text">蝢?單?閫撖?</h1>
+        <div class="market-switch-group" role="group" aria-label="蝢??∟?撖???">
+          <button type="button" class="market-switch-pill active" id="btn-market-us" data-market-target="us" title="???喟??∪??撖?嚗撞蝬?蝝?">
+            ?? 蝢
           </button>
-          <button type="button" class="market-switch-pill" id="btn-market-tw" data-market-target="tw" title="切換至台股即時觀察站（漲紅跌綠）">
-            🇹🇼 台股
+          <button type="button" class="market-switch-pill" id="btn-market-tw" data-market-target="tw" title="???喳?∪??撖?嚗撞蝝?蝬?">
+            ?? ?啗
           </button>
         </div>
-        <div class="market-status-tag" id="market-status-pill" title="市場即時交易時段">
+        <div class="market-status-tag" id="market-status-pill" title="撣?單?鈭斗??挾">
           <span class="status-dot" id="market-status-dot"></span>
-          <span id="market-status-text">載入中…</span>
+          <span id="market-status-text">頛銝凌?/span>
         </div>
       </div>
 
       <div class="header-controls">
-        <button type="button" class="btn btn-live-sync" id="btn-refresh-now" title="點擊立即直連最新盤口報價">
+        <button type="button" class="btn btn-live-sync" id="btn-refresh-now" title="暺?蝡?湧???啁????>
           <span class="live-sync-dot" id="live-sync-dot" aria-hidden="true"></span>
-          <span id="refresh-btn-text">--:-- 即時</span>
-          <span class="refresh-icon" aria-hidden="true">↻</span>
+          <span id="refresh-btn-text">--:-- ?單?</span>
+          <span class="refresh-icon" aria-hidden="true">??/span>
         </button>
-        <button type="button" class="btn btn-flash-toggle" id="btn-flash-drawer" aria-expanded="false" title="展開或收合重磅快報列表">
+        <button type="button" class="btn btn-flash-toggle" id="btn-flash-drawer" aria-expanded="false" title="撅????蝤翰?勗?銵?>
           <span class="flash-btn-dot" aria-hidden="true"></span>
-          <span id="flash-drawer-btn-text">快報 (0)</span>
+          <span id="flash-drawer-btn-text">敹怠 (0)</span>
         </button>
-        <button type="button" class="btn" id="btn-toggle-index-details" aria-expanded="false" title="展開或收合各指數 5Y/3Y PE、10Y極值、夜盤期貨與交易區間">
-          展開詳情
+        <button type="button" class="btn" id="btn-toggle-index-details" aria-expanded="false" title="撅????? 5Y/3Y PE??0Y璆萄潦??斗?鞎刻?鈭斗????>
+          撅?閰單?
         </button>
-        <button type="button" class="btn" id="btn-theme-toggle" title="切換淺色/深色介面">
-          深色
+        <button type="button" class="btn" id="btn-theme-toggle" title="??瘛箄/瘛梯隞">
+          瘛梯
         </button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 0. 可展開式 7×24 重磅快報抽屜（預設收合，由頂部「快報」鈕展開） -->
+    <!-- 0. ?臬??? 7?24 ??敹怠?賢?嚗?閮剜???梢??具翰?晞?撅?嚗?-->
     <div class="flash-wire-drawer flash-drawer-standalone" id="flash-wire-drawer" hidden>
       <div class="flash-drawer-toolbar">
-        <div class="flash-filter-group" role="tablist" aria-label="快報篩選">
-          <button type="button" class="flash-filter-pill active" id="flash-pill-all" data-flash-filter="all">全部快報</button>
-          <button type="button" class="flash-filter-pill" id="flash-pill-urgent" data-flash-filter="urgent">重磅・升降息・當機</button>
-          <button type="button" class="flash-filter-pill" id="flash-pill-holdings" data-flash-filter="holdings">關聯觀察名單</button>
+        <div class="flash-filter-group" role="tablist" aria-label="敹怠蝭拚">
+          <button type="button" class="flash-filter-pill active" id="flash-pill-all" data-flash-filter="all">?券敹怠</button>
+          <button type="button" class="flash-filter-pill" id="flash-pill-urgent" data-flash-filter="urgent">???餃???餌璈?/button>
+          <button type="button" class="flash-filter-pill" id="flash-pill-holdings" data-flash-filter="holdings">?閫撖???/button>
         </div>
-        <span class="flash-drawer-note" id="flash-updated-note">嚴選美國前 30 大科技股 ＆ 聯準會升降息/政策衝擊 · 每 3 分鐘自動掃描</span>
+        <span class="flash-drawer-note" id="flash-updated-note">?湧蝢???30 憭抒????嚗??舀????/?輻?銵? 繚 瘥?3 ???芸???</span>
       </div>
       <ul class="flash-timeline-list" id="flash-timeline-list"></ul>
     </div>
 
-    <!-- 1. 0–100 大盤綜合溫度計 ＋ 三大市場精簡卡片 ＋ 策略 2.0 明日點位預測與 3M 自適應回測 -->
-    <section class="section-block macro-hero-section" aria-label="大盤綜合溫度計、三大指數與明日點位預測">
+    <!-- 1. 0??00 憭抒蝬?皞怠漲閮?嚗?銝之撣蝎曄陛?∠? 嚗?蝑 2.0 ?暺??葫??3M ?芷??皜?-->
+    <section class="section-block macro-hero-section" aria-label="憭抒蝬?皞怠漲閮?憭扳??貉??暺??葫">
       <div class="market-thermometer-card" id="market-thermometer-card"></div>
       <div class="indices-grid" id="indices-container"></div>
       <div class="market-forecast-card" id="market-forecast-card" hidden></div>
     </section>
 
-    <!-- 2. 市場頭條重點整理 -->
+    <!-- 2. 撣?剜????渡? -->
     <section class="section-block" aria-labelledby="heading-headlines">
       <div class="section-header">
-        <h2 class="section-title" id="heading-headlines">美股頭條重點整理</h2>
-        <span class="section-subtitle" id="headlines-subtitle">重點條列 · 點擊來源開啟原文</span>
+        <h2 class="section-title" id="heading-headlines">蝢?剜????渡?</h2>
+        <span class="section-subtitle" id="headlines-subtitle">??璇? 繚 暺?靘?????</span>
       </div>
       <div class="headlines-panel">
         <ul class="market-headline-list" id="market-headlines-list"></ul>
       </div>
     </section>
 
-    <!-- 3, 4, 5. 自選觀察名單 (Firstrade / 富途 Moomoo 橫列式) -->
+    <!-- 3, 4, 5. ?芷閫撖???(Firstrade / 撖?Moomoo 璈怠?撘? -->
     <section class="section-block" aria-labelledby="heading-watchlist">
       <div class="section-header">
-        <h2 class="section-title" id="heading-watchlist">自選觀察名單</h2>
-        <span class="section-subtitle" id="watchlist-subtitle">每 8 秒自動即時同步盤前 / 盤中 / 盤後價（夜盤 45 秒極速同步，按「立即更新」秒級直連） · 點擊橫列展開 6H 頭條</span>
+        <h2 class="section-title" id="heading-watchlist">?芷閫撖???/h2>
+        <span class="section-subtitle" id="watchlist-subtitle">瘥?8 蝘???甇亦??/ ?支葉 / ?文??對?憭 45 蝘扔??甇伐????單?啜?蝝??? 繚 暺?璈怠?撅? 6H ?剜?</span>
       </div>
 
       <div class="watchlist-toolbar">
         <div class="watchlist-left-actions">
-          <div class="filter-tabs" id="watchlist-filter-tabs" role="region" aria-label="觀察名單管理">
-            <button type="button" class="btn btn-manage-wl" id="btn-manage-watchlist">✏️ 新增修改觀察名單 (21)</button>
+          <div class="filter-tabs" id="watchlist-filter-tabs" role="region" aria-label="閫撖??桃恣??>
+            <button type="button" class="btn btn-manage-wl" id="btn-manage-watchlist">?? ?啣?靽格閫撖???(21)</button>
           </div>
-          <button type="button" class="btn" id="btn-expand-all" title="一鍵展開或收合所有觀察股 6H 完整頭條明細">
-            展開全部頭條
+          <button type="button" class="btn" id="btn-expand-all" title="銝?萄????嗅????撖 6H 摰?剜??敦">
+            撅??券?剜?
           </button>
         </div>
 
@@ -104,82 +104,82 @@
             type="search"
             class="search-input"
             id="search-ticker-input"
-            placeholder="搜尋代號或名稱…"
-            aria-label="搜尋股票代號或名稱"
+            placeholder="??隞????蝔晦?
+            aria-label="???∠巨隞????蝔?
           />
-          <select class="sort-select" id="sort-watchlist-select" aria-label="排序方式">
-            <option value="default">排序：預設順序</option>
-            <option value="change-desc">漲跌幅：漲 ➔ 跌</option>
-            <option value="change-asc">漲跌幅：跌 ➔ 漲</option>
-            <option value="price-desc">最新價：高 ➔ 低</option>
-            <option value="price-asc">最新價：低 ➔ 高</option>
-            <option value="buy-desc">投資長星級：高星低接優先 ➔ 低星</option>
-            <option value="sell-desc">投資長星級：低星警戒優先 ➔ 高星</option>
-            <option value="symbol-asc">代號：A ➔ Z</option>
-            <option value="symbol-desc">代號：Z ➔ A</option>
+          <select class="sort-select" id="sort-watchlist-select" aria-label="???孵?">
+            <option value="default">??嚗?閮剝?摨?/option>
+            <option value="change-desc">瞍脰?撟?瞍???頝?/option>
+            <option value="change-asc">瞍脰?撟?頝???瞍?/option>
+            <option value="price-desc">??啣嚗? ??雿?/option>
+            <option value="price-asc">??啣嚗? ??擃?/option>
+            <option value="buy-desc">???瑟?蝝?擃?雿?芸? ??雿?</option>
+            <option value="sell-desc">???瑟?蝝?雿?霅行??芸? ??擃?</option>
+            <option value="symbol-asc">隞??嚗 ??Z</option>
+            <option value="symbol-desc">隞??嚗 ??A</option>
           </select>
         </div>
       </div>
 
       <div class="moomoo-table-wrap">
         <div class="moomoo-col-header" id="moomoo-col-header">
-          <div class="col-sortable" role="button" tabindex="0" data-sort-col="symbol" title="點擊依代號排序">
-            <span>名稱 / 代號</span>
+          <div class="col-sortable" role="button" tabindex="0" data-sort-col="symbol" title="暺?靘誨??摨?>
+            <span>?迂 / 隞??</span>
             <svg class="sort-svg" viewBox="0 0 8 11" width="7" height="10" aria-hidden="true">
               <path class="sort-up" d="M4 0.8L7.2 4.4H0.8L4 0.8Z" />
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
             </svg>
           </div>
-          <div class="col-center">分時走勢</div>
-          <div class="col-right col-sortable" role="button" tabindex="0" data-sort-col="price" title="點擊依最新價排序">
-            <span>最新價 / 盤別</span>
+          <div class="col-center">??韏啣</div>
+          <div class="col-right col-sortable" role="button" tabindex="0" data-sort-col="price" title="暺?靘??啣??">
+            <span>??啣 / ?文</span>
             <svg class="sort-svg" viewBox="0 0 8 11" width="7" height="10" aria-hidden="true">
               <path class="sort-up" d="M4 0.8L7.2 4.4H0.8L4 0.8Z" />
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
             </svg>
           </div>
-          <div class="col-right col-sortable" role="button" tabindex="0" data-sort-col="change" title="點擊依漲跌幅排序（漲 ➔ 跌 / 跌 ➔ 漲）">
-            <span>漲跌幅</span>
+          <div class="col-right col-sortable" role="button" tabindex="0" data-sort-col="change" title="暺?靘撞頝???嚗撞 ??頝?/ 頝???瞍莎?">
+            <span>瞍脰?撟?/span>
             <svg class="sort-svg" viewBox="0 0 8 11" width="7" height="10" aria-hidden="true">
               <path class="sort-up" d="M4 0.8L7.2 4.4H0.8L4 0.8Z" />
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
             </svg>
           </div>
-          <div class="col-sortable" role="button" tabindex="0" data-sort-col="sentiment" title="點擊依投資長左側低接星級排序（星數越高＝越便宜、越適合左側低接）">
-            <span>投資長星級 / 低接區間</span>
+          <div class="col-sortable" role="button" tabindex="0" data-sort-col="sentiment" title="暺?靘?鞈撌血雿????嚗??貉?擃?頞噶摰??拙?撌血雿嚗?>
+            <span>???瑟?蝝?/ 雿???/span>
             <svg class="sort-svg" viewBox="0 0 8 11" width="7" height="10" aria-hidden="true">
               <path class="sort-up" d="M4 0.8L7.2 4.4H0.8L4 0.8Z" />
               <path class="sort-down" d="M4 10.2L0.8 6.6H7.2L4 10.2Z" />
             </svg>
           </div>
-          <div>近 6 小時重點頭條</div>
-          <div class="col-right">明細</div>
+          <div>餈?6 撠????剜?</div>
+          <div class="col-right">?敦</div>
         </div>
         <div id="watchlist-rows-container"></div>
       </div>
     </section>
 
-    <!-- 6. 投資長 (CIO & CRO) 觀察名單前 6 大重點操作建議 -->
+    <!-- 6. ????(CIO & CRO) 閫撖??桀? 6 憭折?暺?雿遣霅?-->
     <section class="section-block" aria-labelledby="heading-cio">
       <div class="section-header">
-        <h2 class="section-title" id="heading-cio">投資長 (CIO &amp; CRO) 觀察名單前 6 大操作建議</h2>
-        <span class="section-subtitle" id="cio-subtitle">動態掃描自選觀察名單即時價位、52週位階、6H頭條情緒與 VIX 波動率，精選前 6 大操作焦點</span>
+        <h2 class="section-title" id="heading-cio">????(CIO &amp; CRO) 閫撖??桀? 6 憭扳?雿遣霅?/h2>
+        <span class="section-subtitle" id="cio-subtitle">?????芷閫撖??桀?雿?2?曹???H?剜?????VIX 瘜Ｗ???蝎暸??6 憭扳?雿暺?/span>
       </div>
       <div class="cio-panel" id="cio-advisory-container"></div>
     </section>
 
     <footer class="site-footer">
-      <span id="footer-color-rule">美股規範：<strong style="color: var(--up-text)">綠色＝上漲</strong> · <strong style="color: var(--down-text)">紅色＝下跌</strong> ｜ 估值／評級：<strong style="color: var(--val-bargain-text)">綠燈＝偏低可低接</strong> · <strong style="color: var(--val-expensive-text)">紅燈＝偏高勿追</strong></span>
-      <span id="footer-schedule-note">排程：瀏覽器每 8 秒即時跳價 · 後台每 45 秒同步美股夜盤與台股證交所行情 · 10Y/5Y/3Y TTM PE 估值與投資長評級定時更新</span>
+      <span id="footer-color-rule">蝢閬?嚗?strong style="color: var(--up-text)">蝬嚗?瞍?/strong> 繚 <strong style="color: var(--down-text)">蝝嚗?頝?/strong> 嚚?隡啣潘?閰?嚗?strong style="color: var(--val-bargain-text)">蝬?嚗?雿雿</strong> 繚 <strong style="color: var(--val-expensive-text)">蝝?嚗?擃餈?/strong></span>
+      <span id="footer-schedule-note">??嚗汗?冽? 8 蝘?歲??繚 敺瘥?45 蝘?甇亦??∪??方??啗霅漱?銵? 繚 10Y/5Y/3Y TTM PE 隡啣潸????瑁?蝝????/span>
     </footer>
   </main>
 
-  <!-- 自選觀察名單管理彈窗（支援美股 / 台股） -->
+  <!-- ?芷閫撖??桃恣??蝒??舀蝢 / ?啗嚗?-->
   <div class="wl-modal-backdrop" id="tw-watchlist-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tw-modal-title">
     <div class="wl-modal-card">
       <div class="wl-modal-head">
-        <h3 class="wl-modal-title" id="tw-modal-title">新增 / 修改觀察名單</h3>
-        <button type="button" class="wl-modal-close" id="btn-close-tw-modal" aria-label="關閉">✕</button>
+        <h3 class="wl-modal-title" id="tw-modal-title">?啣? / 靽格閫撖???/h3>
+        <button type="button" class="wl-modal-close" id="btn-close-tw-modal" aria-label="??">??/button>
       </div>
 
       <div class="wl-modal-body">
@@ -189,36 +189,36 @@
               type="text"
               class="wl-add-input"
               id="tw-add-ticker-input"
-              placeholder="輸入中文名稱或代號（例：蘋果、AAPL、PLTR、SMH）"
+              placeholder="頛詨銝剜??迂?誨??靘????APL?LTR?MH嚗?
               autocomplete="off"
             />
-            <button type="submit" class="btn wl-add-submit" id="btn-tw-add-submit">＋ 新增</button>
+            <button type="submit" class="btn wl-add-submit" id="btn-tw-add-submit">嚗??啣?</button>
           </form>
           <div class="wl-suggest-menu" id="tw-suggest-menu" hidden></div>
         </div>
         <div class="wl-add-status" id="tw-add-status" aria-live="polite"></div>
 
         <div class="wl-quick-section">
-          <div class="wl-sub-label">熱門常用快速加入 / 切換</div>
+          <div class="wl-sub-label">?梢?撣貊敹恍???/ ??</div>
           <div class="wl-quick-chips" id="tw-quick-chips"></div>
         </div>
 
         <div class="wl-list-section">
-          <div class="wl-sub-label">目前自選名單（<span id="tw-modal-count">0</span> 檔 · 可改名、調整順序或移除）</div>
+          <div class="wl-sub-label">?桀??芷?嚗?span id="tw-modal-count">0</span> 瑼?繚 ?舀?矽?湧?摨?蝘駁嚗?/div>
           <ul class="wl-manage-list" id="tw-manage-list"></ul>
         </div>
       </div>
 
       <div class="wl-modal-foot">
         <div class="wl-foot-left">
-          <button type="button" class="btn" id="btn-tw-reset-default" title="恢復預設觀察名單">↺ 恢復預設</button>
-          <button type="button" class="btn" id="btn-tw-copy-codes" title="複製目前所有代號（方便貼到其他裝置匯入）">複製代號</button>
+          <button type="button" class="btn" id="btn-tw-reset-default" title="?Ｗ儔?身閫撖???>???Ｗ儔?身</button>
+          <button type="button" class="btn" id="btn-tw-copy-codes" title="銴ˊ?桀???誨???嫣噶鞎澆?嗡?鋆蔭?臬嚗?>銴ˊ隞??</button>
         </div>
-        <button type="button" class="btn wl-done-btn" id="btn-tw-modal-done">完成</button>
+        <button type="button" class="btn wl-done-btn" id="btn-tw-modal-done">摰?</button>
       </div>
     </div>
   </div>
 
-  <script src="./app.js?v=20261221v4" defer></script>
+  <script src="./app.js?v=20261221v5" defer></script>
 </body>
 </html>
