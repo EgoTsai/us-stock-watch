@@ -3849,3 +3849,125 @@ body {
   }
 }
 
+/* =====================================================================
+   Live Oversold / CIO Buy-Zone Radar Alert Bar
+   ===================================================================== */
+.buyzone-alert-bar {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--val-bargain-border);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.buyzone-alert-bar[hidden] {
+  display: none;
+}
+
+.buyzone-alert-bar.is-quiet {
+  border-color: var(--border-subtle);
+}
+
+.bz-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.bz-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--val-bargain-text);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.buyzone-alert-bar.is-quiet .bz-title {
+  color: var(--text-secondary);
+}
+
+.bz-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bz-chip {
+  appearance: none;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+  font-variant-numeric: tabular-nums;
+}
+
+.bz-chip:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.bz-chip.oversold {
+  background: var(--val-bargain-bg);
+  color: var(--val-bargain-text);
+  border: 1px solid var(--val-bargain-border);
+}
+
+.bz-chip.inzone {
+  background: var(--val-low-bg);
+  color: var(--val-low-text);
+  border: 1px solid var(--val-low-border);
+}
+
+.bz-chip.near {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+}
+
+.bz-chip strong {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.bz-chip em {
+  font-style: normal;
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+.bz-quiet-text {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.bz-notify-btn {
+  font-size: 0.73rem;
+  padding: 4px 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.moomoo-row.bz-flash-highlight {
+  box-shadow: inset 3px 0 0 var(--val-bargain-text);
+  background: var(--val-bargain-bg);
+  transition: background-color 0.4s ease;
+}
+

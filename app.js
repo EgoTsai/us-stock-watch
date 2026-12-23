@@ -105,8 +105,21 @@
     QQQ: "Invesco 納指100 ETF",
     QQQM: "Invesco 迷你納指100",
     VTI: "Vanguard 全美股市 ETF",
-    VT: "Vanguard 全世界 ETF",
-    SMH: "VanEck 半導體 ETF",
+    VT: "Vanguard 全世界股票 ETF",
+    XLV: "SPDR 醫療保健龍頭 ETF",
+    VHT: "Vanguard 全美醫療 ETF",
+    IHI: "iShares 醫療器材／手術機器人 ETF",
+    GRID: "First Trust 智慧電網基建 ETF",
+    BOTZ: "Global X 機器人與物理AI ETF",
+    IBB: "iShares 生技龍頭 ETF",
+    XBI: "SPDR 生技等權重 ETF",
+    CEG: "Constellation 核能電力",
+    ANT: "Anthropic (AI 模型)",
+    TMO: "賽默飛世爾 (生命科學工具)",
+    DHR: "丹納赫 (生技工具)",
+    CRL: "查爾斯河實驗室 (CRO)",
+    IQV: "IQVIA (臨床試驗 CRO)",
+    SMH: "VanEck 半導體龍頭 ETF",
     SOXX: "iShares 費城半導體 ETF",
     SCHD: "Schwab 美國高股息 ETF",
     TLT: "iShares 20年美債 ETF",
@@ -180,6 +193,17 @@
     "半導體正三": "SOXL",
     "半導體": "SMH",
     "半導體ETF": "SMH",
+    "醫療": "XLV",
+    "醫療保健": "XLV",
+    "醫材": "IHI",
+    "手術機器人": "IHI",
+    "電網": "GRID",
+    "電力": "GRID",
+    "核電": "CEG",
+    "機器人": "BOTZ",
+    "全世界": "VT",
+    "全球": "VT",
+    "生技": "IBB",
     "費半": "SOXX",
     "高股息": "SCHD",
     "美債": "TLT",
@@ -208,8 +232,25 @@
     { code: "SMH", name: "半導體 ETF" },
     { code: "VOO", name: "標普500 ETF" },
     { code: "QQQ", name: "納指100 ETF" },
+    { code: "XLV", name: "醫療保健 ETF" },
+    { code: "IHI", name: "醫材機器人 ETF" },
+    { code: "GRID", name: "智慧電網 ETF" },
+    { code: "BOTZ", name: "物理AI機器人" },
+    { code: "VT", name: "全世界 ETF" },
     { code: "TLT", name: "20年美債" },
   ];
+
+  const RECOMMENDED_US_ETFS = [
+    { code: "XLV", symbol: "XLV", name: "SPDR 醫療保健龍頭 ETF", enName: "HEALTH CARE SELECT SECTOR SPDR", marketType: "us" },
+    { code: "IHI", symbol: "IHI", name: "iShares 醫療器材／手術機器人 ETF", enName: "ISHARES U.S. MEDICAL DEVICES ETF", marketType: "us" },
+    { code: "GRID", symbol: "GRID", name: "First Trust 智慧電網基建 ETF", enName: "FIRST TRUST SMART GRID INFRA ETF", marketType: "us" },
+    { code: "BOTZ", symbol: "BOTZ", name: "Global X 機器人與物理AI ETF", enName: "GLOBAL X ROBOTICS & AI ETF", marketType: "us" },
+    { code: "VT", symbol: "VT", name: "Vanguard 全世界股票 ETF", enName: "VANGUARD TOTAL WORLD STOCK ETF", marketType: "us" },
+    { code: "SMH", symbol: "SMH", name: "VanEck 半導體龍頭 ETF", enName: "VANECK SEMICONDUCTOR ETF", marketType: "us" },
+  ];
+  const US_ETF_SYNC_FLAG = "us_rec_etf_sync_20261223";
+  const BUYZONE_NOTIFY_KEY = "stock_watch_bz_notify_v1";
+  const BUYZONE_NOTIFIED_DAY_KEY = "stock_watch_bz_notified_day_v1";
 
   function loadSavedTwCustomList() {
     try {
@@ -241,7 +282,7 @@
       if (!raw) return null;
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return null;
-      return arr
+      const list = arr
         .filter((x) => x && (x.symbol || x.code))
         .map((x) => {
           const sym = String(x.symbol || x.code).trim().toUpperCase();
@@ -254,6 +295,25 @@
             marketType: "us",
           };
         });
+      // One-time merge of newly added recommended ETFs into existing saved custom US watchlist
+      if (!localStorage.getItem(US_ETF_SYNC_FLAG)) {
+        const existingSyms = new Set(list.map((x) => x.symbol));
+        for (const item of list) {
+          const rec = RECOMMENDED_US_ETFS.find((r) => r.symbol === item.symbol);
+          if (rec && !/[\u4e00-\u9fff]/.test(item.name)) {
+            item.name = rec.name;
+          }
+        }
+        const toInsert = RECOMMENDED_US_ETFS.filter((r) => !existingSyms.has(r.symbol)).map((r) => ({ ...r }));
+        if (toInsert.length) {
+          const qqqIdx = list.findIndex((x) => x.symbol === "QQQ");
+          if (qqqIdx >= 0) list.splice(qqqIdx + 1, 0, ...toInsert);
+          else list.push(...toInsert);
+        }
+        localStorage.setItem(US_CUSTOM_WL_KEY, JSON.stringify(list));
+        localStorage.setItem(US_ETF_SYNC_FLAG, "1");
+      }
+      return list;
     } catch {
       return null;
     }
@@ -300,6 +360,7 @@
     pendingMarketReload: false,
     isFastTicking: false,
     realtimeActive: false,
+    buyZoneNotifyEnabled: localStorage.getItem(BUYZONE_NOTIFY_KEY) === "1",
   };
 
   // DOM Elements
@@ -341,6 +402,7 @@
   const elHeadingWatchlist = document.getElementById("heading-watchlist");
   const elWatchlistSubtitle = document.getElementById("watchlist-subtitle");
   const elWatchlistFilterTabs = document.getElementById("watchlist-filter-tabs");
+  const elBuyZoneAlertBar = document.getElementById("buyzone-alert-bar");
   const elWatchlistRows = document.getElementById("watchlist-rows-container");
   const elHeadingCio = document.getElementById("heading-cio");
   const elCioSubtitle = document.getElementById("cio-subtitle");
@@ -2583,8 +2645,155 @@
     `;
   }
 
+  function collectBuyZoneAlerts() {
+    const rawList = state.quotesData?.watchlist || [];
+    const insightsMap = state.insightsData?.stocks || {};
+    const isTw = state.market === "tw";
+    const oversold = [];
+    const inZone = [];
+    const near = [];
+
+    for (const item of rawList) {
+      const px = Number(item.price);
+      if (!Number.isFinite(px) || px <= 0) continue;
+      const sig = insightsMap[item.symbol]?.cioSignal;
+      if (!sig || sig.isBenchmark) continue;
+      const liveCio = resolveLiveCioDisplay(sig, px, item.changePct, item.symbol, isTw, item.name);
+      if (liveCio.isBenchmark) continue;
+      const rsi = Number(sig.rsi14);
+      const buyHi = Number(sig.buyHigh);
+      const buyLo = Number(sig.buyLow);
+      const distPct = Number.isFinite(buyHi) && buyHi > 0 ? ((px - buyHi) / buyHi) * 100 : null;
+      const isOversold = (Number.isFinite(rsi) && rsi <= 34) || (liveCio.inBuyZone && liveCio.score >= 70);
+
+      if (isOversold) {
+        oversold.push({
+          symbol: item.symbol,
+          code: item.displaySymbol || item.symbol,
+          name: item.name,
+          price: px,
+          rsi: Number.isFinite(rsi) ? Math.round(rsi) : null,
+          buyLo,
+          buyHi,
+          score: liveCio.score,
+          tag: Number.isFinite(rsi) && rsi <= 34 ? `超跌 RSI ${Math.round(rsi)}` : `強低接 ${liveCio.stars.toFixed(1)}★`,
+        });
+      } else if (liveCio.showInZoneBadge) {
+        inZone.push({
+          symbol: item.symbol,
+          code: item.displaySymbol || item.symbol,
+          name: item.name,
+          price: px,
+          buyLo,
+          buyHi,
+          score: liveCio.score,
+          tag: `入低接區 ${liveCio.stars.toFixed(1)}★`,
+        });
+      } else if (distPct !== null && distPct > 0 && distPct <= 2.5 && liveCio.score >= 52) {
+        near.push({
+          symbol: item.symbol,
+          code: item.displaySymbol || item.symbol,
+          name: item.name,
+          price: px,
+          distPct,
+          buyHi,
+          tag: `距低接區 +${distPct.toFixed(1)}%`,
+        });
+      }
+    }
+    oversold.sort((a, b) => b.score - a.score);
+    inZone.sort((a, b) => b.score - a.score);
+    near.sort((a, b) => a.distPct - b.distPct);
+    return { oversold, inZone, near };
+  }
+
+  function fireBuyZoneDesktopNotifications(alerts) {
+    if (!state.buyZoneNotifyEnabled) return;
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const hitItems = [...alerts.oversold, ...alerts.inZone];
+    if (!hitItems.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    let sentMap = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(BUYZONE_NOTIFIED_DAY_KEY) || "{}");
+      if (saved && saved.day === today && saved.sent) sentMap = saved.sent;
+    } catch {
+      sentMap = {};
+    }
+    const fresh = hitItems.filter((x) => !sentMap[x.symbol]);
+    if (!fresh.length) return;
+    fresh.forEach((x) => {
+      sentMap[x.symbol] = 1;
+    });
+    try {
+      localStorage.setItem(BUYZONE_NOTIFIED_DAY_KEY, JSON.stringify({ day: today, sent: sentMap }));
+    } catch {
+      // ignore storage errors
+    }
+    const body = fresh
+      .slice(0, 4)
+      .map((x) => `${x.code} ($${formatNumber(x.price)}) ${x.tag}`)
+      .join(" ｜ ");
+    try {
+      new Notification("🔔 觀察名單進入超跌／建議低接區", { body, tag: `bz-${today}` });
+    } catch {
+      // ignore browser notification restrictions
+    }
+  }
+
+  function renderBuyZoneAlertBar() {
+    if (!elBuyZoneAlertBar) return;
+    const rawList = state.quotesData?.watchlist || [];
+    if (!rawList.length) {
+      elBuyZoneAlertBar.hidden = true;
+      return;
+    }
+    const alerts = collectBuyZoneAlerts();
+    const isTw = state.market === "tw";
+    const curPrefix = isTw ? "" : "$";
+    const hasActive = alerts.oversold.length > 0 || alerts.inZone.length > 0;
+    elBuyZoneAlertBar.hidden = false;
+    elBuyZoneAlertBar.classList.toggle("is-quiet", !hasActive);
+
+    const chips = [
+      ...alerts.oversold.map(
+        (x) =>
+          `<button type="button" class="bz-chip oversold" data-bz-jump="${escapeHtml(x.symbol)}" title="${escapeHtml(x.name)} 現價 ${curPrefix}${formatNumber(x.price)}，建議區間 ${curPrefix}${formatNumber(x.buyLo, 0)}–${formatNumber(x.buyHi, 0)}（點擊跳至該列）">🔥 <strong>${escapeHtml(x.code)}</strong> ${curPrefix}${formatNumber(x.price)} <em>${escapeHtml(x.tag)}</em></button>`
+      ),
+      ...alerts.inZone.map(
+        (x) =>
+          `<button type="button" class="bz-chip inzone" data-bz-jump="${escapeHtml(x.symbol)}" title="${escapeHtml(x.name)} 現價 ${curPrefix}${formatNumber(x.price)}，已進入低接區 ${curPrefix}${formatNumber(x.buyLo, 0)}–${formatNumber(x.buyHi, 0)}（點擊跳至該列）">✅ <strong>${escapeHtml(x.code)}</strong> ${curPrefix}${formatNumber(x.price)} <em>${escapeHtml(x.tag)}</em></button>`
+      ),
+      ...alerts.near.slice(0, 4).map(
+        (x) =>
+          `<button type="button" class="bz-chip near" data-bz-jump="${escapeHtml(x.symbol)}" title="${escapeHtml(x.name)} 逼近建議低接區上緣 ${curPrefix}${formatNumber(x.buyHi, 0)}（點擊跳至該列）">👀 <strong>${escapeHtml(x.code)}</strong> ${curPrefix}${formatNumber(x.price)} <em>${escapeHtml(x.tag)}</em></button>`
+      ),
+    ];
+
+    const notifySupported = typeof Notification !== "undefined";
+    const notifyOn = state.buyZoneNotifyEnabled && notifySupported && Notification.permission === "granted";
+    const notifyBtnHtml = notifySupported
+      ? `<button type="button" class="btn bz-notify-btn ${notifyOn ? "btn-active" : ""}" id="btn-toggle-bz-notify" title="開啟瀏覽器桌面通知：開著網頁時，一旦有標的進入超跌或低接區立即跳通知">${notifyOn ? "🔔 提醒已開啟" : "🔕 開啟低接提醒"}</button>`
+      : "";
+
+    elBuyZoneAlertBar.innerHTML = `
+      <div class="bz-left">
+        <span class="bz-title">${hasActive ? "🚨 超跌／低接雷達命中" : "📡 低接點位雷達"}</span>
+        ${
+          chips.length
+            ? `<div class="bz-chips">${chips.join("")}</div>`
+            : `<span class="bz-quiet-text">目前無標的進入超跌或建議低接區，持續每 8 秒監控中。</span>`
+        }
+      </div>
+      ${notifyBtnHtml}
+    `;
+
+    fireBuyZoneDesktopNotifications(alerts);
+  }
+
   // 3, 4, 5. Render Firstrade / Futu Moomoo Horizontal Watchlist
   function renderWatchlist() {
+    renderBuyZoneAlertBar();
     const rawList = state.quotesData?.watchlist || [];
     const insightsMap = state.insightsData?.stocks || {};
 
@@ -2639,6 +2848,42 @@
       style: "index",
       pairGroup: "us_index",
       thesis: "大型科技與 AI 權值指標，適合順勢配置或大盤明顯回檔時分批承接。",
+    },
+    VT: {
+      role: "全世界股票分散底盤",
+      style: "index",
+      pairGroup: null,
+      thesis: "涵蓋全球逾 9,000 檔股票，有效降低單一美國市場與科技權值集中風險，適合作為長期退休核心。",
+    },
+    XLV: {
+      role: "醫療保健防禦＋生技龍頭",
+      style: "index",
+      pairGroup: null,
+      thesis: "兼具高齡長照剛需、大型製藥現金流與生命科學工具龍頭(TMO/DHR)，與科技股低相關且具防禦韌性。",
+    },
+    IHI: {
+      role: "美國醫材與手術機器人",
+      style: "thematic",
+      pairGroup: null,
+      thesis: "聚焦手術機器人(直覺外科)與高階醫療器材，兼具物理 AI 落地與少子高齡化剛性需求。",
+    },
+    GRID: {
+      role: "AI 電力電網基礎建設",
+      style: "thematic",
+      pairGroup: null,
+      thesis: "資料中心擴建帶動全球電網升級、變壓器與配電設備多年期剛性資本開支，屬 AI 實體基建賣鏟子。",
+    },
+    BOTZ: {
+      role: "機器人與物理 AI 自動化",
+      style: "thematic",
+      pairGroup: null,
+      thesis: "佈局工業、物流與醫療機器人自動化供應鏈，受惠 AI 從軟體走向實體世界，波動較大宜逢回分批。",
+    },
+    SMH: {
+      role: "半導體全產業龍頭 ETF",
+      style: "core_semi",
+      pairGroup: null,
+      thesis: "一籃子涵蓋輝達、台積電、博通與設備商，可平滑單一晶片股財報與競爭波動風險。",
     },
     TQQQ: {
       role: "那指 3 倍做多槓桿",
@@ -5323,6 +5568,7 @@
         }
       }
     }
+    renderBuyZoneAlertBar();
   }
 
   function getDefaultEntries(market = state.market) {
@@ -7030,6 +7276,53 @@
       if (e.target.closest("#btn-manage-watchlist") || e.target.closest("#btn-manage-tw-watchlist")) {
         openWatchlistModal();
         return;
+      }
+    });
+  }
+
+  // Buy-zone / oversold radar bar interactions (jump to row + toggle desktop notifications)
+  if (elBuyZoneAlertBar) {
+    elBuyZoneAlertBar.addEventListener("click", async (e) => {
+      const notifyBtn = e.target.closest("#btn-toggle-bz-notify");
+      if (notifyBtn) {
+        if (typeof Notification === "undefined") return;
+        if (state.buyZoneNotifyEnabled && Notification.permission === "granted") {
+          state.buyZoneNotifyEnabled = false;
+          localStorage.setItem(BUYZONE_NOTIFY_KEY, "0");
+          renderBuyZoneAlertBar();
+          return;
+        }
+        let perm = Notification.permission;
+        if (perm !== "granted") {
+          try {
+            perm = await Notification.requestPermission();
+          } catch {
+            perm = "denied";
+          }
+        }
+        state.buyZoneNotifyEnabled = perm === "granted";
+        localStorage.setItem(BUYZONE_NOTIFY_KEY, state.buyZoneNotifyEnabled ? "1" : "0");
+        renderBuyZoneAlertBar();
+        return;
+      }
+
+      const jumpBtn = e.target.closest("[data-bz-jump]");
+      if (jumpBtn) {
+        const sym = jumpBtn.dataset.bzJump;
+        if (!sym) return;
+        if (state.searchQuery) {
+          state.searchQuery = "";
+          if (elSearchInput) elSearchInput.value = "";
+          renderWatchlist();
+        }
+        state.expandedSymbols.add(sym);
+        renderWatchlist();
+        const row = elWatchlistRows?.querySelector(`.moomoo-row[data-symbol="${CSS.escape(sym)}"]`);
+        if (row) {
+          row.scrollIntoView({ behavior: "smooth", block: "center" });
+          row.classList.add("bz-flash-highlight");
+          setTimeout(() => row.classList.remove("bz-flash-highlight"), 1800);
+        }
       }
     });
   }
