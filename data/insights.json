@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T05:49:40.091586+00:00",
-  "updatedAtTW": "2026-12-28 13:49:40",
+  "generatedAt": "2026-12-28T07:29:40.155978+00:00",
+  "updatedAtTW": "2026-12-28 15:29:40",
   "scheduleNote": "每 6 小時自動更新 ＋ 美股收盤/開盤前自動更新預測樣本",
   "cnnFearGreed": {
     "score": 54.3,
@@ -107,8 +107,8 @@
   "marketForecast": {
     "market": "us",
     "modelVersion": "v2.1-bayesian-ridge-63d-conformal",
-    "generatedAt": "2026-12-28T05:49:45.111639+00:00",
-    "updatedAtTW": "2026-12-28 13:49",
+    "generatedAt": "2026-12-28T07:29:45.313854+00:00",
+    "updatedAtTW": "2026-12-28 15:29",
     "modelName": "策略 2.0 貝氏滾動自適應模型",
     "methodology": "每日收盤更新樣本 · 每一天皆只用前 63 交易日擬合（滾動貝氏嶺回歸）後預測，嚴格無未來函數 · 近 2 年全樣本外驗證＋Wilson 95% 信賴區間 · 波動標準化 conformal 70% 區間 · 實盤預測於開盤前鎖定並事後對帳",
     "disclaimer": "量化回測統計參考，非投資保證；單日漲跌雜訊極高，勝率信賴區間寬，仍須嚴守倉位與風控紀律。",
@@ -1194,60 +1194,60 @@
   },
   "marketHeadlines": [
     {
+      "title": "川普重砲批聯準會是「比中俄更危險的敵人」 喊話要求全球最低利率",
+      "source": "鉅亨網",
+      "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFByTkt1Mk9qZEtDbEVFN2JPcXFPUG9JdFVqNU5xWWh0SEVwNTk0cDd0bGdQNWRXTEZNeFRSNFdwbmJvbUxUM1Y5ekxWS2o0MFU?oc=5",
+      "age": "20分鐘前",
+      "pubTs": 1798441803
+    },
+    {
       "title": "耶誕行情可望延續？本周注意美股四大變數",
       "source": "聯合新聞網",
       "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE50aloxSDFLbXplYUptREpNeEVtRVB1OERvRE1maHlrdDY2WlpHWFB6MHNiMUhKWTUxR1BwVk9ERTREb3ZDekdYbmNJTms5T1o20gFWQVVfeXFMUFhidHlqcmZQcklNVHowUGFLUldjOGQ4UlQyTDZ5aXV6NndFanEzYmNNbk1MRm96QkJBOVZ6QWItaDVsSDhVYlpVUklvZHpzQW93ZWdOX1E?oc=5",
-      "age": "30分鐘前",
+      "age": "2小時前",
       "pubTs": 1798435198
     },
     {
       "title": "防單一市場高波動！009813擁蘋果微軟輝達009826單一科技權重低於5％",
       "source": "聯合新聞網",
       "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFA0dVJMUW5NUGxpV0EwQjFoYTJCYlVEUFM5V2dlN1F5OXZiUHN3WEY2ZG5hakZlTlpYWVFMSGt6R01mOGZoN3BMYUVDMUNUNncwQWw4?oc=5",
-      "age": "1小時前",
+      "age": "3小時前",
       "pubTs": 1798432010
     },
     {
       "title": "910萬賭11.6億！神秘資金押注十年期美債殖利率跌破4% 尾部風險對沖還是豪賭？",
       "source": "鉅亨網",
       "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBNakZTSHVxS2xmbGt3eVR4QTNFMzhOU1IzMVVERWZ3ODhkX3BuQlBHRl9UUXNZcC1iWkhXbWFaX0lvZjI1VTRvaGVKeVgwbmM?oc=5",
-      "age": "2小時前",
+      "age": "4小時前",
       "pubTs": 1798427403
+    },
+    {
+      "title": "道指收市升0.86%，納指升0.63%，標普500升0.71%。成交額居前的個股中，Ant",
+      "source": "富途牛牛",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE0xeEo1U2R4a1pkLU5MVGttTjljRjRLdDhtR3d3TWIwSVBSVW1qUkhXV0tJTjJYeDUwcGN0THpMVjl2eWNWVXB2bWNFTkMxNld5dVFXZFpR?oc=5",
+      "age": "2小時前",
+      "pubTs": 1798433146
     },
     {
       "title": "美股12/28復市｜今晚10點半開盤，短盤數字怎麼看？",
       "source": "vocus.cc",
       "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9DWGw2TElsdDJZQXNIc3N2b1I2YkZ3LUtBUEJ2NmF2Y19hS2V2MHV3NVdKLWtXSGNLR29XQTlaZ1U5OTQ5UElTYndsVHNIV0FITThCUFZtRWNaWjdNNGfSAWNBVV95cUxOeE1EVnY0S3hhUWFpX2owa255TmJMRmdMQXNMWm1pN3pmdzZ2a2MzNWR1UDBRNEZocnFtZlJfYko5cF9leVlWS3c3T1FFWjJTUEFOa1hNQzE1cldlaXlnVTQ4bE0?oc=5",
-      "age": "2小時前",
+      "age": "3小時前",
       "pubTs": 1798429543
     },
     {
       "title": "標普500獲利成長靠輝達、美光撐場！2027還會一樣嗎？",
       "source": "鉅亨網",
       "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1ZMVUwUHg1dDh3SnpuYnQ3MWxtRkN6a185VmVjeXd5ZmhlUkpWcFBFQ3VMWVpWZ3h4ajhBZjNqQk4tRzFIaUlaSEJvVU5yMmc?oc=5",
-      "age": "6小時前",
+      "age": "8小時前",
       "pubTs": 1798413104
     },
     {
       "title": "比拼華爾街－溫傑",
       "source": "etnet 經濟通",
       "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNQkFjLXA1VzRBME5rbkNlLXU0SzhtLWNZNVYtS2Fac1NBZFR3WF9lNTJEejNmcXp3SGxMMFAxY2hzMklBZzM1RmpFX2pZMGpXU1dqSlF5MEZkV0Z3TkRMMUl4TFV6VkJTZ0xicHdVY1czTW8xNGtMcTZkUzRtLVBsaFBkUUZLdnlheFFwSFRJbVRDUzZBWDU4bXozam5rS0t6akI1Ymdn?oc=5",
-      "age": "3小時前",
+      "age": "4小時前",
       "pubTs": 1798425720
-    },
-    {
-      "title": "標普500企業獲利估增34% 2026年美股漲幅落後基本面",
-      "source": "商傳媒 - SUN MEDIA",
-      "url": "https://news.google.com/rss/articles/CBMiywJBVV95cUxNQklhRktrVDFrUmsxSzdVRUdFT1plWW5OVk5oeWtUTVRhVk1tN19SaVhwOFQ3NW5QbE1PbE16alZWdG9SYXVMdjRtRjZuc2YtX3B1ZG4yWk9fVnZKTHBqR0JEQ01vcldjbk5DWWpBLTFvbjBBUm03b0VhTnptSGhFYTlaMkF0MjhkLXFxUk9IazZGNllPOFhmcXVKU01DUVVyOUxLX0hURmtuRTQ5ZWVkX18yU3B2WlZ3X0VrUkhDbkFENWtLNkRiTUwwOHFKTnpRd29JM2x2YXBVSC0zRk1teUFSTXFGTWR4TE5GMkl6NV9VX1VzWk8wX3JRNElLV29WZUVDRG9YRVg2TlJ0SnVvakthOXJjYTgzejlLYzJDeUlBNFVSbzdLVTc1ZFFDTndacTdkaVNaUUg5b3Q5XzJzc0U2MHlscDZYdUlv?oc=5",
-      "age": "3小時前",
-      "pubTs": 1798424400
-    },
-    {
-      "title": "《美股》道瓊指數上週漲約2% 年底行情升溫 - 頭條新聞",
-      "source": "MoneyDJ理財網",
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNdWMwaUxwQVNveEpfaVF4VDhkNnhzc2FhdmJmeFU5VWE4MExDdzB2bkpCWl9rQmltc0VudHFZMWFKRVYtSVNOVU5uSUhZb3Bld2dseHNjRXlsTmtFdkZMcGktVVBucExXOXNidlQ0NGkwZjNMUW1YeFhEeVNkVFZFXzZnanExXzF0anp5SEF5MmtBUQ?oc=5",
-      "age": "7小時前",
-      "pubTs": 1798409880
     }
   ],
   "stocks": {
@@ -1258,54 +1258,54 @@
           "summary": "",
           "source": "自由財經",
           "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9OdVRRUndXdS03TGZVQ2NZNDA3SHVrNTg2LURGektvQ0RMWmJuNGljaF9TOTdueExzQjl1YTFSVVhpcGhvSEIyamY4M2JfWENRQXBaQ0J2YlpJOC1vVXln0gFkQVVfeXFMT3RSTDIwbFpKSG1seEdaV3ZxSHBEazd0OGQtMG9IZnVwMm5mMkdHdFVTRXNmX1NsUllhVWQzYWVxaUVPcGl3aURZYzFnc2xGb2YxWGJJUzBscEhxSEJsLTNVNkZsTQ?oc=5",
-          "age": "3小時前",
+          "age": "5小時前",
           "within6h": true
         },
         {
-          "title": "Google主動為兩款Gemini設限 AI太聰明惹禍？",
+          "title": "AI 唔再得打字問答！Google 公開 70 個 2026 AI 實用技巧：返工、學嘢、旅行到防詐一次睇晒",
           "summary": "",
-          "source": "香港經濟日報HKET",
-          "url": "https://news.google.com/rss/articles/CBMikgJBVV95cUxQNlk3T1dzbWdFb3BodFNkWVhxMy04T08zdG5VOXZ6MERSakFjX1JrYmxtUHpMY29XQTByMUZ6eklqbHNjQkFaZnJvNjR0Zk9VdkI3VWIySy13Rjk0VzZka1dnWkYtVXU0UzRiZVNMMDR1ckJSVWUwR2tJVnBkMFhYWGhwa0JSZDJFNmRfZTJTRm5QTnJVVnVCRnRBemlWSTFmcmVwYVhzSlo1MTdEOUFNS2w0aHNyLTFnUkZHNi1WakN6dUhHZ0hFUDdJdWQ1Q21tTnkyWEtWN1oyaHhqZENaX2lIWE9ieWUwZHJfSDlwNzZaZXE2M090ZUVxbWUyQjV1VnRCY2t6OUp0cU1TcVpjN21R?oc=5",
-          "age": "16分鐘前",
+          "source": "ezone.hk",
+          "url": "https://news.google.com/rss/articles/CBMipwNBVV95cUxOR1BUYXFNcS1VaWt6SkQtcU53X2pNcU81SS0wTEFlX2JtamJrdFVRbHVOTG5tWUxITVhRcEJ5TjBKakZ6aUszWks4dXpCRXpyNVl4TnNmRE9Jc3pmN2txeXhTYzJFZHFJd2gxTUlHV0E4eU05ODN5ejdta1VMa2dkU3BoaDViWTU3Y2l3bFpOVWZ5SFZkR3VzdndnVkZMOXN3NjNBNDllUkpmXzJFbHlEaDZWaU5YaFZkc3Uwa1hPVXdDZ3gyelVibDU2a2VxZFpwbmxWenBlanpYYnU0NUZjQW9vZG0zVHRDMzUwbkpRQlRkYlNJZEJ5MzNEcnkyRDJlVm9QdG9NR0lWVFkzX3NaUWpTU3N5cE1IRXNaVzRlWkZVMWdOTi1lUmlnbkd3ZjFJSHN5aVdONFIya1NDSkQ2SFByRDN4LXZPMFBxT2dXa3BpcFdhODlUZVVGN1pYanpSUnU4QWJwbFFqRmZibVZDUlFNUGhjVmdjZG5TUkw5SW9iLVY2cjhNMUhtbVhYaTRZZlZqZlBReGR2N0FycjM4dlJEZUozbUE?oc=5",
+          "age": "1小時前",
           "within6h": true
         },
         {
-          "title": "《大行》美銀：Meta(META.US)推新多模態LLM Google擴展網安能力",
+          "title": "可疑簡訊、假影片怎麼查？Google歲末公開實用技巧 防詐護帳5招1次看",
           "summary": "",
-          "source": "AASTOCKS.com",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5aaTZxUzFOY1lFZXZXTGxLLXYtZHdITDc2WmJKZTN5YXJDOGdYYUZucFVkV2lFR2twTmM5NnJpcGk1WnJfZXRMajNCUW1pdXIzVkZSUENzOXBwV05XX0JiVndJbnVVNjlybUFfeGdwZEo?oc=5",
-          "age": "21分鐘前",
+          "source": "自由時報",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5TUUpMUWRWVDBMX0ptR2V3MmhKMWs5LW1tNjNuOXlxRy1Odmp1X1ZjYlR1b3l2Y1F3Wk51YUZfd2l1NDFBOWpuS0gzTnR3RHdkRGladkoxUkE?oc=5",
+          "age": "1小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 59,
-        "sellPct": 41,
+        "buyPct": 58,
+        "sellPct": 42,
         "dominant": "buy",
         "label": "想買略多",
         "summary": "社群討論 50%偏多 · 買權成交比 77% · Reddit熱度 #6"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 51,
+        "score": 52,
         "action": "區間觀望",
         "tone": "neutral",
         "buyLow": 266.0,
         "buyHigh": 279.0,
         "trimPrice": 355.0,
         "inBuyZone": false,
-        "distToBuyPct": 2.6,
+        "distToBuyPct": 1.9,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $266–279 ｜ 壓 $355",
-        "factorsSummary": "CNN 54(中性) · RSI 56 · MA60 $299/MA200 $331 · 機構目標 $389(+36%·強力買進) · 6H網友 買59%/賣41%",
+        "factorsSummary": "CNN 54(中性) · RSI 56 · MA60 $299/MA200 $331 · 機構目標 $389(+37%·強力買進) · 6H網友 買58%/賣42%",
         "rsi14": 56.0,
         "ma20": 278.95,
         "ma60": 298.74,
         "ma200": 331.33,
         "targetMean": 389.2,
-        "upsidePct": 36.0
+        "upsidePct": 36.9
       }
     },
     "MSFT": {
@@ -1315,54 +1315,54 @@
           "summary": "",
           "source": "聯合新聞網",
           "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFA0dVJMUW5NUGxpV0EwQjFoYTJCYlVEUFM5V2dlN1F5OXZiUHN3WEY2ZG5hakZlTlpYWVFMSGt6R01mOGZoN3BMYUVDMUNUNncwQWw4?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
-          "title": "AI能讓人類過得更好嗎？ 微軟CEO提出四大反思",
+          "title": "微軟 Copilot 棄守自家模型 全面轉抱 Claude 背後策略曝光",
           "summary": "",
-          "source": "VOCO News",
-          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBCQk94d2hSTFBBY0puRkJZc2lvYmJhV1NuT0RzYTZwYm8wVEpEdUFVRFRUUGxmUF83MWtNbDA3RG1ybWVGNUVmalBJOE1TNmVuYk11QjA2NTFwOTVKbHNxVXBJaXlkbjhQYzJzVGRMQ2ZadjZZMmxV?oc=5",
-          "age": "1小時前",
+          "source": "商傳媒 - SUN MEDIA",
+          "url": "https://news.google.com/rss/articles/CBMi4AJBVV95cUxOUTJyOXNEdTlTbkRkZjFxb3BzWFJwbkNZNzNzS3d2dFgwRU9JSDhZall3RmwydjNZeG1TVlU3YnVaOU9QTVdLYWc1c2xmSUhmaXFiMzFEbEdXUmVqMGhYVHdaSlRjWGdHZml4S01yTW5rTzZ1TkNxakdFVVcxRkJodmJ3eTFkbWd5R080QzJjUjM1aldsc1h6c0lVV3BhaXc3Um1QQkhuSUFfWHZVb1c2T3BsempDb1F6aHVmX2J1eVNkSkZBX3FMZTdUTFNFX2QxMTFoazc4NG5FV183MUE2dUhEMkhlWjUxcG9HYVBuQ1d4c1pNT3FiS1ZZclVIWjk0UjNhN05yYUhrWkN2QTI3NThDbWFyb0Y5T2Z3SFBac0sweVUweHBWbVRfWUlhMlFKTDU4eGVEQ0RUOElZVV9QTkMwS1ZGR1BEYkZIeXVvYzVxNzhVbTJESUFWclpzQmpV?oc=5",
+          "age": "35分鐘前",
           "within6h": true
         },
         {
-          "title": "【AI+MSFT】微軟CEO納德拉借文藝復興反思AI：打造科技界《大衛像》 若無助改善生活又有何意義？",
+          "title": "微軟AI高管：未來AI將主動預判、自主發起交互",
           "summary": "",
-          "source": "香港經濟日報HKET",
-          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOWnJSNHl3aXQtOE9qUGdERHZnZkNyc1pzVzU2dVIxdy0xT3ROV2Fld1RNcHZkRGJuMENIZzMzTXN0WnRyOGoybFpQd01iSjVMSnc0Wm1ISV9DOHFzT0o0SmVaTTBvUW1jaXdaaGViM1NJdVlsU3VlRDFSZk1zdEh1QVZ4OGM0RWlXcTdoUE1MMGE3enZNbEJhZ3M0SQ?oc=5",
-          "age": "1小時前",
+          "source": "TradingView",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1kcFNGWENnRzUzVkFMcThaMngtLWE1OEZPeDF3aFJSbVRxWkdYUzh1LTlCRENQRUhBWlYyUmZZSy0yVFFYNWNTQlVGWlBIeHQ0bnRWWS15YWRtd0ludUV0MnNDSmFUVjd6Tnc?oc=5",
+          "age": "57分鐘前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 42,
-        "sellPct": 58,
-        "dominant": "sell",
-        "label": "想賣略多",
-        "summary": "社群討論 44%偏多 · 買權成交比 75% · Reddit熱度 #39"
+        "buyPct": 71,
+        "sellPct": 29,
+        "dominant": "buy",
+        "label": "想買居多",
+        "summary": "社群討論 44%偏多 · 買權成交比 75% · Reddit熱度 #41"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 60,
+        "score": 56,
         "action": "區間觀望",
         "tone": "neutral",
-        "buyLow": 436.0,
-        "buyHigh": 457.0,
+        "buyLow": 430.0,
+        "buyHigh": 450.0,
         "trimPrice": 500.0,
         "inBuyZone": false,
-        "distToBuyPct": 1.5,
+        "distToBuyPct": 2.6,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
-        "zoneText": "接 $436–457 ｜ 壓 $500",
-        "factorsSummary": "CNN 54(中性) · RSI 50 · MA60 $501/MA200 $450 · 機構目標 $635(+37%·強力買進) · 6H網友 買42%/賣58%",
+        "zoneText": "接 $430–450 ｜ 壓 $500",
+        "factorsSummary": "CNN 54(中性) · RSI 50 · MA60 $501/MA200 $450 · 機構目標 $635(+38%·強力買進) · 6H網友 買71%/賣29%",
         "rsi14": 49.7,
         "ma20": 456.63,
         "ma60": 501.22,
         "ma200": 450.47,
         "targetMean": 635.32,
-        "upsidePct": 36.9
+        "upsidePct": 37.5
       }
     },
     "META": {
@@ -1372,7 +1372,7 @@
           "summary": "",
           "source": "AASTOCKS.com",
           "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNeGE0eDBzZ3ZGWGVDT1pRd3E0eEVESEUzMW5BNjdXa1FHN1BiSW5xcHhXY1FhUWstZDFkMENxanUxa092MlQtU0J4RXlsNnVRNVI5QU1TcVVHdHQ3MFRyVDBDMFFNNDV2OFBBRDBENWJtanByVHlKRHFKNUlJOWpGY2tMRzlaZnl0WHk4?oc=5",
-          "age": "21分鐘前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -1380,7 +1380,7 @@
           "summary": "",
           "source": "vocus.cc",
           "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5CRXlrYXYzWDdlMEt1dVBMb2lvY2t2YzNXQWJGNC1NYUJmRk1sME1tWDdKQzN2VFpSMmFUTW1ycTBrVzFxYi1lQTU4cS1aekVwWW11VVhaakFpTWRHTEHSAWNBVV95cUxQdS04U3oxeGdNdl9tTmJQSEoxbW1NbzZkNVFZdGNBMDg2d3RGUEtYWmNKZ0dqUWltOTBxUi1SYnYzR1RrLTZEMDB6eWxUUHJpallaejFJVWlZeG45bi1vMXpEUE0?oc=5",
-          "age": "2小時前",
+          "age": "4小時前",
           "within6h": true
         },
         {
@@ -1388,48 +1388,48 @@
           "summary": "",
           "source": "商傳媒 - SUN MEDIA",
           "url": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxQWl9sMmFua1ZsRjg3bE15MmZOeGFxNnl5YnRoY2J6SHowcXBLbmVRb1BHR2RaTVVLRFBWdWduTjl3SWRXS1FHZGo5YXZUOUdQRGVXcDkwbWF3RERiU1FjYUtqM2tiR0pJdTdIVE9uOERORkNOaTVEUnN6VTZlOHZJcXlyN09raG1RTlpwaW5MdExNbE1uanZBc21fel80LS1EVzBDNzE0bFJqME1YLTRjZVpuT25rNXA3c01SemRDS2Nib0pLakROaDVGVVlqQTBrZ2k4T1RuZnVZaFFHTG9JUm9mMzZFSGtpQU1rdGRXb1NTN256WUJRT1ptMjVMTzdfMFFudHZfVE1zMG9Fck9zRi1zd2tLSGRQOFp2QWRxMVhTQ1BJREEyX1ZB?oc=5",
-          "age": "4小時前",
+          "age": "5小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 51,
-        "sellPct": 49,
-        "dominant": "buy",
-        "label": "想買略多",
-        "summary": "社群討論 32%偏多 · 買權成交比 64% · Reddit熱度 #15"
+        "buyPct": 49,
+        "sellPct": 51,
+        "dominant": "sell",
+        "label": "想賣略多",
+        "summary": "社群討論 32%偏多 · 買權成交比 64% · Reddit熱度 #18"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 26,
+        "score": 27,
         "action": "過熱警戒",
         "tone": "expensive",
         "buyLow": 636.0,
         "buyHigh": 672.0,
         "trimPrice": 841.0,
         "inBuyZone": false,
-        "distToBuyPct": 8.7,
+        "distToBuyPct": 7.9,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $636–672 ｜ 壓 $841",
-        "factorsSummary": "CNN 54(中性) · RSI 69 · MA60 $663/MA200 $630 · 機構目標 $841(+15%·強力買進) · 6H網友 買51%/賣49%",
+        "factorsSummary": "CNN 54(中性) · RSI 69 · MA60 $663/MA200 $630 · 機構目標 $841(+16%·強力買進) · 6H網友 買49%/賣51%",
         "rsi14": 68.6,
         "ma20": 672.08,
         "ma60": 663.06,
         "ma200": 629.67,
         "targetMean": 840.88,
-        "upsidePct": 15.1
+        "upsidePct": 16.0
       }
     },
     "TSLA": {
       "headlines": [
         {
-          "title": "人形機器人炒過頭？川崎重工：工廠不需要！特斯拉Optimus商業化遭質疑- 國際",
+          "title": "特斯拉TAD輔助駕駛在台路測！5600公里北高市區、國道山區全涵蓋，拚明年首季送審，何時車主能用？",
           "summary": "",
-          "source": "工商時報",
-          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9VQ2piV3hRNWVwTWN4WF9MczNNR0xCZmFPX2l5X2JqVFNQZWp0SVhnUndOcDRtWDRQc0ZvNmhaMS1BRHBwemxuMkE3SWFiQXJYZFdtVl9ISVdnWXZLUklV?oc=5",
-          "age": "4小時前",
+          "source": "Yahoo新聞",
+          "url": "https://news.google.com/rss/articles/CBMingRBVV95cUxNZ0daaG1rVG52WThoWWR0YWdRcVhfWko2RFFpT2xtT2NuVnQ5UmNvZEY3X013Y29ZQ0tKWWc0THVkbDB2cHBJMTVVdkg3RnJyRzJxTV82QWhCQkJPSFZYSS1aejh1UmlUc2NJUW1xUEhpYWJUNE93X2dDOVhOcTltSi1TMUhiSUo2aEpRbGpuS1lYWWVocnJzcTNWU19TV05hU0pDRmdrVUJZTlAtTHI5ckVXeHB2alZ2SFhDNGFneDFweUFOdktpNWZPOUplWnJTSkl4ckhBR2NHWUlSb3EtMEpNeE9xbVhMVUppNHlVYkVxYUdkNlp0ZUpncXBNSV9Hd1c2eHFsbmhpT1M4aW9NUl9MOEVwMEpMNU5NM1dFZWhrNFRBRmljczJjMVhiWEI4OWM0bnd2NHpQWFdFMER6WlFxUEtDSzhHRGlpRG9wNC03UzdDOTlPN0JCVlNEZFdiQWJoUnBXMW9ZSnNwM184eFotbDFQdzRwd0Y4R0Nxdzl3NlBabEV2LW9neWd2MVJlZlFCV3hNVXFYSGhnX0dqaGswVUpDY0lPdm1vZHFtMElRRXBKcDAybWczVWJCQ3BrRFVUa1hTRmNULTZ0dTJ6c3NKOHdfcXV1LTBEcTZEUmp0RVZpY0VsUjRpX3A2aTBpSkRpSWN1WnBUWFNZcEhfNHdxWnBHdHdIR0VvbW9FU25xd1paZHJtYVZQdjJ4UQ?oc=5",
+          "age": "1小時前",
           "within6h": true
         },
         {
@@ -1437,7 +1437,7 @@
           "summary": "",
           "source": "商傳媒 - SUN MEDIA",
           "url": "https://news.google.com/rss/articles/CBMi4gJBVV95cUxOem05M2hxeEQtazNFMk53RmhmcGdFVXNKUlBhTGdEdlJtUHhnS1ZHMlZMWl93WmprWE0xcVpUc0tIYXNnTVFObGZwanJTZ21tZ1o3dHBQM1IybWVkcXpOY1VjQmVCZThKOFhtMXJUMS1LZGxBc2lSblVjVVZMU25sd2JKdzVycDEzZFFfREY4djc2eU9nM0dSOElndGdad1h1MkZyM3JsLW9MVm5VRGsxaU5CTzU3VmE4RFhzV3VUZjNSU09SM1VUek1UOV9ndy1aaFBTdm9JN2lWd0FOa3RhWWVKcTlkN2xPMkhnSHI5aHl4a3lhcXRURlhmeDFqLUs4S0w3RzlGRzIycmk0WEdYdVA3R2ZZNnhoZXhmTmxvUHZRZEZFSDFDOUJNM3FxTUZBeVBkTWFJOU1CaFUwX09VSG1FX1FJOVoweTltMUZGb3BnaUlKSkMwVlhTTHc0WGVyc1E?oc=5",
-          "age": "17分鐘前",
+          "age": "1小時前",
           "within6h": true
         },
         {
@@ -1445,7 +1445,7 @@
           "summary": "",
           "source": "中時新聞網",
           "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1seXV4Q3dudHlGSHBUOG5Xc18tMDhfZ1BmVlUwaUw4MHhMbFc4Nm1NeVlUSUtEbWJZOVJURTVVUmpEbG1vbXBzTVN1VHB3dU1nZ0Q5THNSY0ktQy1hSTJWZXpxdDRKbXVPT2FkU0d3?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
@@ -1458,14 +1458,14 @@
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 42,
+        "score": 43,
         "action": "偏高・等回",
         "tone": "high",
         "buyLow": 352.0,
         "buyHigh": 389.0,
         "trimPrice": 430.0,
         "inBuyZone": true,
-        "distToBuyPct": -0.2,
+        "distToBuyPct": -0.7,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
@@ -1476,17 +1476,25 @@
         "ma60": 381.47,
         "ma200": 378.92,
         "targetMean": 407.37,
-        "upsidePct": 5.0
+        "upsidePct": 5.5
       }
     },
     "SPCX": {
       "headlines": [
         {
+          "title": "「川普兒童帳戶」錯過首批SpaceX股票？ 馬斯克宣布補發2股",
+          "summary": "",
+          "source": "聯合新聞網",
+          "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBQdmN4UEhGclh5NnJ4RTl6eFBaOVRZSWJYb1c0Y19kNVp2eTZuRlNhYVBjOEtBN1FMN3J6SDFjNURHVktkRlJWUnhuYW1GeEhJ?oc=5",
+          "age": "1小時前",
+          "within6h": true
+        },
+        {
           "title": "Amazon Leo 發射進度落後，在軌衛星逾 450 顆，與 Starlink 差距持續擴大",
           "summary": "",
           "source": "INSIDE",
           "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOSFlXMldvVkZRRWRYdWJTUjItekZFREp5dGRrbnFWUGdDV0pHVTJEUm1reGlndXg5Smxxa2dVaUdVUEhIVjNrQjdmX1V2eTBBUlhPVEZiQTY5cUZaNU9JSE5uckVOTFdFVXFTWXUyUVJjcHFLVkxPdEVIWUdvTjBnRUczcWRJc1FpOC1PLXNDX2dJOWNlamNra3BtRkRtNzQtOEhEaHFqV3c1b0EzcXhYR1dHTS1kQQ?oc=5",
-          "age": "39分鐘前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -1494,103 +1502,95 @@
           "summary": "",
           "source": "VOCO News",
           "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBLQUlDZC1DMWZZVlhaSzRBcGdFTGhLNkVCYmd6S0tTeE9MdE14Nzh0eThQZWo1ZlFpbXJycjJjZ2ZfeXg3VTlsUWJWaExfb3F5WTNYekxfYjBUejlrQjRfS3M3bWVpUDdMNUpUZVVWMFl2OWNoY1Iw?oc=5",
-          "age": "42分鐘前",
-          "within6h": true
-        },
-        {
-          "title": "SpaceX亞利桑那資料中心案掀爭議！網友點名州檢察總長 馬斯克轉發稱「有趣」",
-          "summary": "",
-          "source": "VOCO News",
-          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE11MV9VSVNDTmpvSDVmNHJJQlFnVFBxUWVjb2NwaTYwbTlNVFdHMDBiWG9UTnZ6bTBYTXhpQi05aUNydURBd2xuOV9mYV95N1A3V0hRWEpmZW8wVVZXOElmaGY3YVJQY0NnUGRpWW80aGRGVjR5MjFJ?oc=5",
-          "age": "43分鐘前",
+          "age": "2小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 59,
-        "sellPct": 41,
-        "dominant": "buy",
-        "label": "想買略多",
-        "summary": "社群討論 50%偏多 · 買權成交比 66% · Reddit熱度 #12"
+        "buyPct": 45,
+        "sellPct": 55,
+        "dominant": "sell",
+        "label": "想賣略多",
+        "summary": "社群討論 50%偏多 · 買權成交比 66% · Reddit熱度 #13"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 39,
+        "score": 42,
         "action": "偏高・等回",
         "tone": "high",
         "buyLow": 135.0,
         "buyHigh": 145.0,
         "trimPrice": 254.0,
         "inBuyZone": false,
-        "distToBuyPct": 6.0,
+        "distToBuyPct": 5.0,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $135–145 ｜ 壓 $254",
-        "factorsSummary": "CNN 54(中性) · RSI 62 · MA60 $145/MA200 $144 · 機構目標 $254(+65%·買進) · 6H網友 買59%/賣41%",
+        "factorsSummary": "CNN 54(中性) · RSI 62 · MA60 $145/MA200 $144 · 機構目標 $254(+67%·買進) · 6H網友 買45%/賣55%",
         "rsi14": 62.2,
         "ma20": 143.35,
         "ma60": 144.87,
         "ma200": 144.11,
         "targetMean": 254.1,
-        "upsidePct": 65.3
+        "upsidePct": 66.8
       }
     },
     "TSM": {
       "headlines": [
         {
-          "title": "台股多頭點火！台積電、英業達扮要角 指數低點急拉逾800點翻紅",
+          "title": "女股神砸2000萬美元加碼台積電！高盛目標價喊3500元 網質疑：喊得愈高摔得愈深",
           "summary": "",
-          "source": "自由財經",
-          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nbnI1bTEwdGI5OGJNZ2RXa3FuZXFENFo2aEp2QlNWLTRfWVd6M1RwLUVCSWdfV3lMZnlJTnIzNF9xX0lvMmVrVHdIWUxKdE1oU3RiTlFhaDU4eVA1anNV0gFkQVVfeXFMTndjYUw0OFROemszdi0ydURGcUp3emduSnFRYjNkcDZLVmpUQ3ZTeVpHdWRLblRQRVcwQ3BGQzc3WjBEVDQ3ZGZkN3p0ektheURWU2hqcUxEV3Zac21KSG9MVTN5Vw?oc=5",
+          "source": "Yahoo股市",
+          "url": "https://news.google.com/rss/articles/CBMi0gNBVV95cUxQbFRDOGN2WXRib1RjTk9CVGpMZWtSdTVucExzaDJ1RmhTWG5EZ2pDSWlrbU53N3NfUzFJT05jN0s0ckgwczN4WVp4bk9BU2IzMnJwREs3Zm9hdERkZWZNTVdkS2FyUG95STh1NFpiTzl4aGFHTGtuSGI0WnlEYnNKMnV0blRnVG13Smp5bld2WFZvNTB3TWhsWElWd1RsV3ZNai1TMzNvVHZEVHFLRS1PTEhrVWN2enhFdGJJMk9pSU05SEd6dGpiWmd5c3R0RjliSEVDdEJ0eTFQanc5X29ZUGNER0pMNDc4dnBBeF9Ob29FdTNOdGg1Z0ZHbjhkdTNGdXZSOUdSc3hiYkNzWHREUUNDNXI3blZXNUJyX19UR2JzT0VLTGl0QUZzMVFQRUh2QjlPRkxkV2JJeXRPQWlMT1RmT1VmUWZEbXpXNkFtVTVZc0VydHFKcmhqbzJjVkRGSnNwSzh3cUg1OEQteUlkTlk0SnVBdkxWVDFVMjRrVjVkV0xjZTZsNjZNLU9ua2hYcHZyZGRXZnVLUERiWDNDRnNobkJrUE4xSGxCU245SnlUWGQ5M093NkFQcmM0RHE1UmdMRmJMYlhEblppeWlzcDd3?oc=5",
           "age": "1小時前",
           "within6h": true
         },
         {
-          "title": "獲女股神、外資雙重加持！台積電獲喊3500元目標價湧224億奪成交王「這檔」即將參加CES大秀AI布局成焦點",
+          "title": "台積電破2100元驚險翻紅！封關倒數 分析師：先過2145元月線這關",
           "summary": "",
           "source": "Yahoo股市",
-          "url": "https://news.google.com/rss/articles/CBMiuARBVV95cUxOYWktRWJOS1d1RXZLOUVtNFkxV3lfOVkxSXRkSXBQcEsyVGh2clFIblNkTUpRRHNQejFBV05qSnBrV0FTcFlQSVBUX1hwVmRzV3NFbHNfSm03Tk1FSEdzR19NMkVmdFpOa3kwbEJzQWtVS250MllRZ1gxWllVZWdZdE5kVjg1Ul9sd2xpM0FIOXcyQTlzRFVUT1E2U2hKbnlSVy1aaGt0TnY0RUYzQm1QTEpTd0p6ekpad3RIdzRjeWNPWWtpb3JWU2k3NXNaU2l4SWdzRHFQdlZJY3E5aWhIbkNMdHgybDY1bTE0OU1GcElsbW5fbzh4YWc0SE9uRmo3dDFmUkhhNFB2Rk5MRmY2aXE3NnZQMVliRWRoRE9BdE9raDhpZmJXUy1FYVY5ampUOTJBTlpEUGtBdTZ4QjdvUHUwdTVZOG1jVFg4c3RiTWJpeWFXOURXMkFxUWQ4TERWSjZOODM4ZEl6N3QtYzEzeWtVTWNXbHU3eDI4cXBRM1llMXFXdURJWFZVMGxvYlRSSlc0VHFxYXg4ekVqb0FMTlhsRGNEc1psUzJIVFZjUmZ2QkNoTTZKa2dwc2ZoY290TE95R3Qtcmx4RGFZZmpoUENHWm84anBrby1wZW9ieTczTHdrR2RDTkZzZDdqNk40N2NRYTBEODdrQlJ6UkpRaGhtaEMwd2s0MEZoSUxGWHF5RVAyR2pfeTcyeTNUYlhkcGVVZ21DVmdqZ1NTZ05DRkoyeEtVZWN3?oc=5",
+          "url": "https://news.google.com/rss/articles/CBMikwNBVV95cUxPbDZuM3pzSVN0dlZvcEU1alM3d3BTakNlQm1zSDlhZjQ4N0U0VzhQV1BpenVqeDBOeTFzY1V5RG9vNjVkWHBYWjhzdVZvdTBSOXd0cld6WDVVY3BKcm5aSHpPVUtFcmtiWHdncjRVM0hqWVJWb2d4ZERVek85Q0tpMDJOdTBwcEtDTEozRE5zZkFqU0F3RDU3dkR0c2hFRkdyREN3M09RZnliYzFjTFdJSXJmSlVObjNMZ3NDdW9EQlI2amQ1d2d3TkpsSzJ0cjNfUHo2bTVXdVdSZGcxeVRLMUlidzN3WG5WMElEcTJsbDdSQlNUX25CZjBfUlVkYWZUdUo4ZmgtUmNSMHZRNWNhcXdkQWlPTGhHUTRTOHhpVDFKOWVVYzJUQ25iTm4wdnYxUXdFd09BMzlLd0s5a1JOR0VjQXFVSWUyNmx1WDRXVnZrQ3FSQ2dleWdHZG5UM2ZGcnBtcm13OFhwZDBFdDRSbDFaSGoxbko1dUc2YjhWRnhIcmR1NkFWZ2x2RlI0TkxLaEl3?oc=5",
           "age": "2小時前",
           "within6h": true
         },
         {
-          "title": "2026封關倒數！台股早盤於3萬8千點附近震盪 台積電最高漲至2130元",
+          "title": "台股多頭點火！台積電、英業達扮要角 指數低點急拉逾800點翻紅",
           "summary": "",
-          "source": "太報 TaiSounds",
-          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1mMkVjWTE1VGh2R21YUWt1dExrVnc1c3FFMGpnLVVlTVpOX2E2Z05uazduSTBuTjBfSWJXd0NhTC1zVkxYVElEUG9DU1JZU295WHI1S0IwdjREbG9l?oc=5",
-          "age": "4小時前",
+          "source": "自由財經",
+          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1nbnI1bTEwdGI5OGJNZ2RXa3FuZXFENFo2aEp2QlNWLTRfWVd6M1RwLUVCSWdfV3lMZnlJTnIzNF9xX0lvMmVrVHdIWUxKdE1oU3RiTlFhaDU4eVA1anNV0gFkQVVfeXFMTndjYUw0OFROemszdi0ydURGcUp3emduSnFRYjNkcDZLVmpUQ3ZTeVpHdWRLblRQRVcwQ3BGQzc3WjBEVDQ3ZGZkN3p0ektheURWU2hqcUxEV3Zac21KSG9MVTN5Vw?oc=5",
+          "age": "3小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 41,
-        "sellPct": 59,
+        "buyPct": 42,
+        "sellPct": 58,
         "dominant": "sell",
         "label": "想賣略多",
-        "summary": "社群討論 53%偏多 · 買權成交比 50% · Reddit熱度 #17"
+        "summary": "社群討論 53%偏多 · 買權成交比 50% · Reddit熱度 #20"
       },
       "cioSignal": {
         "isBenchmark": false,
         "score": 69,
         "action": "分批佈局",
         "tone": "low",
-        "buyLow": 321.0,
-        "buyHigh": 350.0,
+        "buyLow": 318.0,
+        "buyHigh": 347.0,
         "trimPrice": 382.0,
         "inBuyZone": true,
         "distToBuyPct": -1.3,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
-        "zoneText": "接 $321–350 ｜ 壓 $382",
-        "factorsSummary": "CNN 54(中性) · RSI 47 · MA60 $390/MA200 $402 · 機構目標 $592(+71%·強力買進) · 6H網友 買41%/賣59%",
+        "zoneText": "接 $318–347 ｜ 壓 $382",
+        "factorsSummary": "CNN 54(中性) · RSI 47 · MA60 $390/MA200 $402 · 機構目標 $592(+73%·強力買進) · 6H網友 買42%/賣58%",
         "rsi14": 47.2,
         "ma20": 348.32,
         "ma60": 390.05,
         "ma200": 401.92,
         "targetMean": 592.09,
-        "upsidePct": 71.3
+        "upsidePct": 72.9
       }
     },
     "NVDA": {
@@ -1600,7 +1600,7 @@
           "summary": "",
           "source": "鉅亨網",
           "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UWUFKYWEwT0JCU0NMTEtTN3FJb1VKeHFSWVNGUk1QY2tHcDRwRXYxT0U1b29kcDJtVlNpYVBESDVLeEFRaVpfLXY2cFpJUTQ?oc=5",
-          "age": "17分鐘前",
+          "age": "1小時前",
           "within6h": true
         },
         {
@@ -1608,7 +1608,7 @@
           "summary": "",
           "source": "聯合新聞網",
           "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFA0dVJMUW5NUGxpV0EwQjFoYTJCYlVEUFM5V2dlN1F5OXZiUHN3WEY2ZG5hakZlTlpYWVFMSGt6R01mOGZoN3BMYUVDMUNUNncwQWw4?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
@@ -1616,6 +1616,63 @@
           "summary": "",
           "source": "自由財經",
           "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1VLWpvdzZhcXUyUjhHRV9MV0tFMGZRODdoNzFxY0Q5OTBGRkpCaXN2OXpXODlKN04yazg1NFlmME1JVE5tZXd3bkpTTFdoeEF3X0hHYVhCc2w0YmllVkxR0gFkQVVfeXFMT0Y5T2MzQ2F0NXVYZ3k0WjVkS1BNelo4S3dyaUdCZnBkUlNlWDBrbUFnSmpZeWRRYzh6X3Y1WGhzSnlXMnZYb0ltQng3RV9pdjF2aXgxRmxFMEVHdEx1Rjl4Z3hFOA?oc=5",
+          "age": "4小時前",
+          "within6h": true
+        }
+      ],
+      "sentiment": {
+        "buyPct": 36,
+        "sellPct": 64,
+        "dominant": "sell",
+        "label": "想賣略多",
+        "summary": "社群討論 52%偏多 · 買權成交比 70% · Reddit熱度 #1"
+      },
+      "cioSignal": {
+        "isBenchmark": false,
+        "score": 51,
+        "action": "深跌等止跌",
+        "tone": "watch",
+        "buyLow": 123.0,
+        "buyHigh": 139.0,
+        "trimPrice": 160.0,
+        "inBuyZone": true,
+        "distToBuyPct": -1.5,
+        "eventRisk": false,
+        "brokenTrend": true,
+        "severeKnife": true,
+        "zoneText": "接 $123–139 ｜ 壓 $160",
+        "factorsSummary": "CNN 54(中性) · RSI 47 · MA60 $178/MA200 $198 · 破年線-31%控速 · 機構目標 $233(+70%·買進) · 6H網友 買36%/賣64%",
+        "rsi14": 47.4,
+        "ma20": 137.58,
+        "ma60": 177.95,
+        "ma200": 198.07,
+        "targetMean": 233.39,
+        "upsidePct": 70.5
+      }
+    },
+    "AVGO": {
+      "headlines": [
+        {
+          "title": "009819近一月漲逾10％！含博量約3成居冠搭ASIC超車GPU與電力潮",
+          "summary": "",
+          "source": "聯合新聞網",
+          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE56OXpCV1lfUm5obFBEQjIyUU1Lc2NHendhRllOdnJNcTlmNHFVeFUyMjVYdnhxQWJSd3VlUU9tYldOcU5WSWE4bldONWtJVF9nNU44?oc=5",
+          "age": "50分鐘前",
+          "within6h": true
+        },
+        {
+          "title": "Michael Burry最新部署曝光！掃入博通押注AI洗牌、列Uber為「絕佳機會」 點名警告Netflix",
+          "summary": "",
+          "source": "香港經濟日報HKET",
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNU3FZbFhNVTVpdHhqcll4TDBqU2lvMV9vUloyYW1wYU9TeEh6c1lzMUxIbUxjcUU5dHlDODhFQjcwOFZrQ080eHpqSElBVjk2d3h1dVdOVExHNjNvOElpb1NiWTlBRjNZdjcwWXFfRFpZdTU4SDJ3Zk40dTZEVUFYNkdhS09TMzFTb0FlLXJVQ3B2MVJZTlZ3?oc=5",
+          "age": "4小時前",
+          "within6h": true
+        },
+        {
+          "title": "在川普對中國晶片採取行動後，USAR、MP、UUUU 股市一夜暴漲：零售交易商猜測 Nvidia、Micron、Sandisk、Broadcom 可能會支持美國供應商",
+          "summary": "隨著川普在沒有他簽字的情況下允許中國晶片出口限制推進，稀土股票上漲。",
+          "source": "Yahoo Finance",
+          "url": "https://stocktwits.com/news-articles/markets/equity/usar-mp-uuuu-stocks-nvidia-micron-sandisk-broadcom-retail-trump-china-export-bill/cNdM9EuRaB6?.tsrc=rss",
           "age": "2小時前",
           "within6h": true
         }
@@ -1625,143 +1682,86 @@
         "sellPct": 34,
         "dominant": "buy",
         "label": "想買居多",
-        "summary": "社群討論 52%偏多 · 買權成交比 70% · Reddit熱度 #1"
+        "summary": "社群討論 64%偏多 · 買權成交比 73% · Reddit熱度 #28"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 40,
-        "action": "偏高・等回",
-        "tone": "high",
-        "buyLow": 108.0,
-        "buyHigh": 118.0,
-        "trimPrice": 160.0,
-        "inBuyZone": false,
-        "distToBuyPct": 17.9,
-        "eventRisk": false,
-        "brokenTrend": true,
-        "severeKnife": true,
-        "zoneText": "接 $108–118 ｜ 壓 $160",
-        "factorsSummary": "CNN 54(中性) · RSI 47 · MA60 $178/MA200 $198 · 破年線-30%控速 · 機構目標 $233(+68%·買進) · 6H網友 買66%/賣34%",
-        "rsi14": 47.4,
-        "ma20": 137.58,
-        "ma60": 177.95,
-        "ma200": 198.07,
-        "targetMean": 233.39,
-        "upsidePct": 67.8
-      }
-    },
-    "AVGO": {
-      "headlines": [
-        {
-          "title": "《大賣空》原型貝瑞轉買博通！清倉輝達持股、看好客製化AI晶片成下一波贏家",
-          "summary": "",
-          "source": "鉅亨網",
-          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFBoMnNRcDJHbHBGUEMyMWNBMzVZaEI5cnQwR3FXVGVMSlFHV0w4ZXZPZjAxM0FvMWtyTDRhTDhfbmNEaGFCeGdob2xJRzNTR0pRWWg0?oc=5",
-          "age": "4小時前",
-          "within6h": true
-        },
-        {
-          "title": "Michael Burry最新部署曝光！掃入博通押注AI洗牌、列Uber為「絕佳機會」 點名警告Netflix",
-          "summary": "",
-          "source": "香港經濟日報HKET",
-          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNU3FZbFhNVTVpdHhqcll4TDBqU2lvMV9vUloyYW1wYU9TeEh6c1lzMUxIbUxjcUU5dHlDODhFQjcwOFZrQ080eHpqSElBVjk2d3h1dVdOVExHNjNvOElpb1NiWTlBRjNZdjcwWXFfRFpZdTU4SDJ3Zk40dTZEVUFYNkdhS09TMzFTb0FlLXJVQ3B2MVJZTlZ3?oc=5",
-          "age": "2小時前",
-          "within6h": true
-        },
-        {
-          "title": "DIGITIMES：雲端AI的「兩種風景」，AI ASIC出貨量2027估正式超車GPU",
-          "summary": "",
-          "source": "富聯網",
-          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNbmd1eUhsTjFTVnVLR0VEZ284bE5qVU5sMGlSZkxILXpRbnUweS1VMUFwTjU0OE1RTGhmWUZvZW85NVJUTk5fc0ZQak5tLVVCZmlocXFrNkxzYkp3T0FPT0p5ZkVQZUFPQnNkQkVEQTZCc2M0bTkzbkdKd0VTNzhYNy1KRnYxbVVB?oc=5",
-          "age": "5小時前",
-          "within6h": true
-        }
-      ],
-      "sentiment": {
-        "buyPct": 63,
-        "sellPct": 37,
-        "dominant": "buy",
-        "label": "想買略多",
-        "summary": "社群討論 64%偏多 · 買權成交比 73% · Reddit熱度 #24"
-      },
-      "cioSignal": {
-        "isBenchmark": false,
-        "score": 30,
+        "score": 31,
         "action": "過熱警戒",
         "tone": "expensive",
         "buyLow": 343.0,
         "buyHigh": 369.0,
         "trimPrice": 502.0,
         "inBuyZone": false,
-        "distToBuyPct": 6.7,
+        "distToBuyPct": 5.9,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $343–369 ｜ 壓 $502",
-        "factorsSummary": "CNN 54(中性) · RSI 66 · MA60 $342/MA200 $369 · 機構目標 $502(+28%·強力買進) · 6H網友 買63%/賣37%",
+        "factorsSummary": "CNN 54(中性) · RSI 66 · MA60 $342/MA200 $369 · 機構目標 $502(+29%·強力買進) · 6H網友 買66%/賣34%",
         "rsi14": 66.3,
         "ma20": 350.89,
         "ma60": 341.65,
         "ma200": 369.38,
         "targetMean": 502.07,
-        "upsidePct": 27.6
+        "upsidePct": 28.5
       }
     },
     "AMD": {
       "headlines": [
         {
-          "title": "Intel Core Ultra 9 4990X 將挑戰 AMD 的 3D V-Cache，擁有 288MB 緩存，無需 3D 合成。",
+          "title": "亞美尼亞國家收入委員會發現未申報的鑽石銷售金額高達 7.21 億亞美尼亞亞美尼亞",
           "summary": "",
-          "source": "GameGPU",
-          "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOckJJUXZwaWxvY1Bzc0k3UFo5VHNyWURXLXRXTkM4UkI2NC1JUy1aZl9oQ2JoTnY5Q0VCYWxKRFM3S2ZHOHpkOXkxZUhuU21ZR2tFeGZtZ1h5eUx5U3lzUVY0SUFkZTJwS2l5NEU4dFV1RHRUNTRLNF9QRTZKc1VEZU1BRVRRM1hEdmpDSEtqQ0xyb01iZ1JEekNfV0s0dS1UTmdydHFnYVZ3azB2dXF0cmVoQmtLRHhLWkU0ZzNqSDczY1B1ZFh0UzRqVmc?oc=5",
-          "age": "8分鐘前",
+          "source": "Armenpress",
+          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9NLVM5a1RLUjQ2QUpUdElnWGhYRi1NdUJlX0dHT3ctVFNsczBLbmo2SHhucUxVVkt4bzVXTmlxaDAtNGMwOTc2UzNHYW1sMlB0MlHSAVdBVV95cUxPUUhUVndmdFo0QWJZTWVrWUVvWjFCMmFWX3IyYy1YLXo4dmVBQmdGdkRQNHo5YUJPV2c2Mm56cmdmNHl1NUF3dDJpdnluZkg3eDhLNGVaY2c?oc=5",
+          "age": "24分鐘前",
           "within6h": true
         },
         {
-          "title": "功能強大的 Skytech RX 9070 XT、Ryzen 7 9800X3D 遊戲電腦在 Newegg 跌至 30 天內最低價格",
-          "summary": "",
-          "source": "PC Guide",
-          "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPbEJBYmJEUFRuR1Nia0FRbVoydlRSSUUyT0hYdGdicDZYc1VsaDNqbjNLeGo5bUh0RVJQdlVXOXhxb2trQVpBeEFybWdZZXBhMm5qQjlJMFZaSDJXd2M1WTAyRXR1YWExazhpRkppVkJqcWl5MDdpUk9vWGZqa1k2YkhxUDJfLV9pVVcxZnplaVp2dzF5dE12QXR2V0kwZVB6U0hNeWxiTGhURmdRYTE5YmdxcmxCczZCRkpMY2VDZGo2dmVWaGpFTDNn?oc=5",
-          "age": "38分鐘前",
-          "within6h": true
-        },
-        {
-          "title": "(AMD) 進階交易洞察 (AMD:CA)",
+          "title": "(AMDY) 交易建議 (AMDY:CA)",
           "summary": "",
           "source": "Stock Traders Daily",
-          "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQZW50Q3RiMGFLQ013dFV5a1BtZ2Q4QXVKcmdyT1hURVdGZ3JhZjVVdHdVYjhLeDFOUmtxQ3ZIY1JUM0VudmJTT2UzcVdUR281NG5Bbkk0emNSbTdUVDZMMUsxa0hYQW42dEotalM4N2hMdi1Kc21RemtxVmQ2dHA4bTNDUHMtU0VCci1VUnRGdnE?oc=5",
-          "age": "55分鐘前",
+          "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNWVhpOGpvQ3BTaW8zYjFrZ0Z2cFBiSXRxdnFZN0ZjR0EwVzcxbEJ1UzJ6cGFQZWloNWtWeHVCemRZYld4RERrSmZHTzNBSks0dW9MYTl0OTJyRHZLa29RVFhYODVrOWlqanAwSFZEWm9taVAtN3g3VHZWZGJwWWsyX2FEWQ?oc=5",
+          "age": "41分鐘前",
+          "within6h": true
+        },
+        {
+          "title": "超緊湊 AMD 迷你 PC 推出，配備可升級 RAM 和三重顯示器支持",
+          "summary": "",
+          "source": "Gizmochina",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQc0Fod2pCS1BsaGsyV0o2ck9seHVaakd1bTREa0NhdHFzUzlYczBPQjdhNzFVNkZpSEcwYkdNblJyeEFSY2ZaaWR5OW5veENLNXJfRldQdU5Va25uSnBRUnNHanV1SW95TWtBUm5RSXVhdmtnZ1l0dzFjSjNoeGRSWERhMXAyVXZodFlsa25zNW54dHhxZUJXNWNELUx3SDFGelVNekJlQnZlVnNJM1ZINlZFZEhRNjJzS0hFRg?oc=5",
+          "age": "42分鐘前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 63,
-        "sellPct": 37,
+        "buyPct": 62,
+        "sellPct": 38,
         "dominant": "buy",
         "label": "想買略多",
         "summary": "社群討論 50%偏多 · 買權成交比 62% · Reddit熱度 #9"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 58,
+        "score": 61,
         "action": "區間觀望",
         "tone": "neutral",
         "buyLow": 413.0,
         "buyHigh": 458.0,
         "trimPrice": 516.0,
         "inBuyZone": false,
-        "distToBuyPct": 2.7,
+        "distToBuyPct": 1.6,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $413–458 ｜ 壓 $516",
-        "factorsSummary": "CNN 54(中性) · RSI 52 · MA60 $507/MA200 $458 · 機構目標 $643(+37%·強力買進) · 6H網友 買63%/賣37%",
+        "factorsSummary": "CNN 54(中性) · RSI 52 · MA60 $507/MA200 $458 · 機構目標 $643(+38%·強力買進) · 6H網友 買62%/賣38%",
         "rsi14": 52.0,
         "ma20": 453.83,
         "ma60": 507.47,
         "ma200": 458.08,
         "targetMean": 643.33,
-        "upsidePct": 36.8
+        "upsidePct": 38.3
       }
     },
     "MU": {
@@ -1771,7 +1771,15 @@
           "summary": "",
           "source": "鉅亨網",
           "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFB2cWdPREhsOVNwMTFoMnB6NUtMZUFVekR0ZVdUbkdESUlRSHlCSTgwYjRidGU3OWptZ2M3ZmpEbzhjVVhKNjFNUWR2Nk4xbHM?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
+          "within6h": true
+        },
+        {
+          "title": "記憶體寒冬逼近！法巴示警NAND明年Q1反轉 最慘恐崩70％",
+          "summary": "",
+          "source": "自由財經",
+          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0zRXkyak5Sck9CVUlOV0JYS0F1VWtscXJvdjNoTjRuTjNzRFFxLTg4UEZyTkFyRFZSRlVjZFlpZTV6WVpja0hZZm8xY2Z1VElXXzFCZmRKaEQ3bGRjOUFJ0gFkQVVfeXFMTkVuQkZCNjU3YmI2WFN1ZlRtUHdadkQwUkZxMzNVcjQtOWdpT2g3UWU3VE84OUFsbUVaSXQ2bDJIVGVXQWhNSUloSHFPNThxVjhkcTdZZERJS0hSYXRMZGdWUXE5dQ?oc=5",
+          "age": "4小時前",
           "within6h": true
         },
         {
@@ -1779,56 +1787,56 @@
           "summary": "",
           "source": "鉅亨網",
           "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5kaGtnSlVETlpiWHp1eUdMQlpDUmgwWUtQUUFfcEhuVVV1MTJ2YnZmZkdYUWpkeUlmdjU2SUd0RmxXUDBralRBLWotbmJGN1k?oc=5",
-          "age": "3小時前",
-          "within6h": true
-        },
-        {
-          "title": "《大行》花旗：美光(MU.US)NAND轉差、DRAM穩定 回購授權規模超預期",
-          "summary": "",
-          "source": "AASTOCKS.com",
-          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOR3NUWWVyS25aNTJDSlR4eHlfcFFpUWsxSVRvQi1EcGpzZG1yRHBBcTRsbTdVVGt5X1VmVXhWQlVMN18xOEt4cThIbDl4ZXJMWFpBTmVXRnI5UnhaTlF4RWtiY2tjTGRvZVRnWE5TZi1RbGxsNmZGQ05fbTJXenhzUnZKSnpwQU9HUkRkNU91elRkTGszWjE4cnh5UVBEcnc?oc=5",
-          "age": "36分鐘前",
+          "age": "5小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 54,
-        "sellPct": 46,
-        "dominant": "buy",
-        "label": "想買略多",
+        "buyPct": 47,
+        "sellPct": 53,
+        "dominant": "sell",
+        "label": "想賣略多",
         "summary": "社群討論 60%偏多 · 買權成交比 59% · Reddit熱度 #4"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 66,
-        "action": "分批佈局",
-        "tone": "low",
-        "buyLow": 631.0,
-        "buyHigh": 752.0,
+        "score": 52,
+        "action": "深跌等止跌",
+        "tone": "watch",
+        "buyLow": 623.0,
+        "buyHigh": 743.0,
         "trimPrice": 818.0,
         "inBuyZone": true,
-        "distToBuyPct": -1.1,
+        "distToBuyPct": -1.2,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": true,
-        "zoneText": "接 $631–752 ｜ 壓 $818",
-        "factorsSummary": "CNN 54(中性) · RSI 50 · MA60 $818/MA200 $810 · 機構目標 $1287(+73%·強力買進) · 6H網友 買54%/賣46%",
+        "zoneText": "接 $623–743 ｜ 壓 $818",
+        "factorsSummary": "CNN 54(中性) · RSI 50 · MA60 $818/MA200 $810 · 機構目標 $1287(+75%·強力買進) · 6H網友 買47%/賣53%",
         "rsi14": 49.9,
         "ma20": 744.08,
         "ma60": 818.38,
         "ma200": 810.04,
         "targetMean": 1287.37,
-        "upsidePct": 73.1
+        "upsidePct": 75.4
       }
     },
     "INTC": {
       "headlines": [
         {
-          "title": "Q3全球晶圓代工營收大增36% 台積電獨占四分之三 - 頭條新聞",
+          "title": "映泰發表新款工業主機板支援三螢幕 搭英特爾搶攻智慧零售與自動化",
           "summary": "",
-          "source": "MoneyDJ理財網",
-          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQTXFldTlXa3o2aURHZkMxOHEtRGNtVWp0ZzFjOGQzMkVaMTdPdVBoU0dkQUNtdTl3WVBtZVRRYUpUS3pEQmVOT0M3bzVyQnM2X1ctVlRuUWJRMUxBRElYNlB5TEVhV1dDU240WkVTU01QUXAyc0xaWmc5WDFjRXdxQmFqRm52Z3ZIdzEzTl9zTDNrZw?oc=5",
-          "age": "5小時前",
+          "source": "鉅亨網",
+          "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFB4ekZROGpRSWtUSnJkQ3lnV0ZPUGNITnhZYVlGUFFzNHlKbm1YZ011Wkh1NGZKUFZKS3VScGpMT0lFUFBPR01NaUcyS0xBTHc?oc=5",
+          "age": "47分鐘前",
+          "within6h": true
+        },
+        {
+          "title": "英特爾擬向中國銷售200萬顆AI晶片，趁輝達供貨空窗搶市",
+          "summary": "",
+          "source": "BigGo 財經",
+          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1GRFFUdE9VOFk5TTE0X0dJR0hFdTMtR1pGdlJlemV0TTJ3NTVwZHd4TGxleDhpVWpIMTdUVE5qeXk1SGgtdzBOUGlKOE56Wkdmbnc5aHFORkE5dEhzOTBEc3A3aFpTaGd4NmJ1V0VJMWxrVW01Y04wN0ZB?oc=5",
+          "age": "1小時前",
           "within6h": true
         },
         {
@@ -1836,46 +1844,38 @@
           "summary": "",
           "source": "BenchLife.info",
           "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQdU9PYmhBQlpMUHFyNDlIbnp3NUc5cjBFaXRvbE1FOWZZWTRfNy1teEotOVoweDhGN1AwbEc5VUNLNk9Qa2VKc01tYWlielBkQThKRGlzRVhIRmxhYmR0SUtGRzk3endZYlNzMS16NFJlUFJOY3hXal9xOG9zZ2FvN05ndzRwajJKME1nOGR3UG5OSjRnaEw0?oc=5",
-          "age": "31分鐘前",
-          "within6h": true
-        },
-        {
-          "title": "Intel Mac 用家注意！OpenAI 1 月 15 日起終止 ChatGPT 及 Codex 官方支援",
-          "summary": "",
-          "source": "Now 新聞",
-          "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE05azVmdVpGTnRpOFZLRmdUZWJzUVJoMGx2NlhkdVhWdjB0RXBfNHNpazJEWjJtUVFWY2ZjeDRubU43ejRjdkJWMlU5MDhvdl93UFUxM3lxN1RXMjhHb1V3TGNobEEwVlphLVd3?oc=5",
-          "age": "1小時前",
+          "age": "2小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 58,
-        "sellPct": 42,
-        "dominant": "buy",
-        "label": "想買略多",
-        "summary": "社群討論 50%偏多 · 買權成交比 81% · Reddit熱度 #31"
+        "buyPct": 41,
+        "sellPct": 59,
+        "dominant": "sell",
+        "label": "想賣略多",
+        "summary": "社群討論 50%偏多 · 買權成交比 81% · Reddit熱度 #33"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 40,
-        "action": "偏高・等回",
-        "tone": "high",
-        "buyLow": 49.5,
-        "buyHigh": 56.5,
+        "score": 41,
+        "action": "深跌等止跌",
+        "tone": "watch",
+        "buyLow": 49.0,
+        "buyHigh": 56.0,
         "trimPrice": 64.0,
         "inBuyZone": true,
-        "distToBuyPct": -1.5,
+        "distToBuyPct": -1.6,
         "eventRisk": false,
         "brokenTrend": true,
         "severeKnife": true,
-        "zoneText": "接 $49.5–56.5 ｜ 壓 $64",
-        "factorsSummary": "CNN 54(中性) · RSI 46 · MA60 $72/MA200 $89 · 破年線-37%控速 · 機構目標 $87(+56%·中性持有) · 6H網友 買58%/賣42%",
+        "zoneText": "接 $49–56 ｜ 壓 $64",
+        "factorsSummary": "CNN 54(中性) · RSI 46 · MA60 $72/MA200 $89 · 破年線-38%控速 · 機構目標 $87(+58%·中性持有) · 6H網友 買41%/賣59%",
         "rsi14": 46.4,
         "ma20": 57.15,
         "ma60": 72.33,
         "ma200": 88.81,
         "targetMean": 86.81,
-        "upsidePct": 56.0
+        "upsidePct": 57.5
       }
     },
     "SOXL": {
@@ -1884,37 +1884,29 @@
           "title": "【美股盤後】美中貿易休戰 三大指數齊漲、僅費半獨跌近1%",
           "summary": "",
           "source": "非凡新聞台",
-          "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQTEJaY21HeVp3TGp2cFZUaWVhRXF3ZzlJTVZrUXhzR19vajcyenNzNzRCSU1MY1RpZmc3c3ZSdWFQR2toU2RjeFJmLUFTMmxPMlY0QnNvRWJPMXBRRW1XZWJ5d29CWm1uNG81STY2bWlMZ0t3X1VOSkl5Zjk4Qy1vcUZlSENodw?oc=5",
+          "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9jQW9RZDdLSHVScjNMUEg5RFVIU3Q2UDNOekp6UFF0dFpZdmlXV3hEZC1KVTRDYzAxZFBMWklESW5PTUhhVW9tNzhzWE1zN2t6cTFwdUhRV01GV3ZBZ1hMMQ?oc=5",
+          "age": "5小時前",
+          "within6h": true
+        },
+        {
+          "title": "雙向交易半導體產業：新的 TSMC 和 SOXX DLC 現已交易！",
+          "summary": "",
+          "source": "Longbridge",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE0wUGc1NUwtbHNrVWZUWEl2X1R6TDRLWE5iT3NVSmItdXNMX3BfdmpWUjY1QzlvaVRDQk95YTlsa3ZhOXNHelpLN2NXSkh1eDJyemFWNUdDdS0?oc=5",
           "age": "3小時前",
-          "within6h": true
-        },
-        {
-          "title": "標普費半兩樣情，晶片管制落地倒數！資金棄硬投軟，台股跨年38K攻防戰｜豐雲學堂2026 年 12 月",
-          "summary": "",
-          "source": "永豐金證券",
-          "url": "https://news.google.com/rss/articles/CBMi4wNBVV95cUxNMVNxRjJ2SGgtd1NFQWhQbENkaDE4clFTMFNQYl9aU0R4b0J6NGFHZWRPMWxiMUFOMUl4NnY0V25qM0F2d2g2Mndydk5JMXM4RE8tM2ZyMVhIRUtRODR1aWVlRTU5Y0ZRNTFYWE5MZFUzZ3lMODdyd2hWVFRFdzR5R2dWMi1IcUwtaVBHeUs2a1NDXzI4M0FKREprd2w0V3ZhQ295aWs5UjYya2NtYV9NejVuWUMxZllxNUhjdi1Gc21PTzlyckxqUUUzVXlfejNJcVZ1MlRsRTdSM1NhMVI0SUxpbGc3THE3ejdGenNDdnExZk05UnlScEVycFlVaHNqNVFSRmp0NWkzZ25PNGVmaFJjVmhuVGdLalNGenFBMl9kQkw3MzdKaFNFQlV0SU53RWNCSC1BRnRmY3VOSUMzN01tQ3ZGUWdSVkE0NGt4R3cxNWtwZVhwY2pYM3otMVQ4a0FMM3dPNWpDYnZPRHB6SWl6dnRZdl9zT1ZTY3JRVUlCMDdPSGxGVUVNVGtnNkVFNE9XOWRVNjBJMlBYbzRqTVhMazN5Q3VrN1NUem5JbDRrQ3MwWEJyTW84cmM2T3FYZGx0dHRhU3c4X2pLbmZzM1AtWmVuanhVNjRPM2k3N3dJY28?oc=5",
-          "age": "4小時前",
-          "within6h": true
-        },
-        {
-          "title": "【淘金週報 #02｜2026/12/28】美股連彈費半震盪！26 篇新文總整理",
-          "summary": "",
-          "source": "vocus.cc",
-          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5XbHAxQnF3d25VMEJRZ2VXUDExb2QxTTRCNlBoQlEzeGQxNVNDMzVXalo2TDB6UTFudkZGUGxfRWFRUVRmWjktcHNkRWZpMWFSLUFKMzdwcFNZQi1QMGfSAWNBVV95cUxPaW1zNUZVN183NzhHX3ZzYk5LNmF0bGwtM3A0TE9QR1pZaXN1S1ZROG0wcUlTQy1yUWVodWtqRm5zWFJsQ3JXZXQxNF9TSzRwYUcxT2RpQlJBV3JoMjZXNndyT2s?oc=5",
-          "age": "4小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 37,
-        "sellPct": 63,
-        "dominant": "sell",
-        "label": "想賣略多",
+        "buyPct": 52,
+        "sellPct": 48,
+        "dominant": "buy",
+        "label": "想買略多",
         "summary": "社群討論 66%偏多 · 買權成交比 49% · Reddit熱度 #10"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 32,
+        "score": 31,
         "action": "高波禁追刀",
         "tone": "alert",
         "buyLow": 21.5,
@@ -1926,7 +1918,7 @@
         "brokenTrend": true,
         "severeKnife": true,
         "zoneText": "接 $21.5–30 ｜ 壓 $43.5",
-        "factorsSummary": "CNN 54(中性) · RSI 45 · MA60 $72/MA200 $121 · 破年線-68%控速 · 6H網友 買37%/賣63%",
+        "factorsSummary": "CNN 54(中性) · RSI 45 · MA60 $72/MA200 $121 · 破年線-68%控速 · 6H網友 買52%/賣48%",
         "rsi14": 45.2,
         "ma20": 38.22,
         "ma60": 71.51,
@@ -1942,7 +1934,7 @@
           "summary": "",
           "source": "富途牛牛",
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE0xeEo1U2R4a1pkLU5MVGttTjljRjRLdDhtR3d3TWIwSVBSVW1qUkhXV0tJTjJYeDUwcGN0THpMVjl2eWNWVXB2bWNFTkMxNld5dVFXZFpR?oc=5",
-          "age": "1小時前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -1950,7 +1942,7 @@
           "summary": "",
           "source": "商傳媒 - SUN MEDIA",
           "url": "https://news.google.com/rss/articles/CBMiywJBVV95cUxNQklhRktrVDFrUmsxSzdVRUdFT1plWW5OVk5oeWtUTVRhVk1tN19SaVhwOFQ3NW5QbE1PbE16alZWdG9SYXVMdjRtRjZuc2YtX3B1ZG4yWk9fVnZKTHBqR0JEQ01vcldjbk5DWWpBLTFvbjBBUm03b0VhTnptSGhFYTlaMkF0MjhkLXFxUk9IazZGNllPOFhmcXVKU01DUVVyOUxLX0hURmtuRTQ5ZWVkX18yU3B2WlZ3X0VrUkhDbkFENWtLNkRiTUwwOHFKTnpRd29JM2x2YXBVSC0zRk1teUFSTXFGTWR4TE5GMkl6NV9VX1VzWk8wX3JRNElLV29WZUVDRG9YRVg2TlJ0SnVvakthOXJjYTgzejlLYzJDeUlBNFVSbzdLVTc1ZFFDTndacTdkaVNaUUg5b3Q5XzJzc0U2MHlscDZYdUlv?oc=5",
-          "age": "3小時前",
+          "age": "5小時前",
           "within6h": true
         },
         {
@@ -1958,13 +1950,13 @@
           "summary": "",
           "source": "群益期貨",
           "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOQmRHeV9iajRoNHNkT2RJNlZ1SklTTkYtQWhqS0ZrMmZJU0JiWXlQNTBCSEtaLTI0UzZqZFVkd2tvRGdtM19yZ29tNHozdVhnZ1NuLUVlbzh1azNHNjFLUk1XWUJGdi16Z2NPZzAya3ZQT3hxZFhrd3F1bjJ0NERRS3BETHJNbDg1OGxKWWFqWQ?oc=5",
-          "age": "3小時前",
+          "age": "5小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 53,
-        "sellPct": 47,
+        "buyPct": 52,
+        "sellPct": 48,
         "dominant": "buy",
         "label": "想買略多",
         "summary": "社群討論 50%偏多 · 買權成交比 43% · Reddit熱度 #11"
@@ -1978,12 +1970,12 @@
         "buyHigh": 664.0,
         "trimPrice": 718.0,
         "inBuyZone": false,
-        "distToBuyPct": 2.1,
+        "distToBuyPct": 1.9,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $634–664 ｜ 壓 $718",
-        "factorsSummary": "CNN 54(中性) · RSI 57 · MA60 $684/MA200 $678 · 指數TTM PE 22.6x(10年均20.9x) · 6H網友 買53%/賣47%",
+        "factorsSummary": "CNN 54(中性) · RSI 57 · MA60 $684/MA200 $678 · 指數TTM PE 22.6x(10年均20.9x) · 6H網友 買52%/賣48%",
         "rsi14": 56.9,
         "ma20": 664.2,
         "ma60": 684.48,
@@ -1999,48 +1991,48 @@
           "summary": "",
           "source": "富聯網",
           "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNYjhUdG02STRDTWsxMDU4anJhWkh5OEhld2loZERkRjRhNW5tR0d3UnVWdTlLS0lGVkFXeEdQWWR0NzRjX1lLTUJOUlVKcVYxUzR2VTJvQWpsdFFIY3N4X2xTbXNsay1xYnJFYTk5UjJPZFFPWEdWUlJ0d19BcF9pWGpDX0s3cllJ?oc=5",
-          "age": "4小時前",
+          "age": "5小時前",
           "within6h": true
         },
         {
-          "title": "SpaceX股價橫盤等待破局：納斯達克100權重重置在即，155億美元買盤蓄勢待發",
+          "title": "Newbury Street II Acquisition Corp - 12 月份 A 類普通股（納斯達克股票代碼：NTWO）股票空頭權益報告",
           "summary": "",
-          "source": "富途牛牛",
-          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPeUpHWTFRSjlFOFdNNEUxY0IwbDRpSU4xMW5yU01vc3lsYlNTNC1ib1hTUXRrcTJHVmdIWFNoVU9zX2szN1Q5NEJiZzdXR2NvTW5aREtINmhpS29neEFmQktyRnBTSmI1UEttN3pQZk5lLV9oeUZ2N0MxbFk5OUZJZldKTTE5ZEx5QWl3Nl9CMTVIalRKVU9kd0g2OEdMTnJBTEFWSGNMaUhRZw?oc=5",
-          "age": "4小時前",
+          "source": "MarketBeat",
+          "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxOVXFJQkpUQ0l5R1J4dGV5ZWgzVEp2Q09Pa0p1dDFlY1lMbUNQOU1lcmZ0OGxNRmo0REI3cDVxWGVvbEZ1anpxOF90VGozOUNWczlNNjl6ejlKUC05RU5Gd1A0R1lMYUQ3b2RsV1J5UXVkZlJfTlBXTGJhLTB1Z2l3ZVJaaTJwR3c2dEQ0UlBDT2lFcUo1NExQbHQ1T3BEYURIdjBpSV9uUmgzLVI4eFBTWFo3dVNmLVpVM0xXLVFzQTB3QlZJSWQwSkgxbXVUcEdINTd0VEZHcVg3bGRIVTg1UTRXM1lGeGoyTFExSEQ4NC05WUh4dFQ3eWI0aDJJanp4d0Nn?oc=5",
+          "age": "6分鐘前",
           "within6h": true
         },
         {
-          "title": "韭日報｜2026-12-27：Anthropic 納入那斯達克 100 尾盤急拉，巴菲特建議遺孀信託九成買標普",
+          "title": "儘管落後於大多數亞洲同行，SPY、QQQ、DIA 仍將在 2026 年實現成長：該市場是今年表現最好的市場",
           "summary": "",
-          "source": "vocus.cc",
-          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE0tWG9PUTZlUGJOSjdYSDAyUFdMdmJ2a1B5VEducTFSb2xlYkloZC1Cb04wVVRodkZScVBjUTdYQ3ZyQWVVRUZIYnhuWG9OdU52Wng0TV9LcW9Ia2VQRFHSAWNBVV95cUxNdXFVV3kyNzZKVkIxOXZIeXVTTXFCT2dfclRfb2d4YzRCVVBEVEVZQ0ZiZWV6d3Y4WnN2bEJkSWxfYWxSc1AtVzZlbjYtckh3NDVuQmFUa3ljTE1fTFdHZHAzQ1U?oc=5",
-          "age": "4小時前",
+          "source": "Stocktwits",
+          "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNdG83M1JKOFY0eVFjdG1odmFRS1dvOWEzcnhYUjNGSVI3V3JUMmhGeXMzZmg3VlVCWUdfSFdwWHUwakRNZjlaMkVYN2RrM1VQeEp2Y245MDczc3FONnZhekhqRXZuRUJrazlYSHRIS2NVa1dzWTNyYXJMWE9KZlFaS2FtTS0xc29CbWtmYXJjVXdvSXZENkdjTEZ5dDFVSHNEMmtvb25BYUpobDl0QnppNWtmZ3RpdGllTEF1anA3M1Yyb1ZCSUhDOTR2SHc3RFF3UlZxb2JR?oc=5",
+          "age": "16分鐘前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 49,
-        "sellPct": 51,
-        "dominant": "sell",
-        "label": "想賣略多",
+        "buyPct": 51,
+        "sellPct": 49,
+        "dominant": "buy",
+        "label": "想買略多",
         "summary": "社群討論 50%偏多 · 買權成交比 59% · Reddit熱度 #3"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 50,
+        "score": 51,
         "action": "區間觀望",
         "tone": "neutral",
         "buyLow": 627.0,
         "buyHigh": 657.0,
         "trimPrice": 763.0,
         "inBuyZone": false,
-        "distToBuyPct": 2.8,
+        "distToBuyPct": 2.3,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $627–657 ｜ 壓 $763",
-        "factorsSummary": "CNN 54(中性) · RSI 57 · MA60 $685/MA200 $689 · 指數TTM PE 25.7x(10年均27.6x) · 6H網友 買49%/賣51%",
+        "factorsSummary": "CNN 54(中性) · RSI 57 · MA60 $685/MA200 $689 · 指數TTM PE 25.7x(10年均27.6x) · 6H網友 買51%/賣49%",
         "rsi14": 56.6,
         "ma20": 657.03,
         "ma60": 685.41,
@@ -2052,11 +2044,19 @@
     "VT": {
       "headlines": [
         {
+          "title": "由於晶片擔憂影響人工智慧貿易，全球股市下跌；日圓走軟",
+          "summary": "",
+          "source": "Global Banking & Finance Review",
+          "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOY0pvaVJvaXdUUC12aXZ6d2tYNlVIeDNZbEMxQzdJek8tZGg2Q3BfRVFLSzZGMVRXZFNuQmFFTHVKSm55WkEyR0wtR2tWZFhNaVN3Y2FHbkF6MmJ5UEdmS1YwMXRGNzROMGwzV2hzLVBuWWZjNDVGT3VyOTdWRlVoN0JvOE1qS1NHRGFyaEZRZVE4YlRKWmNncFgwV2ZEbTF3bWdr?oc=5",
+          "age": "22分鐘前",
+          "within6h": true
+        },
+        {
           "title": "全球股市在最後一週試探性開局",
           "summary": "",
           "source": "Finimize",
           "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOS0NMa1J3aDNNNTFQYlY5VGlha25DT19XVlRZaXUyT2RfOTVWSGM0M2NCX205MnZNbHY1MFptaG1uQVJzcU9BSnpBanVmTzV6OF9EaDcxSVNXMDZPUzhYb01McHVTb1VVUWk4LWNBOXhOZEk5QlBLTmUwclhMTWx4SVFzeDdSVmtka1Q4?oc=5",
-          "age": "2小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
@@ -2064,40 +2064,32 @@
           "summary": "",
           "source": "Pluang",
           "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNbTQ5OW54R2NLSnd1aWVyZDBYWmw5SzNtZ3BvVmRXRHVEanNCR1pwQldlbXVLQ0NjTEJwVzcyZ1RsWm9DQWRYd3kwcEViS0N2MVZvWWZzbFBpTGJYd016cjNVcFdkWGZYakpUTTEtNWJmd2V0cjBXOGNRSWN0b1VZVzMteHc?oc=5",
-          "age": "3小時前",
-          "within6h": true
-        },
-        {
-          "title": "美國遏制中國晶片准入法案蒙上陰影，全球股市猶豫不決",
-          "summary": "",
-          "source": "The Economic Times",
-          "url": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxObXl3dmxVZzdOVVIwNFBlZ2VfTzYwVk85cUVrbWcybmxNZzMyWkFQbjBUU2xOSUxhYkN0bkRKb1Z4Y2M0MEZCTlFkLUVCcWVqZmhrMFVmSTU1ZXhuQmxrbTk3cEV6YUd3eEpfOXdUOTJnVzB3M00wX2RUTGNuRS1HdDc5dlV1VkJkRG1YcTIyTTJEa1lMSGpTeXlZWS1Rc1kwSzYydDk5b2tubkt1ZjJXRldnLUZaYjVqa1JyeGIyemlHM3lRM3Faa2I0NWNLVVg3MDVCeDd2N0dpSWlfUFowOU15dU_SAeoBQVVfeXFMUG8xTWpxaVdfNDhUMXhERmJ0bHpLbU9oSUxuY2ozYXJpcXUtb2VBLVg3X1Y0SkVzbU5TUFl2emtjR0VPYjVoanZJOTJhOHZuNG5HeHdTT2Fjcm9fWjQ5TmpyOHF3SHV1dWo3ZkYyemNmdTAyMDNwc3FrNHI5SDJ6M0VvakJHLUNQblAyQkk4WnZYT0R0UzdXVWZ2MU5tUkl4TmpGdGtEUGJBNkRwQnJfNFFNUlI1TG00RWowX2tsMUpUZUZweWh6ODZMVkV0SnNuRVhjRW1OUzlBT1F1Y1MzY3NPTVBYcHQ2OXNB?oc=5",
           "age": "4小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 54,
-        "sellPct": 46,
-        "dominant": "buy",
-        "label": "想買略多",
-        "summary": "社群討論 55%偏多 · 買權成交比 56% · Reddit熱度 #19"
+        "buyPct": 38,
+        "sellPct": 62,
+        "dominant": "sell",
+        "label": "想賣略多",
+        "summary": "社群討論 55%偏多 · 買權成交比 56% · Reddit熱度 #21"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 43,
-        "action": "偏高・等回",
-        "tone": "high",
-        "buyLow": 137.0,
-        "buyHigh": 143.0,
-        "trimPrice": 161.0,
-        "inBuyZone": false,
-        "distToBuyPct": 5.3,
+        "score": 53,
+        "action": "區間觀望",
+        "tone": "neutral",
+        "buyLow": 140.0,
+        "buyHigh": 150.0,
+        "trimPrice": 162.0,
+        "inBuyZone": true,
+        "distToBuyPct": 0.0,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
-        "zoneText": "接 $137–143 ｜ 壓 $161",
-        "factorsSummary": "CNN 54(中性) · RSI 54 · MA60 $153/MA200 $154 · 6H網友 買54%/賣46%",
+        "zoneText": "接 $140–150 ｜ 壓 $162",
+        "factorsSummary": "CNN 54(中性) · RSI 54 · MA60 $153/MA200 $154 · 6H網友 買38%/賣62%",
         "rsi14": 53.8,
         "ma20": 148.93,
         "ma60": 153.22,
@@ -2109,11 +2101,11 @@
     "XLV": {
       "headlines": [
         {
-          "title": "2026 年製藥股：Laurus Labs、Sai Life Sciences、Divi’s Laboratories 上漲，板塊漲幅 38%",
+          "title": "2026 年製藥股：Laurus Labs、Sai Life Sciences、Divi's Laboratories 上漲，板塊漲幅 38%",
           "summary": "",
           "source": "HDFC Sky",
           "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNT3JYYkpnamoyM0RENEZldGRKQTdHQnZfNS1TOG80MjhwdjBrNmN2RklKTGRVcjR5aHRNZklhcWRSYTlvak1PMUNlUGg1NTdBLXlsaUNZZGpubnFXdjBBNThQWTNVaWszbjR3bzRPZS0wTTFFbTliX0x1RXo4OUVqcjZzX2dsYUEwZnkybmJvRHUweVItX3hvdWZqaXVlcmZKVGJ5ZlNLWWVoY19JcTVmUmVtdlhPLXpyWXo5Vnh5Skw2bjFpcUE?oc=5",
-          "age": "30分鐘前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -2121,7 +2113,7 @@
           "summary": "",
           "source": "더파마뉴스",
           "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxNTVpIYjVzaEdjRUk2UWwtUTh0dlJIU1doUkdscHVOOVdlRDNtOENYNmJ6X3N0NDRuZHdaSGtvQVpncFdhZmJIaWJFclFEU3FpZ2ZKTEhJYS1BOERmWHB6QmQ1NDFTc2ZSN0loc0hrMFNGLUFZbDl5TTZQYUtvTXkwUjVKNC10SEhJQ2N3?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
@@ -2129,7 +2121,7 @@
           "summary": "",
           "source": "Korea Biomedical Review",
           "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9MMXNMNFFXU3VDMGhNR1B2cXBpZzMzVE4zZHluaHpNdTRNeFJpMmZXeXpzMnZ1LThYOW9JT0NXMFI4UG9oVnY1R1FaWEh1UTVpaFROM1dLVW1BanpQYm4xd2p4Nm4xYmZtS0p5Rm5B0gFyQVVfeXFMUF9VcnlnSmRwb185S2VReGs1cllnclFIbmxvS3FYX0pBZloyQUFWUXhTU3pRRHRObklZTmhheEVFMXo0VHVLcTU2OEJHZDAxVVhhc1BOZ0Jjd3ZYTXY1MEthSU51MURVTldsNFRfdXBqU1VR?oc=5",
-          "age": "2小時前",
+          "age": "4小時前",
           "within6h": true
         }
       ],
@@ -2149,7 +2141,7 @@
         "buyHigh": 183.0,
         "trimPrice": 199.0,
         "inBuyZone": true,
-        "distToBuyPct": -0.5,
+        "distToBuyPct": -0.8,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
@@ -2166,19 +2158,19 @@
     "IHI": {
       "headlines": [
         {
-          "title": "韓國生物技術 CG MedTech 的目標是透過內部生產和 CDMO 到 2027 年實現更高利潤",
+          "title": "Integris Medtech 創歷史新高：基本面檢查",
           "summary": "",
-          "source": "더파마뉴스",
-          "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1iQXQ3Z0FiNkp6M0xzQTRVZDFxZjFrOTB2dnRkMERCaHNYYjVvZHJrOU1BNm1ybkVoTTlrbXFrVjJfdW0xVGduUkVBOW9DTGowMGhGd2doZ3FKTmkzTk1IeUdxOEVZb3ptZ25zOEFTdEd3OTNEX04zMVpWLVFqdw?oc=5",
+          "source": "Univest",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPekxkQ3pCc1liTlh0MGJ5Mnh1VGRqNFVyUXJJUV8tdXBmMDdaNWhFSWJWSjJFY0pkQUZjZ29VbzNNNjd5dWkxVklGYzFnNENTRloyM1RiSU9nZVJKNGR3Q0VMMWtra1dUWnF1M3R0M3EyaFdVN0tUbndXUWZ2NE1HZWlnZ3QyeV9ucEZTVHBpeTlVY3RaUUE?oc=5",
           "age": "3小時前",
           "within6h": true
         },
         {
-          "title": "Integris Medtech 上市後達到兩位數成長，維持 15% 的成長指引",
+          "title": "韓國生物技術 CG MedTech 的目標是透過內部生產和 CDMO 到 2027 年實現更高利潤",
           "summary": "",
-          "source": "The Economic Times",
-          "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOdlJzZTdTYmo3UGdma1B4WHhWV2VvN0NJMUJvc19xVHN0d2ZmZFJvZ1Y5TDBXNWVQZTNwdlZjVWFPRG5tVHU5c0ZHeGI2dFhHUXVreW5fcU1ZZ1dfVVFVYnhuSm8ycUp4MTF4cWVnalZYT19qdlJxaVJQX0pYdWV1SnNZeEU4UjFOZjBMdjFfVFpheXF5LUFxa0t3MmlOQjlhbDdCRVBXNkNEYjBHSlJLa0k2REV1NXN1cWJfV3hfYUpIN2VzMVl4TFdSbVBuY2lxckMweVFkbTY5RXFFN1hSMGgzMU1yYnBrbTBsVWN5NllFeVHSAfgBQVVfeXFMT1o0cU1RRkY1RFNWVHVtb1BrQm50Q05tSGVJRnZoRnYxMU52R2NBY1RKaUVId0VtY3g3eEJacmRwNGRLOWl6NExWcXJzc3o0REVnUWtvSGNOcEVvQ0RjWFlnR0tkTHNvYmhSNEVWb0FCRlN3TnBMc0loeVlaazcyQ3Y0aUJ0ZEJwd0xLTmlRSHUzQ1NkM2oxZmVTdEdjcWU5NFhqb2ZXaWhMUVczVVpuMU92YS1JTVZWRHZWQzRXamp1WWdPa0xxYWtrZHowQUxVeEdfMWlLSmhTNDJtelFDcDl0MzM1VGFMT3VrVElEbHJBRllyUWsxVHA?oc=5",
-          "age": "4小時前",
+          "source": "더파마뉴스",
+          "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1iQXQ3Z0FiNkp6M0xzQTRVZDFxZjFrOTB2dnRkMERCaHNYYjVvZHJrOU1BNm1ybkVoTTlrbXFrVjJfdW0xVGduUkVBOW9DTGowMGhGd2doZ3FKTmkzTk1IeUdxOEVZb3ptZ25zOEFTdEd3OTNEX04zMVpWLVFqdw?oc=5",
+          "age": "5小時前",
           "within6h": true
         }
       ],
@@ -2223,18 +2215,18 @@
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 47,
-        "action": "區間觀望",
-        "tone": "neutral",
-        "buyLow": 150.0,
-        "buyHigh": 157.0,
+        "score": 42,
+        "action": "偏高・等回",
+        "tone": "high",
+        "buyLow": 143.0,
+        "buyHigh": 150.0,
         "trimPrice": 185.0,
         "inBuyZone": false,
-        "distToBuyPct": 1.9,
+        "distToBuyPct": 6.3,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
-        "zoneText": "接 $150–157 ｜ 壓 $185",
+        "zoneText": "接 $143–150 ｜ 壓 $185",
         "factorsSummary": "CNN 54(中性) · RSI 56 · MA60 $163/MA200 $176 · 6H網友 買60%/賣40%",
         "rsi14": 55.7,
         "ma20": 157.27,
@@ -2251,32 +2243,32 @@
           "summary": "",
           "source": "口袋證券",
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE91bUlCQ1g4TlZod2V6Qk1aYVFqdG03TE1RX0VKeHlPZFhvNjZjMmhBYjFOQVhPM0RVYkNKcFI5YjhEbVZpZzRVSzVDZWdDV0Z1OGN0ZHJ6SGVTMHdRSzRHT0ZRMGRyZw?oc=5",
-          "age": "2小時前",
+          "age": "4小時前",
           "within6h": true
         },
         {
-          "title": "市場觀察解讀｜初探人形機器人題材暨台灣、日本、美國概念股",
+          "title": "報告稱，2026年上半年中國生產了超過4萬台人形機器人，今年產量可望超過10萬台",
           "summary": "",
-          "source": "vocus.cc",
-          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9GZHk5V016YjJNT05lbzU2bndXbUJSNjZwUlJyYmpUclBYN3gzWTJLbURoeUZJbnRQZklJLWVpYXRORHR0bExpOWNVdzJMV0JRVFBMMWI0RDJZanh6d1HSAWNBVV95cUxQQ0JoZWlPZW5BTE1PLWZyQlI4SGpzOHAtRFBYUzIxclJYYm1IUVN0eFphTzVKRC1HT2pNTTV3WmJUTE9qRFdFT0llUkhVNUFLR2gwNlRjMG8ybnl5aGROYm9Xb1E?oc=5",
-          "age": "5小時前",
+          "source": "Livemint",
+          "url": "https://news.google.com/rss/articles/CBMikgJBVV95cUxQU3pGWFprZXVyMV9KSDgtd1Zvd2czcEp4dE81MVgxbU1CYkhEZFYwR05QNzZFMjNLVGxnSml6NThVRVRfaXhyYTNvTEdORFFpajhBN0tMR3ZVZHJxQmw3eks0T3R1SmlNSWFnRS1pVjVWVnNYcTV6aGNLc1ZaWHVidjBUY3QwVXQ2MnNXa1FEYU5Oa2NHUW1nQTNGb1dzbmpFUmdYZmVhdHlUTnJUaUFLYWpLa1lKRzVhSGNaRm05dUtmQTdHM3BQYlBNbERkZXdLU3FMR1VxNHlxNVRSZEVuMlNVQ2w5ZjFaU3B3LTFsd2NyaVhaOFJKa2VsTlM4RTVhUE90blE1b21xcDVhcHBURVlB0gGXAkFVX3lxTE44Q29lWW92LXc2b2xPVGRwdWVHU2R5RkdZWlZfNm1sRXdvTlZqT0VVd1ZFWEwxWnlwVGI2Mm93VXBQb2RtTFR2dkpybXRKSjhWSWZ4S19vLVBwZDRPUWFtVWZkdU5NYXRwcll5SjFBODh1cmdJS2dDRjVNU1pkenNPcDdadkE4alNCYkZTY2s4UDY3TnZaX1NMcmRZQ3BxMnpGLU90QndlUHRqZnhWdlNfN2pmX0ZnN2t2TS1Fc2V5NEVJZGdweHoyY2FlQzN0YkcxdkVyLTd0SUhVelpXTkt6TURtYjhjWnVpS3lPNUVWNUhrWDNuSUwwY3VXbnBobE1RUDFmSm5wV3JWYzZ6VXBZV3o3X2dMRQ?oc=5",
+          "age": "10分鐘前",
           "within6h": true
         },
         {
-          "title": "Pham Nhat Vuong 創立兩年的機器人公司向 VinFast 銷售價值 200 萬美元的產品",
+          "title": "人形機器人會為伊隆馬斯克帶來回報嗎？",
           "summary": "",
-          "source": "index.vn",
-          "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNQjM1Y2VhQ0VCOWN2UkpITHJza3hqbmRrYk04bU1QOGNjQktVRXBlbjVzU0ZkXzgzYUNEX3NOUE5xWkhGenpWdHdhTEM0QnRqSVI2RVV0eG1LaFdlTTFtQy1ObDEtOE5wZ0Zrc0VEeGJGamFDS2ExUmdXLU5BMWo2ZmVrZ3I3dDl2MjZSX2xIeFU1ZFAwV0ZMODk1QlZyWEQ3YzZFZTJQbEF6OGpWTkVqcWlDV3BORE9Hd1FqRmU1YXFEdFJvRFE?oc=5",
-          "age": "28分鐘前",
+          "source": "MoneyWeek",
+          "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPU1RkTkZPeEhhY2E0bDhxZnFaUU9ydkx0ekV1TjRJdExoczlKTkttUUNodjB1WmluLUI5X2ltSTlZLVNLR0xib3llWGVrRG1tNl9vUTB3MXhianA3VW9vamtZTXNwbUxoZ2JicFI3RDJIOEF1ZW05bVVTOE5Cdm4wNw?oc=5",
+          "age": "27分鐘前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 37,
-        "sellPct": 63,
+        "buyPct": 36,
+        "sellPct": 64,
         "dominant": "sell",
         "label": "想賣略多",
-        "summary": "社群討論 50%偏多 · 買權成交比 58% · 6H主動買盤 54%"
+        "summary": "社群討論 50%偏多 · 買權成交比 57% · 6H主動買盤 54%"
       },
       "cioSignal": {
         "isBenchmark": false,
@@ -2292,7 +2284,7 @@
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $29–30.5 ｜ 壓 $36.5",
-        "factorsSummary": "CNN 54(中性) · RSI 58 · MA60 $32/MA200 $35 · 6H網友 買37%/賣63%",
+        "factorsSummary": "CNN 54(中性) · RSI 58 · MA60 $32/MA200 $35 · 6H網友 買36%/賣64%",
         "rsi14": 58.4,
         "ma20": 30.57,
         "ma60": 31.93,
@@ -2304,11 +2296,11 @@
     "SMH": {
       "headlines": [
         {
-          "title": "《大賣空》原型貝瑞轉買博通！清倉輝達持股、看好客製化AI晶片成下一波贏家",
+          "title": "由於半導體股票下滑，韓國 KOSPI 下跌 2.05%，低於 5,140 點 [fn 收市總結]",
           "summary": "",
-          "source": "鉅亨網",
-          "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9XcW5HelA2QUVYd2pQUmJqZFkwUXFPdkF2YXE4QlRabXdtVURQckRwTmNSTUJaM1Z3WWNEUHkxRWVlcDBFTzBRaHBhelZVRTA?oc=5",
-          "age": "4小時前",
+          "source": "파이낸셜뉴스",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBLcDlBRF9ucU1rTXhnSl9Ed2c3elFtUzc4eThnT2hZc04tZl9QZTQ5UHZBOFdGLTdhYXJrNWlVamY4WnVPMEQ4Nzd2SWNWSnVDUVF6LWx4S1I?oc=5",
+          "age": "30分鐘前",
           "within6h": true
         },
         {
@@ -2316,7 +2308,7 @@
           "summary": "",
           "source": "파이낸셜뉴스",
           "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBrRmJlOXVQdnFfc2ZPdzMxa2FFTTR5d29VV0N3eU96UjdWTVR2ejFmQ2k2VVVNbG41Vm95bUdScER6UFVTVDhZMFFKcUFwMm5KTjdnLW1MYzc?oc=5",
-          "age": "31分鐘前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -2324,32 +2316,32 @@
           "summary": "",
           "source": "AD HOC NEWS",
           "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxNOUc5THpkRzRhNUNLdElHTkFhVGpUTmwwb3B1aC1wMkhrN1hhN0tiNXcydmxjUC1Ed3AyR0Q3SWdYRFRNR1IzSk9WU1Qzem0tNW1kVnpIT1JvT3ZldzQ2ZGNTZ3NpbjI3WnMyWGFfcUpPOGc5RWpKRWFpeVVfTm0xOHRkZi1HcEZMc2k3SnkyQ2M3dGNOUUIzLVlGLU1lakJhbFFFTHR6RVM4dHNmWjM1UVJtVlV2ODg2anZSbVYydkdqY0NpaW9zYTZzU1ZsSUtMM1h6cGo0dzFabkx0bHFYbnl4N0Nzbkh0N1h1R3p5ak54Szg?oc=5",
-          "age": "2小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 43,
-        "sellPct": 57,
+        "buyPct": 37,
+        "sellPct": 63,
         "dominant": "sell",
         "label": "想賣略多",
-        "summary": "社群討論 50%偏多 · 買權成交比 54% · 6H主動買盤 48%"
+        "summary": "社群討論 50%偏多 · 買權成交比 54% · 6H主動買盤 46%"
       },
       "cioSignal": {
         "isBenchmark": false,
         "score": 53,
         "action": "區間觀望",
         "tone": "neutral",
-        "buyLow": 403.0,
-        "buyHigh": 445.0,
+        "buyLow": 398.0,
+        "buyHigh": 441.0,
         "trimPrice": 481.0,
         "inBuyZone": true,
-        "distToBuyPct": -1.1,
+        "distToBuyPct": -1.2,
         "eventRisk": false,
         "brokenTrend": true,
         "severeKnife": false,
-        "zoneText": "接 $403–445 ｜ 壓 $481",
-        "factorsSummary": "CNN 54(中性) · RSI 49 · MA60 $499/MA200 $529 · 破年線-17%控速 · 6H網友 買43%/賣57%",
+        "zoneText": "接 $398–441 ｜ 壓 $481",
+        "factorsSummary": "CNN 54(中性) · RSI 49 · MA60 $499/MA200 $529 · 破年線-18%控速 · 6H網友 買37%/賣63%",
         "rsi14": 48.7,
         "ma20": 442.5,
         "ma60": 499.07,
@@ -2365,32 +2357,32 @@
           "summary": "",
           "source": "富聯網",
           "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNYjhUdG02STRDTWsxMDU4anJhWkh5OEhld2loZERkRjRhNW5tR0d3UnVWdTlLS0lGVkFXeEdQWWR0NzRjX1lLTUJOUlVKcVYxUzR2VTJvQWpsdFFIY3N4X2xTbXNsay1xYnJFYTk5UjJPZFFPWEdWUlJ0d19BcF9pWGpDX0s3cllJ?oc=5",
-          "age": "4小時前",
+          "age": "5小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 47,
-        "sellPct": 53,
+        "buyPct": 44,
+        "sellPct": 56,
         "dominant": "sell",
         "label": "想賣略多",
-        "summary": "社群討論 50%偏多 · 買權成交比 55% · Reddit熱度 #68"
+        "summary": "社群討論 50%偏多 · 買權成交比 55% · 6H主動買盤 32%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 41,
+        "score": 36,
         "action": "高波禁追刀",
         "tone": "alert",
         "buyLow": 36.5,
         "buyHigh": 42.5,
-        "trimPrice": 59.5,
+        "trimPrice": 58.5,
         "inBuyZone": false,
-        "distToBuyPct": 25.0,
+        "distToBuyPct": 23.4,
         "eventRisk": false,
         "brokenTrend": true,
-        "severeKnife": false,
-        "zoneText": "接 $36.5–42.5 ｜ 壓 $59.5",
-        "factorsSummary": "CNN 54(中性) · RSI 54 · MA60 $60/MA200 $66 · 破年線-19%控速 · 指數TTM PE 25.7x(10年均27.6x) · 6H網友 買47%/賣53%",
+        "severeKnife": true,
+        "zoneText": "接 $36.5–42.5 ｜ 壓 $58.5",
+        "factorsSummary": "CNN 54(中性) · RSI 54 · MA60 $60/MA200 $66 · 破年線-20%控速 · 指數TTM PE 25.7x(10年均27.6x) · 6H網友 買44%/賣56%",
         "rsi14": 54.4,
         "ma20": 49.73,
         "ma60": 59.93,
@@ -2402,11 +2394,19 @@
     "BOXX": {
       "headlines": [
         {
+          "title": "川普重砲批聯準會是「比中俄更危險的敵人」 喊話要求全球最低利率",
+          "summary": "",
+          "source": "鉅亨網",
+          "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFByTkt1Mk9qZEtDbEVFN2JPcXFPUG9JdFVqNU5xWWh0SEVwNTk0cDd0bGdQNWRXTEZNeFRSNFdwbmJvbUxUM1Y5ekxWS2o0MFU?oc=5",
+          "age": "20分鐘前",
+          "within6h": true
+        },
+        {
           "title": "910萬賭11.6億！神秘資金押注十年期美債殖利率跌破4% 尾部風險對沖還是豪賭？",
           "summary": "",
           "source": "鉅亨網",
           "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBNakZTSHVxS2xmbGt3eVR4QTNFMzhOU1IzMVVERWZ3ODhkX3BuQlBHRl9UUXNZcC1iWkhXbWFaX0lvZjI1VTRvaGVKeVgwbmM?oc=5",
-          "age": "2小時前",
+          "age": "4小時前",
           "within6h": true
         },
         {
@@ -2414,23 +2414,15 @@
           "summary": "",
           "source": "工商時報",
           "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBTNlp4SWY0S21ZSGpscDkwY09tQ1hnc0JWU05HRFBtSUt4VUNzXzFPdjhRVzV4SlRJdS1nX2hUanRLTHVnOTBwVkp0djM3WUlMVDFtRTFjZldhbVZXTTZZ?oc=5",
-          "age": "2小時前",
-          "within6h": true
-        },
-        {
-          "title": "聯準會政策轉向與央行購金將左右金價走勢 - 頭條新聞",
-          "summary": "",
-          "source": "MoneyDJ理財網",
-          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPaWpxWFNpMDNIdWwxdWRrR09BMk1la3BWUlNubjBiZE5nbENkUlo3LWFyU095UVROSE1hT0RaczVqc0tpTVRuWWhqbFFuLVBxR2JucVoxVy1RVjVSakc2ejJpRlpaMk9WRVFfRnplalhZUVg3d2lwNG04YWRaYnpUalQ2dk5SNUxRWm9INFBSbXh5UQ?oc=5",
           "age": "4小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 59,
-        "sellPct": 41,
-        "dominant": "buy",
-        "label": "想買略多",
+        "buyPct": 35,
+        "sellPct": 65,
+        "dominant": "sell",
+        "label": "想賣居多",
         "summary": "社群討論 85%偏多 · 6H主動買盤 29%"
       },
       "cioSignal": {
@@ -2459,6 +2451,14 @@
           "summary": "",
           "source": "Yahoo 財經",
           "url": "https://news.google.com/rss/articles/CBMi8wJBVV95cUxPaGhpcDV1Y1NwMkZ0U3pBQUlvRHVfWXRTaTltTjgwb2NGd0tBa3ZkSkdCOTVWRWhXUzhBXzdJWV9YVlBlWnNTQ0tZVlRvWURmdUM2ZEZKT3FQbm1kVWhIUGpTdEpCemZoakU4ZmtMaUZGYXZmUldrTGpYTVU0Y1h4ZnlXU0JBWENLYThKdWgydktrNFdIVVhlZERlQnFrUjRpbHRHQl92Z0syeXFuN2YwSnVvaE1MWFktV2lyZXoyOWo2US1iaG5kNGdWTG5vSXVGcmstcWtEUkIzaUtBLW91aV9CSHFjZUlFREdvQ0VKa0k2VXRwUm81WVF2eDc3VGtjWmNfenZCcmd0UG9xY2hfVmxsTVRKYUxnUURZTXZBcU5pam1Hb3hQN3dNaGctY1Zma0lRLWl4M2ZSYWxwYzFCaGdPWDhFZmNwa1d6RG9rNm9RZXNfdkRCcndQWmc3dWJESThyVXdtcWpsVE04bFFHenhLUQ?oc=5",
+          "age": "3小時前",
+          "within6h": true
+        },
+        {
+          "title": "印度今日金價：FXStreet 數據顯示金價下跌",
+          "summary": "",
+          "source": "www.tmgm.com",
+          "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPNFgxNmNxeFltZHYtSldZazlLR1dVM050X1FraVFIUE5jWmE0RFd0aVE1X0t4SnRCc0dkcDJCeDVlcnl0ajl1enNDSFBwRC0ySkhOTTk2Nl9hTmczOEZ5NllKSmJPRWpJUklBRmtZUkxQczd6bUNCa01URDV5eW91WExaN2IyZzh1YVUzTk1sbEhSblJzTnhfWGc1LXZ1VTF0ZXhtVzlXMHRxS2gwZzhxTUZYSXNQQUI1eENXMkx4bXFiUTJEbGc?oc=5",
           "age": "2小時前",
           "within6h": true
         },
@@ -2467,28 +2467,20 @@
           "summary": "",
           "source": "FXStreet",
           "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPcDVhV2pSQ1dIVm1qSUh0UUV2YUU2R3ZzT21KWUlEYlJSU2ZVQ3VYOHE3TEQxaXg1QmEtQVUwX0hIVTdXSDdPU0NUYUl0dDFyVzRTbmdiYWw5aWkwQ1VDU1JlLW45eUE3YnV1UHNxblRva3kyMDMtMWRaTUIyVmZ3Q0NQWml6MGdSYU1jY0lFN3JEYkFSQlQtSVBEU2tuRThYWllr?oc=5",
-          "age": "1小時前",
-          "within6h": true
-        },
-        {
-          "title": "黃金價格預測：XAU/USD 年底交易開局走弱",
-          "summary": "",
-          "source": "www.tmgm.com",
-          "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxObFkwOUhYNXgwOElmRGxudklLQ2l4VjdFSlk5ZzJiSWFDOTF3bGt3bDFBS2ZvZ2w3MnlWQ3BSSmRUYmtUaFpjRm9Deks3YzFJNHhoODNqNmFZMFRpcTdlRVFCb3pZSkpwOHYyNzNxSVhRMGdUNGtxSnRZZHhERFI5anVUbDBNbEkyRk4tajJaeDFsWVVYRHctNFgyeVczVUl1eGhKc21mbW9BNmQzRHZsZmZnVDBRRVdtT2FIcXcxc2xsTUJXYWdQNnFPRFVKMHVWTkE?oc=5",
           "age": "2小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 47,
-        "sellPct": 53,
+        "buyPct": 44,
+        "sellPct": 56,
         "dominant": "sell",
         "label": "想賣略多",
         "summary": "社群討論 48%偏多 · 買權成交比 64% · 6H主動買盤 45%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 53,
+        "score": 54,
         "action": "區間觀望",
         "tone": "neutral",
         "buyLow": 65.5,
@@ -2500,7 +2492,7 @@
         "brokenTrend": true,
         "severeKnife": false,
         "zoneText": "接 $65.5–68.5 ｜ 壓 $79",
-        "factorsSummary": "CNN 54(中性) · RSI 42 · MA60 $73/MA200 $80 · 破年線-15%控速 · 6H網友 買47%/賣53%",
+        "factorsSummary": "CNN 54(中性) · RSI 42 · MA60 $73/MA200 $80 · 破年線-15%控速 · 6H網友 買44%/賣56%",
         "rsi14": 42.5,
         "ma20": 69.24,
         "ma60": 73.09,
@@ -2512,11 +2504,19 @@
     "IBIT": {
       "headlines": [
         {
+          "title": "迫切的危機3／密碼恐慌來襲比特幣重摔、穩定幣抗跌3原因揭幣圈裡的脆弱防線",
+          "summary": "",
+          "source": "經濟日報",
+          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE80bE1YcVVQUHg0MmV6V0VQaTRjc0J0NXhjWUFaR0RWZEVObEdBN0VualpGdEE5M00xY05XQU1jOG13VVZsWVhrelFPQkxQbENTbk9NeUdCeDVCQWdB?oc=5",
+          "age": "29分鐘前",
+          "within6h": true
+        },
+        {
           "title": "某持有者提取30枚Casascius實體比特幣內的170 BTC，價值約840萬美元",
           "summary": "",
           "source": "鉅亨網",
           "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1JZFNabEU2REhKN2dQQjBEUkx5VVFmYlNtUHpHZWhyRTNzVzlDeklFeTd4YWgyczMyY3RhZUxtWndieEVHVm5JV203ZVlKTlU?oc=5",
-          "age": "20分鐘前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -2524,40 +2524,32 @@
           "summary": "",
           "source": "鉅亨網",
           "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1ENlVreThjZHJTZWZJbms3SmxSNUEwaUZBa2NsU09ERTA1MkdNOFR2RkdqZ1pHbURiLWxvdDFWbEVpTzZuc1JTbXF0NWFVc1k?oc=5",
-          "age": "1小時前",
-          "within6h": true
-        },
-        {
-          "title": "比特幣現貨ETF上周凈流入743.66萬美元，貝萊德IBIT凈流入1.01億美元居首",
-          "summary": "",
-          "source": "鉅亨網",
-          "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE84dWZ0YV9LYjgzUU4xQzNvZ1V6NVRzSE00eWFlaFVEa1JVWHEyZ0F1eUI2WTIyYmtNMW5kLXkzeVpwQnp3amM1UEI5YXVObWM?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 58,
-        "sellPct": 42,
-        "dominant": "buy",
-        "label": "想買略多",
+        "buyPct": 47,
+        "sellPct": 53,
+        "dominant": "sell",
+        "label": "想賣略多",
         "summary": "社群討論 32%偏多 · 買權成交比 72% · 6H主動買盤 51%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 46,
-        "action": "深跌等止跌",
-        "tone": "watch",
-        "buyLow": 25.0,
+        "score": 35,
+        "action": "利空等止跌",
+        "tone": "alert",
+        "buyLow": 24.5,
         "buyHigh": 27.5,
         "trimPrice": 34.5,
         "inBuyZone": true,
-        "distToBuyPct": -0.6,
-        "eventRisk": false,
+        "distToBuyPct": -1.6,
+        "eventRisk": true,
         "brokenTrend": true,
         "severeKnife": true,
-        "zoneText": "接 $25–27.5 ｜ 壓 $34.5",
-        "factorsSummary": "CNN 54(中性) · RSI 42 · MA60 $38/MA200 $40 · 破年線-31%控速 · 6H網友 買58%/賣42%",
+        "zoneText": "接 $24.5–27.5 ｜ 壓 $34.5",
+        "factorsSummary": "CNN 54(中性) · RSI 42 · MA60 $38/MA200 $40 · 破年線-32%控速 · 6H網友 買47%/賣53%",
         "rsi14": 41.5,
         "ma20": 28.12,
         "ma60": 38.17,
@@ -2569,36 +2561,36 @@
     "CL=F": {
       "headlines": [
         {
+          "title": "12/28～1/3 中油油價第 33 度凍漲！95 汽油每公升 32.7 元，跨年元旦連假油費試算",
+          "summary": "",
+          "source": "果仁家",
+          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE92UjFpeGN5R3NycWE0RFpoRzlxbmFsQkZwZTdqM1dWM1VZNnFNanRXZ2t1VGJoTDBOOXVpV3EwMEZXQlBaZktzWmhxdkxYTmpMenFn?oc=5",
+          "age": "1小時前",
+          "within6h": true
+        },
+        {
+          "title": "原油交易提醒：地緣風險溢價回落，供需預期博弈加劇，美原油或將再探前低",
+          "summary": "",
+          "source": "Moomoo",
+          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5NcDViN3lyS2ZYcG5VNFlIYmF2TDlVaFlXd0pqSG12M25yYVM4eDB5bDRSbjhKSkhjZzhJYlc5SWp6UmszY01JbnRkdFpBTjNGbEFybFZCLVdQSlNZ?oc=5",
+          "age": "2小時前",
+          "within6h": true
+        },
+        {
           "title": "國際油價全年漲幅估至少40%！川普排除立即對伊朗動武，布倫特原油24日收在每桶90.80美元",
           "summary": "",
           "source": "風傳媒",
           "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1XcEpCUXQ4SDgtUzYwX0JuSDVSdTNtSEpvX3hPUGtZVWxBU0ZKZW0tVFZwUWhZVDFQa1JkbDZRWjZEV3pYM0U3c1F5UG5YQQ?oc=5",
-          "age": "2小時前",
-          "within6h": true
-        },
-        {
-          "title": "《國際油價》中東局勢緩和 12/28歐美原油期貨電子盤下跌",
-          "summary": "",
-          "source": "富聯網",
-          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPZUctcFIxUm1VUVRqOThwNkJjX2tRTzJzVVF1eG1IYUtaQUxWUDhTRzJSUm1TVGZiNDhZdGk0cTlFeF94Um1DZ2V6TG5TT3FRTVlqbEtDTHU2NFFXZ2lQcnRhODhqZ1dRNWNFdGxKZG12VkUwWXV3ajB5MDNtaVNMS0x3MEVqdVhM?oc=5",
-          "age": "2小時前",
-          "within6h": true
-        },
-        {
-          "title": "荷莫茲海峽襲擊與港口封鎖之際，WTI 原油攀升至近 81.00 美元",
-          "summary": "",
-          "source": "www.tmgm.com",
-          "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOS3h5c3FrSndDNGlxYTZETHY3ZXoxVENwOTE4TVdtZFY2cDU2bHVPRE53U2pfbWFNN1lZd3B2QVU5dDBVYktkdmZGQUFwSkdKTHhXZnhJdTdDRTdkTjJ6UlBxM2t5dWpFYXJEQWtpNGlUaGFEZDhaQ3N4VjE2Ulc3SDJLRGdVZDJHSVJkYlZ3U1Y0WXdiZll0RXBJOFJqcnFIc0M1YVRabUZOOE8xZUM1YndPVVBKb0xxelc4aGc3QlI4S1c3U1FBYllfcUdLaWM?oc=5",
-          "age": "2小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 41,
-        "sellPct": 59,
-        "dominant": "sell",
-        "label": "想賣略多",
-        "summary": "社群討論 47%偏多 · 6H主動買盤 56%"
+        "buyPct": 52,
+        "sellPct": 48,
+        "dominant": "buy",
+        "label": "想買略多",
+        "summary": "社群討論 47%偏多 · 6H主動買盤 62%"
       },
       "cioSignal": {
         "isBenchmark": false,
@@ -2609,15 +2601,15 @@
         "buyHigh": 82.0,
         "trimPrice": 88.5,
         "inBuyZone": true,
-        "distToBuyPct": -1.1,
+        "distToBuyPct": -1.2,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $76.5–82 ｜ 壓 $88.5",
-        "factorsSummary": "CNN 54(中性) · RSI 46 · MA60 $89/MA200 $89 · 6H網友 買41%/賣59%",
-        "rsi14": 45.6,
+        "factorsSummary": "CNN 54(中性) · RSI 45 · MA60 $89/MA200 $89 · 6H網友 買52%/賣48%",
+        "rsi14": 45.3,
         "ma20": 81.63,
-        "ma60": 88.71,
+        "ma60": 88.7,
         "ma200": 89.47,
         "targetMean": null,
         "upsidePct": null
@@ -2626,33 +2618,33 @@
     "UCO": {
       "headlines": [
         {
-          "title": "供應恢復速度超越需求 油價面臨下跌壓力",
+          "title": "日本11月自美進口原油增至4.2倍 中東佔比降至76%",
           "summary": "",
-          "source": "MoneyDJ理財網",
-          "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPQ0pteG0zY2dMb2NRbGNqb1hpd0w3bGJDbkJTV2l5c1ZhMEtjQWRZM002d3BKZTVTTkJiMHc1MzlpdW9EdmszTTVPaXozdUxGS3k2Wm9FOXNLMDE1N1dyTlh3bTFrMUlGU1AyZHlqVU03c2hSVGxSaUxGdmFLenVKemU0ZEtqSHgzckM1RlFpckM?oc=5",
-          "age": "5小時前",
+          "source": "優分析 UAnalyze",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE44U21QTkJiMERpSExUTy15ckE5VjBfRXJnWUF4c3N6MmlEX1pQUlZmZm5CdkhVQ2FHOTFnR1RQLVI5STU3UHRLVWlRT2N4VW9NelRNUENB?oc=5",
+          "age": "7分鐘前",
           "within6h": true
         },
         {
-          "title": "國際油價全年漲幅估至少40%！川普排除立即對伊朗動武，布倫特原油24日收在每桶90.80美元",
+          "title": "亞洲煉油商尋求強化2027年原油合約保障",
           "summary": "",
-          "source": "風傳媒",
-          "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1XcEpCUXQ4SDgtUzYwX0JuSDVSdTNtSEpvX3hPUGtZVWxBU0ZKZW0tVFZwUWhZVDFQa1JkbDZRWjZEV3pYM0U3c1F5UG5YQQ?oc=5",
-          "age": "2小時前",
+          "source": "AASTOCKS.com",
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE81c2pwUnFzLTE3NXViSnRlU2xvZmVtMTk0Y0lhdmZnM1BkMkoyRlo2T1ZZNllxQU5XS1dhczJpRW5zV1p1MjRIY0VwMTF5VFhxQnpRWHVvVG5rZHU5R29wX3pBaE9Ob3p4cGVyMzg5VQ?oc=5",
+          "age": "54分鐘前",
           "within6h": true
         },
         {
-          "title": "《國際油價》中東局勢緩和 12/28歐美原油期貨電子盤下跌",
+          "title": "萬億美元資管巨頭展望2027年：AI投資料放緩、原油轉向過剩",
           "summary": "",
-          "source": "富聯網",
-          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPZUctcFIxUm1VUVRqOThwNkJjX2tRTzJzVVF1eG1IYUtaQUxWUDhTRzJSUm1TVGZiNDhZdGk0cTlFeF94Um1DZ2V6TG5TT3FRTVlqbEtDTHU2NFFXZ2lQcnRhODhqZ1dRNWNFdGxKZG12VkUwWXV3ajB5MDNtaVNMS0x3MEVqdVhM?oc=5",
-          "age": "2小時前",
+          "source": "群益期貨",
+          "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPV1hEUGpWdm9GeTlhMnZpdncwZF9iSTE2akQweGRESXpCU0lBd0dGM096WUwzaThLZXpQeVlNeXl5NmtnQWFPc1ZPcFFkdzJ1Q3RPc3FHMEY4Y1NzanBRUnFKejJwVjl2WUlSYk9SYjB3OW9TeXR3QWVNWDF5TTJsQW9TMTg4cnI4WFFaWmY0SQ?oc=5",
+          "age": "1小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 70,
-        "sellPct": 30,
+        "buyPct": 69,
+        "sellPct": 31,
         "dominant": "buy",
         "label": "想買居多",
         "summary": "社群討論 50%偏多 · 買權成交比 69% · 6H主動買盤 44%"
@@ -2666,12 +2658,12 @@
         "buyHigh": 42.0,
         "trimPrice": 52.5,
         "inBuyZone": false,
-        "distToBuyPct": 11.5,
+        "distToBuyPct": 11.1,
         "eventRisk": false,
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 $38–42 ｜ 壓 $52.5",
-        "factorsSummary": "CNN 54(中性) · RSI 44 · MA60 $54/MA200 $46 · 6H網友 買70%/賣30%",
+        "factorsSummary": "CNN 54(中性) · RSI 44 · MA60 $54/MA200 $46 · 6H網友 買69%/賣31%",
         "rsi14": 44.2,
         "ma20": 47.52,
         "ma60": 53.65,
@@ -2683,36 +2675,20 @@
     "^VIX": {
       "headlines": [
         {
-          "title": "【淘金週報 #02｜2026/12/28】美股連彈費半震盪！26 篇新文總整理",
-          "summary": "",
-          "source": "vocus.cc",
-          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5XbHAxQnF3d25VMEJRZ2VXUDExb2QxTTRCNlBoQlEzeGQxNVNDMzVXalo2TDB6UTFudkZGUGxfRWFRUVRmWjktcHNkRWZpMWFSLUFKMzdwcFNZQi1QMGfSAWNBVV95cUxPaW1zNUZVN183NzhHX3ZzYk5LNmF0bGwtM3A0TE9QR1pZaXN1S1ZROG0wcUlTQy1yUWVodWtqRm5zWFJsQ3JXZXQxNF9TSzRwYUcxT2RpQlJBV3JoMjZXNndyT2s?oc=5",
-          "age": "4小時前",
-          "within6h": true
-        },
-        {
-          "title": "印度 VIX 上漲 5.61% 至 13.37，Sensex、Nifty 下跌",
+          "title": "由於銀行股在衍生性商品到期前下跌，印度 VIX 上漲 5.61% 至 13.37",
           "summary": "",
           "source": "HDFC Sky",
           "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNUE5sajVpdU5XRjItNEtJMmtfR2dFM29YaFZ2anB6ZjAyR1ZmVmlvUlJjSnozS3hVTDU5SlhaaWJsTmFOd2dTUU4xa0UzV2F4V1dpUFFCazlFbE9xaU9seF9jZWlBVG82RExxWHJXbW5zekdpazkyaFV1WkU4bFAtQm9qMjJQQUZHRWc0QmhZLWlfUU1veXQyaExESzk4eUxVSUVGbWVJZ2N4SWotYzBDdzZPSU01cU5tSHZOdEVheThrQQ?oc=5",
-          "age": "1小時前",
-          "within6h": true
-        },
-        {
-          "title": "SBI Holdings、FPT、GELEX 和 VIXEX 聯手在越南推廣區塊鏈和數位金融",
-          "summary": "",
-          "source": "Vietnam Economic Times",
-          "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOQzlISnUxOVlWcGRmYnY5RHgyUHZTVWdZYkJaRDVUNE5uSVdSenYxejdRdWR2YmFWc1ZWX2tEVThBb2lMa0VGdS1DUDNFVllRbGItN08xM0FIT3V6X3pqV1dOLUI3S2VHalg2Ymd6SDNUbVYxOTNJWC0zMV9iWHlWYl9UaVZkcmtnNWh2bFN6RnBKeVNGZmNmbXkxOGZHenhNcVhGYkpJUkFnZVlGQmI3MHJlWWpodE9jQmtKSEI5N2dTamM?oc=5",
-          "age": "1小時前",
+          "age": "2小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 48,
-        "sellPct": 52,
-        "dominant": "sell",
-        "label": "想賣略多",
-        "summary": "社群討論 63%偏多 · 買權成交比 95% · 6H主動買盤 39%"
+        "buyPct": 62,
+        "sellPct": 38,
+        "dominant": "buy",
+        "label": "想買略多",
+        "summary": "社群討論 63%偏多 · 買權成交比 94% · 6H主動買盤 39%"
       },
       "cioSignal": {
         "isBenchmark": true,
@@ -2744,154 +2720,154 @@
         "symbol": "IBIT",
         "displaySymbol": "IBIT",
         "name": "iShares 比特幣信託 ETF",
-        "price": 27.33,
-        "changePct": -2.74,
-        "dd52w": -50.8,
+        "price": 27.06,
+        "changePct": -3.7,
+        "dd52w": -51.3,
         "rangePct": 3.9,
-        "buyPct": 58,
-        "sellPct": 42,
-        "cioScore": 46,
-        "cioAction": "深跌等止跌",
-        "zoneText": "接 $25–27.5 ｜ 壓 $34.5",
+        "buyPct": 47,
+        "sellPct": 53,
+        "cioScore": 35,
+        "cioAction": "利空等止跌",
+        "zoneText": "接 $24.5–27.5 ｜ 壓 $34.5",
         "inBuyZone": true,
         "role": "比特幣現貨 ETF",
-        "focusTag": "流動性指標",
-        "title": "IBIT iShares 比特幣信託 ETF ($27.33)",
-        "action": "高波衛星觀察",
-        "actionType": "hold",
-        "detail": "報 $27.33（-2.74%）。全球美元流動性與風險偏好放大器，振幅遠超納指，宜嚴設部位上限並追蹤 ETF 資金流向。",
-        "headlineTitle": "某持有者提取30枚Casascius實體比特幣內的170 BTC，價值約840萬美元",
-        "headlineSource": "鉅亨網",
-        "headlineUrl": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1JZFNabEU2REhKN2dQQjBEUkx5VVFmYlNtUHpHZWhyRTNzVzlDeklFeTd4YWgyczMyY3RhZUxtWndieEVHVm5JV203ZVlKTlU?oc=5"
+        "focusTag": "加密流動性觀察",
+        "title": "IBIT iShares 比特幣信託 ETF ($27.06)",
+        "action": "高波回撤・嚴守倉位紀律",
+        "actionType": "watch",
+        "detail": "單日下跌 -3.70%（距 52 週高點 -51.3%），反映高 Beta 流動性資產同步承壓。宜待現貨 ETF 淨流入回穩且日 K 止跌再評估。",
+        "headlineTitle": "迫切的危機3／密碼恐慌來襲比特幣重摔、穩定幣抗跌3原因揭幣圈裡的脆弱防線",
+        "headlineSource": "經濟日報",
+        "headlineUrl": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE80bE1YcVVQUHg0MmV6V0VQaTRjc0J0NXhjWUFaR0RWZEVObEdBN0VualpGdEE5M00xY05XQU1jOG13VVZsWVhrelFPQkxQbENTbk9NeUdCeDVCQWdB?oc=5"
       },
       {
         "rank": 2,
-        "symbol": "MU",
-        "displaySymbol": "MU",
-        "name": "美光科技",
-        "price": 743.5,
-        "changePct": -2.2,
-        "dd52w": -40.8,
-        "rangePct": 3.6,
-        "buyPct": 54,
-        "sellPct": 46,
-        "cioScore": 66,
-        "cioAction": "分批佈局",
-        "zoneText": "接 $631–752 ｜ 壓 $818",
-        "inBuyZone": true,
-        "role": "HBM 高頻寬記憶體循環龍頭",
-        "focusTag": "盤中反轉警示",
-        "title": "MU 美光科技 ($743.50)",
-        "action": "開高殺低・嚴禁接刀",
-        "actionType": "alert",
-        "detail": "盤中劇烈反轉，從高點 $783.12 回吐至 $743.50（低點 $755.28，日內振幅 3.6%，距 52 週高點 -40.8%）。HBM 需求帶動獲利循環同時具高振幅特性，急漲急跌時務必分批節奏操作。短線賣壓尚未宣洩完畢，宜靜待站回日內均價或收盤止穩。",
-        "headlineTitle": "里昂：下調美光目標價至1300美元，維持「跑贏大市」評級",
-        "headlineSource": "鉅亨網",
-        "headlineUrl": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFB2cWdPREhsOVNwMTFoMnB6NUtMZUFVekR0ZVdUbkdESUlRSHlCSTgwYjRidGU3OWptZ2M3ZmpEbzhjVVhKNjFNUWR2Nk4xbHM?oc=5"
-      },
-      {
-        "rank": 3,
         "symbol": "NVDA",
         "displaySymbol": "NVDA",
         "name": "輝達",
-        "price": 139.11,
-        "changePct": -1.92,
-        "dd52w": -42.8,
+        "price": 136.91,
+        "changePct": -3.47,
+        "dd52w": -43.7,
         "rangePct": 2.6,
-        "buyPct": 66,
-        "sellPct": 34,
-        "cioScore": 40,
-        "cioAction": "偏高・等回",
-        "zoneText": "接 $108–118 ｜ 壓 $160",
-        "inBuyZone": false,
+        "buyPct": 36,
+        "sellPct": 64,
+        "cioScore": 51,
+        "cioAction": "深跌等止跌",
+        "zoneText": "接 $123–139 ｜ 壓 $160",
+        "inBuyZone": true,
         "role": "AI 算力晶片霸主",
-        "focusTag": "焦點動態",
-        "title": "NVDA 輝達 ($139.11)",
-        "action": "關鍵價位觀察",
-        "actionType": "hold",
-        "detail": "現價 $139.11（-1.92%，振幅 2.6%，距 52 週高點 -42.8%）。資料中心算力市佔核心，惟高基期與財測/治理訊息易放大單日振幅，宜等站穩均價再行動。",
+        "focusTag": "情緒極端背離",
+        "title": "NVDA 輝達 ($136.91)",
+        "action": "情緒悲觀・逆向追蹤支撐",
+        "actionType": "watch",
+        "detail": "6H 社群情緒偏空（想賣 64%），目前修正 -3.47%（距 52 週高點 -43.7%）。資料中心算力市佔核心，惟高基期與財測/治理訊息易放大單日振幅，宜等站穩均價再行動。若無基本面惡化，過度悲觀往往孕育短線反彈契機，等待量縮確認即可。",
         "headlineTitle": "〈焦點股〉輝達首款採用CPO技術產品已出貨 聯亞、光聖逆勢上揚",
         "headlineSource": "鉅亨網",
         "headlineUrl": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UWUFKYWEwT0JCU0NMTEtTN3FJb1VKeHFSWVNGUk1QY2tHcDRwRXYxT0U1b29kcDJtVlNpYVBESDVLeEFRaVpfLXY2cFpJUTQ?oc=5"
       },
       {
+        "rank": 3,
+        "symbol": "MU",
+        "displaySymbol": "MU",
+        "name": "美光科技",
+        "price": 733.88,
+        "changePct": -3.46,
+        "dd52w": -41.5,
+        "rangePct": 3.6,
+        "buyPct": 47,
+        "sellPct": 53,
+        "cioScore": 52,
+        "cioAction": "深跌等止跌",
+        "zoneText": "接 $623–743 ｜ 壓 $818",
+        "inBuyZone": true,
+        "role": "HBM 高頻寬記憶體循環龍頭",
+        "focusTag": "盤中反轉警示",
+        "title": "MU 美光科技 ($733.88)",
+        "action": "開高殺低・嚴禁接刀",
+        "actionType": "alert",
+        "detail": "盤中劇烈反轉，從高點 $783.12 回吐至 $733.88（低點 $755.28，日內振幅 3.6%，距 52 週高點 -41.5%）。HBM 需求帶動獲利循環同時具高振幅特性，急漲急跌時務必分批節奏操作。短線賣壓尚未宣洩完畢，宜靜待站回日內均價或收盤止穩。",
+        "headlineTitle": "里昂：下調美光目標價至1300美元，維持「跑贏大市」評級",
+        "headlineSource": "鉅亨網",
+        "headlineUrl": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFB2cWdPREhsOVNwMTFoMnB6NUtMZUFVekR0ZVdUbkdESUlRSHlCSTgwYjRidGU3OWptZ2M3ZmpEbzhjVVhKNjFNUWR2Nk4xbHM?oc=5"
+      },
+      {
         "rank": 4,
-        "symbol": "AMD",
-        "displaySymbol": "AMD",
-        "name": "超微半導體 (AMD)",
-        "price": 470.27,
-        "changePct": -2.25,
-        "dd52w": -28.6,
-        "rangePct": 2.9,
-        "buyPct": 63,
-        "sellPct": 37,
-        "cioScore": 58,
-        "cioAction": "區間觀望",
-        "zoneText": "接 $413–458 ｜ 壓 $516",
+        "symbol": "AVGO",
+        "displaySymbol": "AVGO",
+        "name": "博通",
+        "price": 390.64,
+        "changePct": -1.94,
+        "dd52w": -21.1,
+        "rangePct": 1.2,
+        "buyPct": 66,
+        "sellPct": 34,
+        "cioScore": 31,
+        "cioAction": "過熱警戒",
+        "zoneText": "接 $343–369 ｜ 壓 $502",
         "inBuyZone": false,
-        "role": "資料中心 GPU 第二供應商",
+        "role": "客製化 AI ASIC ＆ 網通龍頭",
         "focusTag": "焦點動態",
-        "title": "AMD 超微半導體 (AMD) ($470.27)",
+        "title": "AVGO 博通 ($390.64)",
         "action": "關鍵價位觀察",
         "actionType": "hold",
-        "detail": "現價 $470.27（-2.25%，振幅 2.9%，距 52 週高點 -28.6%）。受惠雲端分散算力採購，但估值對毛利率與伺服器成長預期敏感，宜等均線止穩介入。",
-        "headlineTitle": "Intel Core Ultra 9 4990X 將挑戰 AMD 的 3D V-Cache，擁有 288MB 緩存，無需 3D 合成。",
-        "headlineSource": "GameGPU",
-        "headlineUrl": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOckJJUXZwaWxvY1Bzc0k3UFo5VHNyWURXLXRXTkM4UkI2NC1JUy1aZl9oQ2JoTnY5Q0VCYWxKRFM3S2ZHOHpkOXkxZUhuU21ZR2tFeGZtZ1h5eUx5U3lzUVY0SUFkZTJwS2l5NEU4dFV1RHRUNTRLNF9QRTZKc1VEZU1BRVRRM1hEdmpDSEtqQ0xyb01iZ1JEekNfV0s0dS1UTmdydHFnYVZ3azB2dXF0cmVoQmtLRHhLWkU0ZzNqSDczY1B1ZFh0UzRqVmc?oc=5"
+        "detail": "現價 $390.64（-1.94%，振幅 1.2%，距 52 週高點 -21.1%）。雲端大廠擴大自研 ASIC 與高速光網升級之核心贏家，兼具網通現金流與高韌性。",
+        "headlineTitle": "009819近一月漲逾10％！含博量約3成居冠搭ASIC超車GPU與電力潮",
+        "headlineSource": "聯合新聞網",
+        "headlineUrl": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE56OXpCV1lfUm5obFBEQjIyUU1Lc2NHendhRllOdnJNcTlmNHFVeFUyMjVYdnhxQWJSd3VlUU9tYldOcU5WSWE4bldONWtJVF9nNU44?oc=5"
       },
       {
         "rank": 5,
-        "symbol": "QQQ",
-        "displaySymbol": "QQQ",
-        "name": "Invesco 納指100 ETF",
-        "price": 675.25,
-        "changePct": -0.82,
-        "dd52w": -11.5,
-        "rangePct": 0.7,
-        "buyPct": 49,
-        "sellPct": 51,
-        "cioScore": 50,
-        "cioAction": "區間觀望",
-        "zoneText": "接 $627–657 ｜ 壓 $763",
-        "inBuyZone": false,
-        "role": "那指 100 成長基準",
-        "focusTag": "指數長線買點",
-        "title": "QQQ Invesco 納指100 ETF ($675.25)",
-        "action": "回測區間・分批承接",
-        "actionType": "bull",
-        "detail": "報 $675.25（-0.82%），仍處 52 週高點下方 -11.5% 的中期折價帶。大型科技與 AI 權值指標，適合順勢配置或大盤明顯回檔時分批承接。建議依預設跌幅階梯分批佈局。",
-        "headlineTitle": "《國際金融》2憂+1變數！那指期、台日韓股全跌",
-        "headlineSource": "富聯網",
-        "headlineUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNYjhUdG02STRDTWsxMDU4anJhWkh5OEhld2loZERkRjRhNW5tR0d3UnVWdTlLS0lGVkFXeEdQWWR0NzRjX1lLTUJOUlVKcVYxUzR2VTJvQWpsdFFIY3N4X2xTbXNsay1xYnJFYTk5UjJPZFFPWEdWUlJ0d19BcF9pWGpDX0s3cllJ?oc=5"
-      },
-      {
-        "rank": 6,
         "symbol": "GOOG",
         "displaySymbol": "GOOG",
         "name": "Alphabet (Google)",
-        "price": 286.25,
-        "changePct": -1.02,
-        "dd52w": -29.2,
+        "price": 284.21,
+        "changePct": -1.73,
+        "dd52w": -29.7,
         "rangePct": 0.8,
-        "buyPct": 59,
-        "sellPct": 41,
-        "cioScore": 51,
+        "buyPct": 58,
+        "sellPct": 42,
+        "cioScore": 52,
         "cioAction": "區間觀望",
         "zoneText": "接 $266–279 ｜ 壓 $355",
         "inBuyZone": false,
         "role": "AI 搜尋・雲端 ＆ TPU 核心",
         "focusTag": "焦點動態",
-        "title": "GOOG Alphabet (Google) ($286.25)",
+        "title": "GOOG Alphabet (Google) ($284.21)",
         "action": "關鍵價位觀察",
         "actionType": "hold",
-        "detail": "現價 $286.25（-1.02%，振幅 0.8%，距 52 週高點 -29.2%）。自研 TPU 晶片降低外購 GPU 依賴、雲端與搜尋現金流護城河深厚，估值相對具防禦支撐。",
+        "detail": "現價 $284.21（-1.73%，振幅 0.8%，距 52 週高點 -29.7%）。自研 TPU 晶片降低外購 GPU 依賴、雲端與搜尋現金流護城河深厚，估值相對具防禦支撐。",
         "headlineTitle": "防堵AI加速破解加密！Google為Gemini新模型加入「密碼分析防護」",
         "headlineSource": "自由財經",
         "headlineUrl": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9OdVRRUndXdS03TGZVQ2NZNDA3SHVrNTg2LURGektvQ0RMWmJuNGljaF9TOTdueExzQjl1YTFSVVhpcGhvSEIyamY4M2JfWENRQXBaQ0J2YlpJOC1vVXln0gFkQVVfeXFMT3RSTDIwbFpKSG1seEdaV3ZxSHBEazd0OGQtMG9IZnVwMm5mMkdHdFVTRXNmX1NsUllhVWQzYWVxaUVPcGl3aURZYzFnc2xGb2YxWGJJUzBscEhxSEJsLTNVNkZsTQ?oc=5"
+      },
+      {
+        "rank": 6,
+        "symbol": "QQQ",
+        "displaySymbol": "QQQ",
+        "name": "Invesco 納指100 ETF",
+        "price": 672.27,
+        "changePct": -1.26,
+        "dd52w": -11.9,
+        "rangePct": 0.7,
+        "buyPct": 51,
+        "sellPct": 49,
+        "cioScore": 51,
+        "cioAction": "區間觀望",
+        "zoneText": "接 $627–657 ｜ 壓 $763",
+        "inBuyZone": false,
+        "role": "那指 100 成長基準",
+        "focusTag": "指數分批買點",
+        "title": "QQQ Invesco 納指100 ETF ($672.27)",
+        "action": "估值修正・分批佈局點",
+        "actionType": "bull",
+        "detail": "現價 $672.27 較 52 週高點 $762.86 已回落 -11.9%（今日 -1.26%），進入中長線指數折價擊球區。配合 BOXX ($119.57) 現金緩衝，適合分 2–3 批紀律承接，保留空間因應 VIX 14.82 餘震。",
+        "headlineTitle": "《國際金融》2憂+1變數！那指期、台日韓股全跌",
+        "headlineSource": "富聯網",
+        "headlineUrl": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNYjhUdG02STRDTWsxMDU4anJhWkh5OEhld2loZERkRjRhNW5tR0d3UnVWdTlLS0lGVkFXeEdQWWR0NzRjX1lLTUJOUlVKcVYxUzR2VTJvQWpsdFFIY3N4X2xTbXNsay1xYnJFYTk5UjJPZFFPWEdWUlJ0d19BcF9pWGpDX0s3cllJ?oc=5"
       }
     ],
     "scannerBullets": [
-      "觀察名單廣度：可交易標的 25 檔中 3 檔上漲 / 21 檔下跌（最強：UCO +1.32% ｜ 最弱：IHI -3.84%）。",
+      "觀察名單廣度：可交易標的 25 檔中 3 檔上漲 / 21 檔下跌（最強：UCO +0.91% ｜ 最弱：IHI -3.84%）。",
       "波動與現金基準：VIX 報 14.82 (+0.00%)、停泊基準 BOXX 報 $119.57；以上前 6 大焦點完全依即時報價、52 週折價與 6H 頭條情緒動態排名，提供自選觀察名單操作參考。"
     ]
   }
