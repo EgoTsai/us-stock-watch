@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T05:52:44.841160+00:00",
-  "updatedAtTW": "2026-12-30 13:52:44",
+  "generatedAt": "2026-12-30T07:23:23.345179+00:00",
+  "updatedAtTW": "2026-12-30 15:23:23",
   "scheduleNote": "每 6 小時自動更新 ＋ 台股收盤/開盤前自動更新預測樣本",
   "cnnFearGreed": {
     "score": 49.1,
@@ -94,7 +94,7 @@
       "min10yPe": 5.71,
       "max10yPe": 22.83,
       "percentile10y": 0.8,
-      "drawdown52wPct": -44.9,
+      "drawdown52wPct": -44.8,
       "high52w": 9385.59
     },
     "0050.TW": {
@@ -143,8 +143,8 @@
   "marketForecast": {
     "market": "tw",
     "modelVersion": "v2.1-bayesian-ridge-63d-conformal",
-    "generatedAt": "2026-12-30T05:52:49.244280+00:00",
-    "updatedAtTW": "2026-12-30 13:52",
+    "generatedAt": "2026-12-30T07:23:30.351556+00:00",
+    "updatedAtTW": "2026-12-30 15:23",
     "modelName": "策略 2.0 貝氏滾動自適應模型",
     "methodology": "每日收盤更新樣本 · 每一天皆只用前 63 交易日擬合（滾動貝氏嶺回歸）後預測，嚴格無未來函數 · 近 2 年全樣本外驗證＋Wilson 95% 信賴區間 · 波動標準化 conformal 70% 區間 · 實盤預測於開盤前鎖定並事後對帳",
     "disclaimer": "量化回測統計參考，非投資保證；單日漲跌雜訊極高，勝率信賴區間寬，仍須嚴守倉位與風控紀律。",
@@ -152,16 +152,16 @@
     "targetDate": "2026-12-31",
     "baseDate": "2026-12-30",
     "summary": {
-      "avgDirectionHitPct": 66.7,
-      "avgBaselineDirHitPct": 64.0,
-      "avgSelfAdjustGainPct": 2.7,
-      "avgAlwaysUpPct": 48.7,
+      "avgDirectionHitPct": 66.1,
+      "avgBaselineDirHitPct": 63.5,
+      "avgSelfAdjustGainPct": 2.6,
+      "avgAlwaysUpPct": 49.2,
       "avgOosDirectionHitPct": 66.9,
-      "avgOosAlwaysUpPct": 57.0,
+      "avgOosAlwaysUpPct": 56.9,
       "oosDays": 400,
       "avgRangeHitPct": 67.7,
-      "avgMaePct": 1.98,
-      "avgBrierScore": 0.22,
+      "avgMaePct": 1.99,
+      "avgBrierScore": 0.23,
       "windowDays": 63,
       "strategyTag": "箱型震盪・紀律觀望",
       "strategyTone": "neutral"
@@ -173,12 +173,12 @@
         "name": "台股加權",
         "baseDate": "2026-12-30",
         "targetDate": "2026-12-31",
-        "baseClose": 39082.23,
-        "predictedClose": 39018.45,
-        "predictedChange": -63.78,
+        "baseClose": 39075.91,
+        "predictedClose": 39012.55,
+        "predictedChange": -63.36,
         "predictedChangePct": -0.16,
-        "rangeLow": 38081.09,
-        "rangeHigh": 39955.81,
+        "rangeLow": 38075.47,
+        "rangeHigh": 39949.64,
         "bandHalfPct": 2.4,
         "directionLabel": "偏空回測",
         "directionTone": "down",
@@ -193,8 +193,8 @@
         "overnightUsFresh": false,
         "snapshot": {
           "rsi14": 52.0,
-          "ret3Pct": 2.74,
-          "dist20Pct": 1.2,
+          "ret3Pct": 2.72,
+          "dist20Pct": 1.18,
           "vix": 15.55,
           "us10y": 5.06,
           "vol20Pct": 2.52,
@@ -267,7 +267,7 @@
             "deltaWeightPct": 5.0,
             "inverted": false,
             "hitRate3mPct": 55.8,
-            "currentSignal": -0.33,
+            "currentSignal": -0.32,
             "signalLabel": "偏空"
           },
           {
@@ -275,9 +275,9 @@
             "label": "隔夜 VIX 風險情緒",
             "short": "VIX",
             "desc": "隔夜美股 VIX 回落/急飆傳導至亞股開盤風險偏好（美股休市自動去重歸零）",
-            "weightPct": 19.5,
+            "weightPct": 19.4,
             "initWeightPct": 25.8,
-            "deltaWeightPct": -6.3,
+            "deltaWeightPct": -6.4,
             "inverted": false,
             "hitRate3mPct": 56.2,
             "currentSignal": 0.13,
@@ -288,9 +288,9 @@
             "label": "10Y 美債殖利率壓力",
             "short": "美債",
             "desc": "10年期美債 5日變化與 5.0% 高息天花板外資估值壓力",
-            "weightPct": 14.7,
+            "weightPct": 14.8,
             "initWeightPct": 6.5,
-            "deltaWeightPct": 8.2,
+            "deltaWeightPct": 8.3,
             "inverted": false,
             "hitRate3mPct": 57.7,
             "currentSignal": -0.48,
@@ -318,9 +318,9 @@
             "predPct": -1.31,
             "predLow": 37332.9,
             "predHigh": 39203.59,
-            "actualClose": 39082.23,
-            "actualPct": 0.79,
-            "errPct": -2.08,
+            "actualClose": 39075.91,
+            "actualPct": 0.78,
+            "errPct": -2.07,
             "dirHit": false,
             "bandHit": true
           },
@@ -524,74 +524,74 @@
         "symbol": "^N225",
         "code": "N225",
         "name": "日經 225",
-        "baseDate": "2026-12-29",
-        "targetDate": "2026-12-30",
-        "baseClose": 60755.81,
-        "predictedClose": 60372.94,
-        "predictedChange": -382.86,
-        "predictedChangePct": -0.63,
-        "rangeLow": 59570.85,
-        "rangeHigh": 61175.04,
-        "bandHalfPct": 1.32,
-        "directionLabel": "偏空回測",
-        "directionTone": "down",
-        "directionProbPct": 65.5,
-        "confidenceLabel": "高信心",
-        "confidenceTone": "bargain",
-        "rangeProbPct": 74.0,
-        "strategyTag": "偏空整理・等拉回接",
-        "strategyTone": "caution",
-        "rationale": "VIX 15.6 溫和；RSI 56・20日均線乖離 +1.4%；10Y美債 5.06% 壓抑上檔",
+        "baseDate": "2026-12-30",
+        "targetDate": "2027-01-04",
+        "baseClose": 61060.46,
+        "predictedClose": 61038.9,
+        "predictedChange": -21.56,
+        "predictedChangePct": -0.04,
+        "rangeLow": 60252.72,
+        "rangeHigh": 61825.08,
+        "bandHalfPct": 1.29,
+        "directionLabel": "平盤震盪",
+        "directionTone": "flat",
+        "directionProbPct": 54.8,
+        "confidenceLabel": "低信心・五五波",
+        "confidenceTone": "neutral",
+        "rangeProbPct": 74.5,
+        "strategyTag": "箱型震盪・紀律觀望",
+        "strategyTone": "neutral",
+        "rationale": "VIX 15.6 溫和；RSI 56・20日均線乖離 +1.9%；10Y美債 5.06% 壓抑上檔",
         "overnightUsDate": "2026-12-29",
-        "overnightUsFresh": true,
+        "overnightUsFresh": false,
         "snapshot": {
-          "rsi14": 56.4,
-          "ret3Pct": 0.23,
-          "dist20Pct": 1.43,
+          "rsi14": 55.7,
+          "ret3Pct": 1.35,
+          "dist20Pct": 1.91,
           "vix": 15.55,
           "us10y": 5.06,
           "vol20Pct": 1.57,
-          "bandQuantile": 0.84,
-          "predZ": -0.4
+          "bandQuantile": 0.82,
+          "predZ": -0.02
         },
         "backtest3m": {
           "windowDays": 63,
-          "dateFrom": "2026-09-29",
-          "dateTo": "2026-12-29",
-          "alwaysUpPct": 47.6,
-          "baselineDirHitPct": 66.7,
+          "dateFrom": "2026-09-30",
+          "dateTo": "2026-12-30",
+          "alwaysUpPct": 49.2,
+          "baselineDirHitPct": 65.1,
           "selfAdjustGainPct": 4.7,
-          "edgeVsAlwaysUpPct": 23.8,
-          "directionHits": 45,
-          "directionHitPct": 71.4,
+          "edgeVsAlwaysUpPct": 20.6,
+          "directionHits": 44,
+          "directionHitPct": 69.8,
           "dirHitCi95": [
-            59.3,
-            81.1
+            57.6,
+            79.8
           ],
-          "recent20DirHitPct": 70.0,
+          "recent20DirHitPct": 65.0,
           "highConfSamples": 47,
-          "highConfHitPct": 76.6,
-          "brierScore": 0.21,
+          "highConfHitPct": 74.5,
+          "brierScore": 0.215,
           "rangeHits": 47,
           "rangeHitPct": 74.6,
           "recent20RangeHitPct": 80.0,
-          "maePct": 1.4,
-          "rmsePct": 1.86
+          "maePct": 1.41,
+          "rmsePct": 1.87
         },
         "backtestOos": {
-          "windowDays": 400,
+          "windowDays": 401,
           "dateFrom": "2025-05-13",
-          "dateTo": "2026-12-29",
-          "directionHitPct": 65.0,
+          "dateTo": "2026-12-30",
+          "directionHitPct": 64.8,
           "dirHitCi95": [
-            60.2,
-            69.5
+            60.0,
+            69.4
           ],
-          "alwaysUpPct": 52.8,
-          "baselineDirHitPct": 63.5,
-          "edgeVsAlwaysUpPct": 12.2,
-          "highConfSamples": 273,
-          "highConfHitPct": 71.8,
+          "alwaysUpPct": 52.9,
+          "baselineDirHitPct": 63.3,
+          "edgeVsAlwaysUpPct": 11.9,
+          "highConfSamples": 274,
+          "highConfHitPct": 71.5,
           "rangeHitPct": 71.8,
           "brierScore": 0.226,
           "maePct": 1.16
@@ -602,12 +602,12 @@
             "label": "亞股均線趨勢",
             "short": "趨勢",
             "desc": "5日/20日均線排列與中期多空結構",
-            "weightPct": 1.8,
+            "weightPct": 2.2,
             "initWeightPct": 6.5,
-            "deltaWeightPct": -4.7,
+            "deltaWeightPct": -4.3,
             "inverted": false,
             "hitRate3mPct": 37.3,
-            "currentSignal": 0.3,
+            "currentSignal": 0.4,
             "signalLabel": "中性"
           },
           {
@@ -615,12 +615,12 @@
             "label": "短線乖離／收盤位階",
             "short": "乖離",
             "desc": "5日漲跌幅＋RSI14＋日內收盤位階(CLV)短線過熱與超跌濾網",
-            "weightPct": 20.6,
+            "weightPct": 20.3,
             "initWeightPct": 6.5,
-            "deltaWeightPct": 14.1,
+            "deltaWeightPct": 13.8,
             "inverted": false,
-            "hitRate3mPct": 51.8,
-            "currentSignal": -0.29,
+            "hitRate3mPct": 50.0,
+            "currentSignal": -0.42,
             "signalLabel": "偏空"
           },
           {
@@ -628,24 +628,24 @@
             "label": "隔夜 VIX 風險情緒",
             "short": "VIX",
             "desc": "隔夜美股 VIX 回落/急飆傳導至亞股開盤風險偏好（美股休市自動去重歸零）",
-            "weightPct": 20.8,
+            "weightPct": 21.8,
             "initWeightPct": 25.8,
-            "deltaWeightPct": -5.0,
+            "deltaWeightPct": -4.0,
             "inverted": false,
-            "hitRate3mPct": 59.2,
-            "currentSignal": 0.08,
-            "signalLabel": "中性"
+            "hitRate3mPct": 58.3,
+            "currentSignal": 0.13,
+            "signalLabel": "偏多"
           },
           {
             "key": "rateYield",
             "label": "10Y 美債殖利率壓力",
             "short": "美債",
             "desc": "10年期美債 5日變化與 5.0% 高息天花板外資估值壓力",
-            "weightPct": 7.2,
+            "weightPct": 6.3,
             "initWeightPct": 6.5,
-            "deltaWeightPct": 0.7,
+            "deltaWeightPct": -0.2,
             "inverted": false,
-            "hitRate3mPct": 40.4,
+            "hitRate3mPct": 38.5,
             "currentSignal": -0.48,
             "signalLabel": "偏空"
           },
@@ -654,16 +654,29 @@
             "label": "隔夜美股／費半／TSM 連動",
             "short": "美股連動",
             "desc": "前一夜納指100(^NDX)、費半(^SOX)與台積電ADR(TSM)最新收盤傳導（嚴格防重複計入）",
-            "weightPct": 49.7,
+            "weightPct": 49.5,
             "initWeightPct": 54.8,
-            "deltaWeightPct": -5.1,
+            "deltaWeightPct": -5.3,
             "inverted": false,
-            "hitRate3mPct": 77.2,
-            "currentSignal": -1.19,
-            "signalLabel": "偏空"
+            "hitRate3mPct": 75.4,
+            "currentSignal": 0.0,
+            "signalLabel": "中性"
           }
         ],
         "recentLedger": [
+          {
+            "targetDate": "2026-12-30",
+            "baseClose": 60755.81,
+            "predClose": 60372.94,
+            "predPct": -0.63,
+            "predLow": 59570.85,
+            "predHigh": 61175.04,
+            "actualClose": 61060.46,
+            "actualPct": 0.5,
+            "errPct": -1.13,
+            "dirHit": false,
+            "bandHit": true
+          },
           {
             "targetDate": "2026-12-29",
             "baseClose": 59947.27,
@@ -845,31 +858,18 @@
             "errPct": 0.3,
             "dirHit": true,
             "bandHit": true
-          },
-          {
-            "targetDate": "2026-12-09",
-            "baseClose": 60012.33,
-            "predClose": 59983.61,
-            "predPct": -0.05,
-            "predLow": 58831.57,
-            "predHigh": 61135.66,
-            "actualClose": 59354.99,
-            "actualPct": -1.1,
-            "errPct": 1.06,
-            "dirHit": true,
-            "bandHit": true
           }
         ],
         "liveRecord": {
-          "samples": 6,
+          "samples": 7,
           "pending": 1,
           "since": "2026-12-22",
           "dirHits": 3,
-          "dirHitPct": 50.0,
+          "dirHitPct": 42.9,
           "bandHitPct": 100.0,
           "dirHitCi95": [
-            18.8,
-            81.2
+            15.8,
+            75.0
           ]
         }
       },
@@ -877,40 +877,40 @@
         "symbol": "^KS11",
         "code": "KOSPI",
         "name": "韓國綜合",
-        "baseDate": "2026-12-29",
-        "targetDate": "2026-12-30",
-        "baseClose": 5238.44,
-        "predictedClose": 5191.18,
-        "predictedChange": -47.26,
-        "predictedChangePct": -0.9,
-        "rangeLow": 5057.33,
-        "rangeHigh": 5325.03,
-        "bandHalfPct": 2.56,
-        "directionLabel": "偏空回測",
-        "directionTone": "down",
-        "directionProbPct": 63.5,
-        "confidenceLabel": "高信心",
-        "confidenceTone": "bargain",
-        "rangeProbPct": 75.0,
-        "strategyTag": "偏空整理・等拉回接",
-        "strategyTone": "caution",
-        "rationale": "VIX 15.6 溫和；RSI 47・20日均線乖離 +0.3%；10Y美債 5.06% 壓抑上檔",
+        "baseDate": "2026-12-30",
+        "targetDate": "2027-01-04",
+        "baseClose": 5177.8,
+        "predictedClose": 5173.92,
+        "predictedChange": -3.88,
+        "predictedChangePct": -0.08,
+        "rangeLow": 5042.79,
+        "rangeHigh": 5305.05,
+        "bandHalfPct": 2.53,
+        "directionLabel": "平盤震盪",
+        "directionTone": "flat",
+        "directionProbPct": 55.0,
+        "confidenceLabel": "中信心",
+        "confidenceTone": "low",
+        "rangeProbPct": 75.5,
+        "strategyTag": "箱型震盪・紀律觀望",
+        "strategyTone": "neutral",
+        "rationale": "VIX 15.6 溫和；RSI 47・20日均線乖離 -0.7%；10Y美債 5.06% 壓抑上檔",
         "overnightUsDate": "2026-12-29",
-        "overnightUsFresh": true,
+        "overnightUsFresh": false,
         "snapshot": {
-          "rsi14": 46.6,
-          "ret3Pct": 0.29,
-          "dist20Pct": 0.34,
+          "rsi14": 46.8,
+          "ret3Pct": -1.31,
+          "dist20Pct": -0.72,
           "vix": 15.55,
           "us10y": 5.06,
           "vol20Pct": 2.34,
-          "bandQuantile": 1.09,
-          "predZ": -0.39
+          "bandQuantile": 1.08,
+          "predZ": -0.03
         },
         "backtest3m": {
           "windowDays": 63,
-          "dateFrom": "2026-09-29",
-          "dateTo": "2026-12-29",
+          "dateFrom": "2026-09-30",
+          "dateTo": "2026-12-30",
           "alwaysUpPct": 47.6,
           "baselineDirHitPct": 61.9,
           "selfAdjustGainPct": 1.6,
@@ -932,21 +932,21 @@
           "rmsePct": 2.99
         },
         "backtestOos": {
-          "windowDays": 401,
+          "windowDays": 402,
           "dateFrom": "2025-05-12",
-          "dateTo": "2026-12-29",
-          "directionHitPct": 66.3,
+          "dateTo": "2026-12-30",
+          "directionHitPct": 66.4,
           "dirHitCi95": [
-            61.6,
-            70.8
+            61.7,
+            70.9
           ],
-          "alwaysUpPct": 61.6,
-          "baselineDirHitPct": 64.1,
-          "edgeVsAlwaysUpPct": 4.7,
-          "highConfSamples": 298,
-          "highConfHitPct": 70.5,
+          "alwaysUpPct": 61.4,
+          "baselineDirHitPct": 64.2,
+          "edgeVsAlwaysUpPct": 5.0,
+          "highConfSamples": 299,
+          "highConfHitPct": 70.6,
           "rangeHitPct": 71.6,
-          "brierScore": 0.225,
+          "brierScore": 0.224,
           "maePct": 1.94
         },
         "factorWeights": [
@@ -955,12 +955,12 @@
             "label": "亞股均線趨勢",
             "short": "趨勢",
             "desc": "5日/20日均線排列與中期多空結構",
-            "weightPct": 2.9,
+            "weightPct": 2.7,
             "initWeightPct": 6.5,
-            "deltaWeightPct": -3.6,
+            "deltaWeightPct": -3.8,
             "inverted": false,
-            "hitRate3mPct": 49.1,
-            "currentSignal": -0.01,
+            "hitRate3mPct": 50.0,
+            "currentSignal": -0.08,
             "signalLabel": "中性"
           },
           {
@@ -968,12 +968,12 @@
             "label": "短線乖離／收盤位階",
             "short": "乖離",
             "desc": "5日漲跌幅＋RSI14＋日內收盤位階(CLV)短線過熱與超跌濾網",
-            "weightPct": 12.0,
+            "weightPct": 11.9,
             "initWeightPct": 6.5,
-            "deltaWeightPct": 5.5,
+            "deltaWeightPct": 5.4,
             "inverted": false,
             "hitRate3mPct": 54.3,
-            "currentSignal": -0.12,
+            "currentSignal": -0.11,
             "signalLabel": "中性"
           },
           {
@@ -981,22 +981,22 @@
             "label": "隔夜 VIX 風險情緒",
             "short": "VIX",
             "desc": "隔夜美股 VIX 回落/急飆傳導至亞股開盤風險偏好（美股休市自動去重歸零）",
-            "weightPct": 22.6,
+            "weightPct": 22.5,
             "initWeightPct": 25.8,
-            "deltaWeightPct": -3.2,
+            "deltaWeightPct": -3.3,
             "inverted": false,
-            "hitRate3mPct": 53.1,
-            "currentSignal": 0.08,
-            "signalLabel": "中性"
+            "hitRate3mPct": 52.1,
+            "currentSignal": 0.13,
+            "signalLabel": "偏多"
           },
           {
             "key": "rateYield",
             "label": "10Y 美債殖利率壓力",
             "short": "美債",
             "desc": "10年期美債 5日變化與 5.0% 高息天花板外資估值壓力",
-            "weightPct": 14.9,
+            "weightPct": 15.3,
             "initWeightPct": 6.5,
-            "deltaWeightPct": 8.4,
+            "deltaWeightPct": 8.8,
             "inverted": false,
             "hitRate3mPct": 62.7,
             "currentSignal": -0.48,
@@ -1007,16 +1007,29 @@
             "label": "隔夜美股／費半／TSM 連動",
             "short": "美股連動",
             "desc": "前一夜納指100(^NDX)、費半(^SOX)與台積電ADR(TSM)最新收盤傳導（嚴格防重複計入）",
-            "weightPct": 47.7,
+            "weightPct": 47.5,
             "initWeightPct": 54.8,
-            "deltaWeightPct": -7.1,
+            "deltaWeightPct": -7.3,
             "inverted": false,
             "hitRate3mPct": 65.5,
-            "currentSignal": -1.19,
-            "signalLabel": "偏空"
+            "currentSignal": 0.0,
+            "signalLabel": "中性"
           }
         ],
         "recentLedger": [
+          {
+            "targetDate": "2026-12-30",
+            "baseClose": 5238.44,
+            "predClose": 5191.18,
+            "predPct": -0.9,
+            "predLow": 5057.33,
+            "predHigh": 5325.03,
+            "actualClose": 5177.8,
+            "actualPct": -1.16,
+            "errPct": 0.26,
+            "dirHit": true,
+            "bandHit": true
+          },
           {
             "targetDate": "2026-12-29",
             "baseClose": 5139.09,
@@ -1198,31 +1211,18 @@
             "errPct": 1.11,
             "dirHit": true,
             "bandHit": true
-          },
-          {
-            "targetDate": "2026-12-08",
-            "baseClose": 5223.94,
-            "predClose": 5085.36,
-            "predPct": -2.65,
-            "predLow": 4868.5,
-            "predHigh": 5302.23,
-            "actualClose": 5328.41,
-            "actualPct": 2.0,
-            "errPct": -4.56,
-            "dirHit": false,
-            "bandHit": false
           }
         ],
         "liveRecord": {
-          "samples": 5,
+          "samples": 6,
           "pending": 1,
           "since": "2026-12-22",
-          "dirHits": 2,
-          "dirHitPct": 40.0,
+          "dirHits": 3,
+          "dirHitPct": 50.0,
           "bandHitPct": 100.0,
           "dirHitCi95": [
-            11.8,
-            76.9
+            18.8,
+            81.2
           ]
         }
       }
@@ -1230,86 +1230,86 @@
   },
   "marketHeadlines": [
     {
-      "title": "爆紅台股、ETF出爐！「這1檔」掛牌半年就狠甩0050奪冠",
+      "title": "8年砸2000萬包養還是投資0050？葉育碩換算嚇一跳「差711萬」：資產上看2631萬",
       "source": "Yahoo股市",
-      "url": "https://news.google.com/rss/articles/CBMitgJBVV95cUxNZmRsbFE0SWFPbkJ4U1VmZkpBT2ppdXoyYmQ5SmNBQzVPRXA2TWswRFIwNGloVTFCNVJrR1lMOW5mcmFrNHk2VG9fQUlONWJBRmllUjZ5LV96cXhnS1FQN3N2cW1iOW9QUlJaNVlNVS1uS1dQLVV6QktFN2hmcVVIRUx4Ym8yZUREdUFBN2V6bzhXTENjQkZENUdDV09QZy1kMkRDWC1JU21XYVJjeGo2RjF6UGxVNDFaMzNJWHpLaGlTbGtlWDV0eDFYbjBHVjFXeG9Gd3R5YVlBWGNyREF6eVlPN1pjQUR5dEtnUmpvclhWQXV1ZGFPNjhMcnFRbGh5NEhDMXFxSDdESmdlazE3NXpYNUZGd1VSdU1GMUUybzE1M2RjNVE4TEtubDUxaDA2bzZ0UlFR?oc=5",
-      "age": "剛剛",
-      "pubTs": 1798609833
+      "url": "https://news.google.com/rss/articles/CBMiigNBVV95cUxQSmhReEJLM3BtZHloTU5fUGpib3dQU0g1YU9qeWRGTWdrRUhCeTlOWmRlMkZlZFZvV3RlX0RrWGRvQ3lBQ0lnTGtsd2dJNjJURldGZklZS0liTVRfOWhqanRiWHdrSnFxZXRQVTRpMTFjUUFfWmhIYTFZNzlnTzFPSG9lc2lWZ0dQTlNwMXBMUW9wUUp1QmExbmhXd0g1Zkt1YVU5eWhLaFZYNURNWTV1TUlzaHJENWw0U0xya3R0V1Ayb3IyR09GdzY4eEZHdjd1TEVldDRXVjNjam5LQmFtNHlZTVVDdnVzS1lwOEpnVnV3WDRqRTBOQTdtWXc4ZC1ZOGVqbWxLRU0wemtnVndKTzJLZnBZRDR0ekppSVk5VlZ0LVo3OEdWOGc1X3RoX1pTU012Xy1MNlNFc0J6TERzd3NzNzVuaXdwazFyejl5Skw2dDRiRkVWd2tjeHZkc0dydXdLXzNQbHNweVNUdVRWa2RacTg1bFU1ZjU2NkN4UUN1djlYSmRmQWRn?oc=5",
+      "age": "19分鐘前",
+      "pubTs": 1798614300
     },
     {
-      "title": "年度熱門台股榜出爐！台積電5連霸 唯一非電子股竟是它、3檔主動ETF殺進榜",
+      "title": "Google TPU轉向對外租賃 分析師點名聯發科、博通成最大贏家",
       "source": "Yahoo股市",
-      "url": "https://news.google.com/rss/articles/CBMitwNBVV95cUxPNnZwSkx1ZEVXTXpqUjdRUlBJYTYzbVVKdGlVSFNQRm5wVXc4Y1VfVjdjQVdlaHFKUDlUbDJFc3FEczg2UXRNcDBTXzAtZzEzWTVROEd2dDFJX3NoUll3d0F0OHdEQzZ3QlVtQUVYeUtJUXNxQ0xjb05iY1RjeWpjSVZjcDFTaVRmcTFJalJIYmpvdWJHanptUU9YeGpPZmdfUG9jcy0wTFIyTjhsSkhxangwUzJnRzVweWVPVXFuNjNZd1ZoclFySmtuOU5DMVNkSm54WTNBeGNIdU1ReWtodEw5QjRDR3RCbW9Ca09tZnh2WWlVWnI2cHV2OGdHQkp3OXQ3OWg4c2poU1VLZ1ppRTRTZ2E5X2VrcmNGS01HMy1Sdnd0SVVUaEIwVmRnRzktUnozTjZRby1JdHZqa1pZMGVHZjZheGw3X1lMWncxSUNlSUJRZ2hnZVo4SC0zZW82Q3dpSDRLa0tMelZZTkN4MnFjU0M1eHByMTd4TW1IRlpJbklnWHBUVkpjVWhXOU9TT2NLd3dwZUJTUkxYZERJQmE3T29iWl9FZTBuNnhnalVyUExOSVJN?oc=5",
-      "age": "26分鐘前",
-      "pubTs": 1798608375
+      "url": "https://news.google.com/rss/articles/CBMi5wJBVV95cUxOYVo5S2F4RENFSzR2U0VWQ2lUR2RWYnVreERLN1FESXBYQ1gtVnpyM3k5YzVWNTRPc3NWcUFRX3FnbEpuZ2lKV3c2c0UxNV91XzJJSXF6WnFGcW1LSTE1ejM0VmQ5ZEE0MElxTjdKSXRfR3ZKc2UxQ3cyS0ROakhSSXhSMlJDQ3FMdmZwdXQ1TnJoOVYxWmFuYjhmS1FHUkdILXBXNERjTDJMU3lPT0V5T21aRmJmNUxqMGpBZWxmTmNUUWxBN215MUk2T29Pc2lKV1E1blZid0tPaWNZV2JYVGs2c3N6dUlMNFBHRTBEc0xMaFNKcE9KQmhTeW14X25VMFNqcVFEcFJxSU5Tb1B5MEZCX2pDSXlLWVlheGtzVUdOU3NlNko3SXdGZXMwNzJMYXZjS240WlphMEpaMVhKUlN1NXc2WnJ5YngzVmFQOVMwQnpnUEswek9IeDJ1ejRSRHdQS0M4Zw?oc=5",
+      "age": "45分鐘前",
+      "pubTs": 1798612722
     },
     {
-      "title": "擔心中國攻台影響半導體供應！美機構示警「台積電斷鏈」可怕後果",
+      "title": "存0050不必盯盤上課！他不解一堆人花錢學選股 網曝背後心態",
       "source": "Yahoo股市",
-      "url": "https://news.google.com/rss/articles/CBMiowNBVV95cUxNNmhJcnVxX0s2UWFEYVItTXByTnUxektqS1gyekZKRk9zWVN4TkdmTjJYWnFPc0Z4YUJnZ21WMjBBQV9OakR1eEdEcFJOVjM4U29pLTBWM1RPMzhoWHd1RkJjRk85WHo5ZXFBaUpQeGZxWkllMGtSZFFPcDhETXRmcW1QMGN0aVZCZW1vUFZkQXlXcTlkTHo4NzdKSnpraHQxanE5ZHU4UVdQdVZsN0xhazl6TzBwcDV5WHpVa2FyUXd5VlJhbXYzeTRUVkc3WHdKa0FfTko1UDExdHFlM21PM04ycEtLeXRfVFZ4QjRqYlE4TWp0aXZhM2gzbGx4cUtvQ2RScmFOVjdKWXI1X2JXZkdRRVYyS2M1ZHBzRzdZVlNQLUJJQnVpZHhJa2ctRXVwclFxOWc2WUQyUU9LOUZXN3EwNzM5cEFUdTh0ZHRaZWJKa0pheGN1V2NkckZuMXdWclJLRVFGbnpuUWNCRnp1UDNoVWVZeVY5dUQtVk9DSGRUYW9ielJ4NnREUWYtMk83MVNEY2xrNlREZTZFdHhaVjVXdw?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMi-AJBVV95cUxOcm5tTTR1ZlNIT012S2tWb2NVVzhuaDVJR0E5WnR4dy0tVkJVSE5zdFhPUVIxRExMM3BtaDdsaGxJb05jZ3NRV1dveTZ3ZlBfa3pyaWdWeWd6c3ZoS0lNbVdSbHpCdjF5VDA0aDlCMWw2ZjVZZm5mb2ZaeUhxQ2JzYmRJenViYjg2R2xnYk1vZ2l3MHkyTFZLdjF1bUtBSU45ZU1lZ1g3TXk1azJvai04ZWt3YkI4Q0xRMWFpLTNubUcwZ3E2VElpN3NEZzJRUEJENlZxSHlOMS1ZV1oxeld2UTE2dTFYbE90Zm1ucWljTGFIV2F0ODRyYjhPR3duS0dqc0Z1LU1lczhwcUhrZlJVNjhOOGhfODFuRUh0R2l5dE5wZS1EUWFiTzg0TjdHZE5pV0VzVTctRU1tMEhuSDFfaHM4LWJ5cHV6djVwSF9TUUMyeVFPTjVIeVF1VXhwU29wVDB4Y3huSU1EQm1ZYVdfQlZmZTV6b3Ex?oc=5",
+      "age": "49分鐘前",
+      "pubTs": 1798612500
+    },
+    {
+      "title": "0050、006208被超車！他見「這檔」含息績效更亮眼 網：不需配息就選它",
+      "source": "Yahoo股市",
+      "url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxNT2RoNmtZMjJBekp6eGRnNEpFTmxIT21SY0Z2MGxyd1dhR1diSzk1Y0ZDYXdEYklHX0Y1TDgxdjB2bHk3UXFURUUzdzhQNnU4S3k1ZTNIeWE5VUlwTnFOX000N3RKYnFUaXE0QV9STHhxQ18wM1FuSzd5MV80SC11dEN3MTJPME1rcmp2MWZCcnpRb1JUXy0tNGdDN3FJYXhCZEx2bFM0NW1meUEzRUVqQjZGMzBxZC1ja1c1eEZpdF9XdnBaZWNMU0Y1U1VQazQ3LU1NRG1iUFpMbGhKdGJfajNMa0tHaG1iS2VtWlhSUUdPQ1UtWlNveklVb2VubV9sOVI1N2pDQzd6YTJRY0JxaEZINHhpdw?oc=5",
       "age": "1小時前",
-      "pubTs": 1798605821
+      "pubTs": 1798611713
     },
     {
-      "title": "台股封關前量縮震盪！台積電、聯發科、欣興、穩懋…哪些能抱股過年？老手盤點10檔目標價一表看",
+      "title": "台股開低走高！尾盤狂拉逾300點 終場重返39K、台積電漲35元 - 頭條新聞",
+      "source": "MoneyDJ理財網",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxObHJGNE5KaHMtOTV3OGFVMUxicG1aTWFwWnpzd0lHOWlDTGw5U2NvOGR5X3hvV1RKUC1yM09FMTV3WUNrUUdoTGs4M0p2SjBRcmVQWTBlRktSdGpEUnNBajNQX3VhUEZXYlBLUVdZMDdQaXZfTUJoUWhJaW5YUElKOXdnOVY4UnZhUDhHa24wMnV6QQ?oc=5",
+      "age": "1小時前",
+      "pubTs": 1798611480
+    },
+    {
+      "title": "現在的台積電就像當年的南亞！杜金龍翻出38年前走勢示警：2027年台股再創新高，AI股卻可能解不了套？",
       "source": "今周刊",
-      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNRlBQSndzMFRsVnVxU1ZrbEU2ZWV6SWw5NUdWVTRTWGdFWVpGTDRvbEozZmpfQVVKbHE2NHVvakVoS1dvRFUwZDBaZ3dWbHpCMnJvUnppS0NBSVVCcnFuNnNRTzU5Z3pxMzBWZmtxdXlPdlZlaWNQSEpPck9wWDRSMA?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPSDlNTnRhUGpMLVVTT0tvSmk2Mnd5Tk9BMUd4dzNUTlBHZjNzWFV1QVlFT3JLbmhiY3JhenZCTWVGdVRYTGVrbUh6a0d0LVBPQkRXU3JFbElkY1NfTkxrSGNZMEZ5SWxMTUlVX3VaNi1qSHVlS2Rzd0hRV3hEeVk3Zw?oc=5",
       "age": "1小時前",
-      "pubTs": 1798603320
+      "pubTs": 1798610820
     },
     {
-      "title": "台股今年最大韭菜？皇翔賣聯發科慘賠近1億、國巨又爆4億潛在虧損",
-      "source": "Yahoo股市",
-      "url": "https://news.google.com/rss/articles/CBMipANBVV95cUxNejFVaFFXWFlOZEN2QVlCYXFxUDNsa0lwbjhBck1LUTVoNTdOMmRQY25EYXd0SndROHpCZkRCdE0tV3BCNEU1QTZUUmdqdU5aX0I4UW9jcE5wXy1nSEVZLVA0QVNrMGtzQjFvR3ZSM096VUdWdm94M2JXdjFNcUh2Y1RpZWN6cmZoV1lsWS1RZDFPS0ROOVpRM1htSmwzazBsQmlRNHdVSElDeGpIbVZzazF1bWdtdjIxOS15SjNjWkdReGxxUnAtekRJelA5S0Z5MVVqWkNlNW5OOVFjNFNYYTE3WXhxWENFLV95RHpLNGVGa2dQUV9mVXYwYkphZmxxblZBT09tSkc2b3VwSTd4cTZzM1VTOGVwRFczUVpPVmhobGZIWU8yQjNWN3p6M1BmaXdhRFNPdDhMelJWcmtoU1BKcDM1ZWJ6OGFlRnNvemJ2RjlrNFFFSUg4enFJX0dsTlFveEwxalJUOGJ0bm5mUHV1NVRkalJscnhDU283R1BhdjBlQTZHQWR2NWtIdVZxUnBrb1J3QXJXYVhJSXM5bGVMLUM?oc=5",
+      "title": "三星本季重挫34%、SK海力士創18年最慘！KOSPI跌25%全球墊底 台股居次",
+      "source": "鉅亨網",
+      "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1CdWtBdmVCZTBrR3ZRVzZaeVo4d0h5VzM0OVNCMUZBQTFmOGxKMW14UUF5bHdKTHNjcDFacEU5WGsxd3Y4SmpwQmI2MGlBZ0k?oc=5",
       "age": "1小時前",
-      "pubTs": 1798603078
+      "pubTs": 1798610560
     },
     {
-      "title": "台股又V轉！台積電、聯發科等權值股點火 指數翻紅漲近百點",
-      "source": "自由財經",
-      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFA5SkI4LWhuaVRFMzdaNmJiQ2E0SWZnS2R6clowVzJSUngtQU5fYjVVX19sVncwbjMwS3ZzeTdRTW1mc2JSQXlweGs5MG5lZzlVc1U5NjlhazVnVldZcXRr0gFkQVVfeXFMTWg3bnVLNExLRnVxeGhsM2diQVAyLWtFWTBpRUc1R09ya2VfTWkwNUlnYl9WLWxsazNDN1JFQUxQNkcxSm1tcTl6Uk9aTHJvOEMxRllDa1pXWHhkY0FPdFo5MVlScw?oc=5",
-      "age": "2小時前",
-      "pubTs": 1798602120
-    },
-    {
-      "title": "Yahoo股市公布 2026 年度「十大熱門台股榜」、「五大熱門 ETF 榜」",
+      "title": "台積電能重新站穩2200元？12月營收下週「這天」開獎 內行曝1條件才是拉股價關鍵",
       "source": "Yahoo股市",
-      "url": "https://news.google.com/rss/articles/CBMihANBVV95cUxNcHN4LWpHUWdZNGFxQWVXQlQwQWF2Yk1tYzRsZHlSREVNdHYzcTNjS2Z2V05KNmc3ZWx2emdZbUxWbXlYVldwWTUwa0lhcko1eUR2dHk4RFpZUlNKWEg0czh5b3NlTkIyNzYyWjhHSVFYWDNUZjlDdDJHT1Z3ZE9qZWxzdDJIWEcwZ3ZUd0JLejFpclZicFdyY1hkNnZDQnFaUTU3Y0ZhN2VKNTB5RWJXTllfNjdscmRkcGJ4SGpGZlZFLUpFMTZicmtLSzZPWVVCUjc4RlFEVllOZXV4VGVPZVREeWxYVFItM2dFY2tMNUoxekZkdEQ2YW9FMVZhU1BkTURrTkxVaGlKNkdDRWNNcVdwZUNXMTRaRFRLVDBYSG5HZjlzc3BqaTVvN0hpekljVEcxT2V5ckZRVmE5N3FqcGhweXlBYkdRTnlESzRUOWR5aDd1V0UyUlJzN2RIRS1ydW1sSk8teUdyVzhRM2dYckp4Mmtfd3FDX1NjZnZZY2Nudmpx?oc=5",
-      "age": "2小時前",
-      "pubTs": 1798602092
-    },
-    {
-      "title": "焦點股》精材：外資連日力挺 漲近半根停板",
-      "source": "自由財經",
-      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBnVkFRcHdRTDlLVHBTLUdEZnE4a2hEbV9yN1paQ0tzanVoOWlmNWxoN3RaOUZweHIxSDNoemdxbnFYQ0RQYVAtTV9ETUNiMEpYOW9HOXNGU0IyeWNyNWlz?oc=5",
-      "age": "2小時前",
-      "pubTs": 1798601416
+      "url": "https://news.google.com/rss/articles/CBMi0gNBVV95cUxQUS16Y0ZBTW92QlNWWHBsMXdBQXMwbFZZV0UyMzhGMmtrbHRGYjhjaEZQemxoZ21lZEpTOEtKUVFaeFNyd21FamJncTl3eEJhZHBZOFFwTWpHS1lYTFVvV3F0RnpQMWF0QmphQXljVVpsTjZkV20zUXJSUk1jOWxHb1FDM3ZHRk5NdUJXZU5vTHotMmc3NkNrelR6SjBYYjB2RHJJQWx4QThHalM4ZUJNSDZFWE1BREVBZHVXQk90RDEzbUFrX0tSNXV6YkJSYWVQTENpdTFlNnRRVXY2SkxQd0FrdEdmY1h3bXluYlZFYUdXaHBqb09ZOFNreDVOSDR2aDg0SXJURTM2VFg2bWdlTE5vV2twNFkzZTBRMzdvT0RlNmRzWkJVYWJVVlNCdDhQQ29jNEk5RkcyTmxyek9KSU5jaXJ1Ni1VWDNMYU94b3BlN21zS1VCR0ZxSzlEQ2plaldoZW1oc2t5aVR1Tzd0eXJ6cDRHcFQ4UUFtVllfZjR4ajZrNjJzQ3I0UzczSXJKVEJjNWJ2bjM0eXFaNlpILU9xc2hwSU5qQ2dSWG4yZTNlazF0Q0lub1ZKZFpLOU1wTWtlUFFmU3VETmROSHRrdjVR?oc=5",
+      "age": "1小時前",
+      "pubTs": 1798609725
     }
   ],
   "stocks": {
     "2330.TW": {
       "headlines": [
         {
+          "title": "台積電尾盤發動了！台股收漲301點 站回39K",
+          "summary": "",
+          "source": "Yahoo股市",
+          "url": "https://news.google.com/rss/articles/CBMimgJBVV95cUxPRmdNT1FsQU9yMVFLOElzNVItS1JXaVRyZGpWUjhxSGZNM3JBZ29fT19nUlNYTkxENTFROWJaVEhlaHBteHlINVNVbGpMelZwdXM0eDY5MTdiYXZ0cFJncXpRUEIwNndLYUg2LXNWRDIxVDU1RVRVUjZRQmdGNlI1eTVNbEJmN1l4b2VtQnFIblh2M2U2RjhMZmI0LUQyZzhFcVNaUlI5VWNKbjlVbkpBYzhhUnVZZVd0aUhrTnpyajZlSEhRUHJJdDZsVS1mTVk2RWJCQVk2Mi01aHlHcU8ybW5hdUxEV045a1dxdmZQM1lhWjluSFBQcmR0MGNMNVd6MTkwbk1IeE9nWnljX2xIZURra0ZVaFl6Z3c?oc=5",
+          "age": "1小時前",
+          "within6h": true
+        },
+        {
+          "title": "現在的台積電就像當年的南亞！杜金龍翻出38年前走勢示警：2027年台股再創新高，AI股卻可能解不了套？",
+          "summary": "",
+          "source": "今周刊",
+          "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPSDlNTnRhUGpMLVVTT0tvSmk2Mnd5Tk9BMUd4dzNUTlBHZjNzWFV1QVlFT3JLbmhiY3JhenZCTWVGdVRYTGVrbUh6a0d0LVBPQkRXU3JFbElkY1NfTkxrSGNZMEZ5SWxMTUlVX3VaNi1qSHVlS2Rzd0hRV3hEeVk3Zw?oc=5",
+          "age": "1小時前",
+          "within6h": true
+        },
+        {
           "title": "台積電能重新站穩2200元？12月營收下週「這天」開獎 內行曝1條件才是拉股價關鍵",
           "summary": "",
           "source": "Yahoo股市",
           "url": "https://news.google.com/rss/articles/CBMi0gNBVV95cUxQUS16Y0ZBTW92QlNWWHBsMXdBQXMwbFZZV0UyMzhGMmtrbHRGYjhjaEZQemxoZ21lZEpTOEtKUVFaeFNyd21FamJncTl3eEJhZHBZOFFwTWpHS1lYTFVvV3F0RnpQMWF0QmphQXljVVpsTjZkV20zUXJSUk1jOWxHb1FDM3ZHRk5NdUJXZU5vTHotMmc3NkNrelR6SjBYYjB2RHJJQWx4QThHalM4ZUJNSDZFWE1BREVBZHVXQk90RDEzbUFrX0tSNXV6YkJSYWVQTENpdTFlNnRRVXY2SkxQd0FrdEdmY1h3bXluYlZFYUdXaHBqb09ZOFNreDVOSDR2aDg0SXJURTM2VFg2bWdlTE5vV2twNFkzZTBRMzdvT0RlNmRzWkJVYWJVVlNCdDhQQ29jNEk5RkcyTmxyek9KSU5jaXJ1Ni1VWDNMYU94b3BlN21zS1VCR0ZxSzlEQ2plaldoZW1oc2t5aVR1Tzd0eXJ6cDRHcFQ4UUFtVllfZjR4ajZrNjJzQ3I0UzczSXJKVEJjNWJ2bjM0eXFaNlpILU9xc2hwSU5qQ2dSWG4yZTNlazF0Q0lub1ZKZFpLOU1wTWtlUFFmU3VETmROSHRrdjVR?oc=5",
-          "age": "剛剛",
-          "within6h": true
-        },
-        {
-          "title": "年度熱門台股榜出爐！台積電5連霸 唯一非電子股竟是它、3檔主動ETF殺進榜",
-          "summary": "",
-          "source": "Yahoo股市",
-          "url": "https://news.google.com/rss/articles/CBMitwNBVV95cUxPNnZwSkx1ZEVXTXpqUjdRUlBJYTYzbVVKdGlVSFNQRm5wVXc4Y1VfVjdjQVdlaHFKUDlUbDJFc3FEczg2UXRNcDBTXzAtZzEzWTVROEd2dDFJX3NoUll3d0F0OHdEQzZ3QlVtQUVYeUtJUXNxQ0xjb05iY1RjeWpjSVZjcDFTaVRmcTFJalJIYmpvdWJHanptUU9YeGpPZmdfUG9jcy0wTFIyTjhsSkhxangwUzJnRzVweWVPVXFuNjNZd1ZoclFySmtuOU5DMVNkSm54WTNBeGNIdU1ReWtodEw5QjRDR3RCbW9Ca09tZnh2WWlVWnI2cHV2OGdHQkp3OXQ3OWg4c2poU1VLZ1ppRTRTZ2E5X2VrcmNGS01HMy1Sdnd0SVVUaEIwVmRnRzktUnozTjZRby1JdHZqa1pZMGVHZjZheGw3X1lMWncxSUNlSUJRZ2hnZVo4SC0zZW82Q3dpSDRLa0tMelZZTkN4MnFjU0M1eHByMTd4TW1IRlpJbklnWHBUVkpjVWhXOU9TT2NLd3dwZUJTUkxYZERJQmE3T29iWl9FZTBuNnhnalVyUExOSVJN?oc=5",
-          "age": "27分鐘前",
-          "within6h": true
-        },
-        {
-          "title": "擔心中國攻台影響半導體供應！美機構示警「台積電斷鏈」可怕後果",
-          "summary": "",
-          "source": "Yahoo股市",
-          "url": "https://news.google.com/rss/articles/CBMiowNBVV95cUxNNmhJcnVxX0s2UWFEYVItTXByTnUxektqS1gyekZKRk9zWVN4TkdmTjJYWnFPc0Z4YUJnZ21WMjBBQV9OakR1eEdEcFJOVjM4U29pLTBWM1RPMzhoWHd1RkJjRk85WHo5ZXFBaUpQeGZxWkllMGtSZFFPcDhETXRmcW1QMGN0aVZCZW1vUFZkQXlXcTlkTHo4NzdKSnpraHQxanE5ZHU4UVdQdVZsN0xhazl6TzBwcDV5WHpVa2FyUXd5VlJhbXYzeTRUVkc3WHdKa0FfTko1UDExdHFlM21PM04ycEtLeXRfVFZ4QjRqYlE4TWp0aXZhM2gzbGx4cUtvQ2RScmFOVjdKWXI1X2JXZkdRRVYyS2M1ZHBzRzdZVlNQLUJJQnVpZHhJa2ctRXVwclFxOWc2WUQyUU9LOUZXN3EwNzM5cEFUdTh0ZHRaZWJKa0pheGN1V2NkckZuMXdWclJLRVFGbnpuUWNCRnp1UDNoVWVZeVY5dUQtVk9DSGRUYW9ielJ4NnREUWYtMk83MVNEY2xrNlREZTZFdHhaVjVXdw?oc=5",
           "age": "1小時前",
           "within6h": true
         }
@@ -1347,11 +1347,19 @@
     "2454.TW": {
       "headlines": [
         {
+          "title": "Google TPU轉向對外租賃 分析師點名聯發科、博通成最大贏家",
+          "summary": "",
+          "source": "Yahoo股市",
+          "url": "https://news.google.com/rss/articles/CBMi5wJBVV95cUxOYVo5S2F4RENFSzR2U0VWQ2lUR2RWYnVreERLN1FESXBYQ1gtVnpyM3k5YzVWNTRPc3NWcUFRX3FnbEpuZ2lKV3c2c0UxNV91XzJJSXF6WnFGcW1LSTE1ejM0VmQ5ZEE0MElxTjdKSXRfR3ZKc2UxQ3cyS0ROakhSSXhSMlJDQ3FMdmZwdXQ1TnJoOVYxWmFuYjhmS1FHUkdILXBXNERjTDJMU3lPT0V5T21aRmJmNUxqMGpBZWxmTmNUUWxBN215MUk2T29Pc2lKV1E1blZid0tPaWNZV2JYVGs2c3N6dUlMNFBHRTBEc0xMaFNKcE9KQmhTeW14X25VMFNqcVFEcFJxSU5Tb1B5MEZCX2pDSXlLWVlheGtzVUdOU3NlNko3SXdGZXMwNzJMYXZjS240WlphMEpaMVhKUlN1NXc2WnJ5YngzVmFQOVMwQnpnUEswek9IeDJ1ejRSRHdQS0M4Zw?oc=5",
+          "age": "45分鐘前",
+          "within6h": true
+        },
+        {
           "title": "台股封關前量縮震盪！台積電、聯發科、欣興、穩懋…哪些能抱股過年？老手盤點10檔目標價一表看",
           "summary": "",
           "source": "今周刊",
           "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNRlBQSndzMFRsVnVxU1ZrbEU2ZWV6SWw5NUdWVTRTWGdFWVpGTDRvbEozZmpfQVVKbHE2NHVvakVoS1dvRFUwZDBaZ3dWbHpCMnJvUnppS0NBSVVCcnFuNnNRTzU5Z3pxMzBWZmtxdXlPdlZlaWNQSEpPck9wWDRSMA?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
@@ -1359,15 +1367,7 @@
           "summary": "",
           "source": "Yahoo股市",
           "url": "https://news.google.com/rss/articles/CBMipANBVV95cUxNejFVaFFXWFlOZEN2QVlCYXFxUDNsa0lwbjhBck1LUTVoNTdOMmRQY25EYXd0SndROHpCZkRCdE0tV3BCNEU1QTZUUmdqdU5aX0I4UW9jcE5wXy1nSEVZLVA0QVNrMGtzQjFvR3ZSM096VUdWdm94M2JXdjFNcUh2Y1RpZWN6cmZoV1lsWS1RZDFPS0ROOVpRM1htSmwzazBsQmlRNHdVSElDeGpIbVZzazF1bWdtdjIxOS15SjNjWkdReGxxUnAtekRJelA5S0Z5MVVqWkNlNW5OOVFjNFNYYTE3WXhxWENFLV95RHpLNGVGa2dQUV9mVXYwYkphZmxxblZBT09tSkc2b3VwSTd4cTZzM1VTOGVwRFczUVpPVmhobGZIWU8yQjNWN3p6M1BmaXdhRFNPdDhMelJWcmtoU1BKcDM1ZWJ6OGFlRnNvemJ2RjlrNFFFSUg4enFJX0dsTlFveEwxalJUOGJ0bm5mUHV1NVRkalJscnhDU283R1BhdjBlQTZHQWR2NWtIdVZxUnBrb1J3QXJXYVhJSXM5bGVMLUM?oc=5",
-          "age": "1小時前",
-          "within6h": true
-        },
-        {
-          "title": "台股又V轉！台積電、聯發科等權值股點火 指數翻紅漲近百點",
-          "summary": "",
-          "source": "自由財經",
-          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFA5SkI4LWhuaVRFMzdaNmJiQ2E0SWZnS2R6clowVzJSUngtQU5fYjVVX19sVncwbjMwS3ZzeTdRTW1mc2JSQXlweGs5MG5lZzlVc1U5NjlhazVnVldZcXRr0gFkQVVfeXFMTWg3bnVLNExLRnVxeGhsM2diQVAyLWtFWTBpRUc1R09ya2VfTWkwNUlnYl9WLWxsazNDN1JFQUxQNkcxSm1tcTl6Uk9aTHJvOEMxRllDa1pXWHhkY0FPdFo5MVlScw?oc=5",
-          "age": "2小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
@@ -1404,27 +1404,27 @@
     "2317.TW": {
       "headlines": [
         {
-          "title": "鈣鈦礦是什麼？AI資料中心搬上太空，電從哪來？繞行地球331圈效率沒掉，鴻海、新加坡太空新創分享電池新商機",
+          "title": "鴻海新加坡子公司增資越南電動車零件廠 投入3.7億美元、持股維持100%",
           "summary": "",
-          "source": "今周刊",
-          "url": "https://news.google.com/rss/articles/CBMixwVBVV95cUxNOF9Fci1YUFA5bl9MTWVFbFZJMHRmMXJ1bHNTV1VmWEl1M1VGdXo0Q2psVFYtVG1UNXplWklmMWtNTkJvbGtIMGIyeUgxTkxKZ0ExQlJfVm5CWVJlSm1uc1pjMUJYWlVhTEhJSGhIWU9lVGNCcDNSYXhFRGRJdGZIVUlNYXVHXzZPVXgwbnNMM1U4NFpsUU9tNEJrMGZFSWVtaTNSdWI2MlVOQUZuOUdkbmlrbmxMZ1pIc2MwdWVaV2c0WXhoaFdNZVBTWEM1SjczSkdVLWlkbnJqd2lBWHVHbGdpemw0bFhtXzdKSnVCTEhVZ1Y4c2N1Tk5sRXAxY0djVUhqYzYyLU0zblBMNEhxcktiY3pUT05XdFY2OGtaZklfaGg4ak93NzhyRUNsVWN6aDFKOVNrcFAySnJxWHdwaTF0X1FfQTJlQVBaSjVTNFBzWmtCZGRyYVpSZzE3MG40WGt4QVRCTFBRWGk5cWJsbjZLOV9aVFYyUC0wRmQtVTUwLXgxU084WUVvZ1hMLVdOSE5Qa2NZaHVHTVVmUnBMNExBV0NxejV2TG04RmdLVVgxZEJpbVZCTWdEWkVITlVfVXAxS2JncDVjMVZncDlPdGVDN3NqQ0ZwRUpSbzdPck4ybl9MUW94dlZJT0RJTVBzdFAtNUJnYnJ5Q2hJQ1hIN2gySWlWQ3BacWxXUEV3REhWcG40TVFLV05ibmYwRnQtZndXcGptZnptTjNRZXlVY2lPOEEzUEx6MEhMSHFaWFpxTmc4SFFheG1HeHh5MUVvTWtpYUdvSkNWUzlscGZ2OGdXeE1rZ2hxVW1RSlFXNl9XdlU3SjJUd1BLNkV3ZjUxa1JUZDgyRmVkS1R2dTZMUExZN2RjZjZFRzFVUHE3LWloak1sWk52dV9RejdldXFZbHhLbW94Z2p6N2xrZUpzbFZtck80Mm8?oc=5",
-          "age": "4小時前",
+          "source": "鉅聞天下",
+          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5wYnIzR2FyV3ZXRXFxTHNWSDZ2WnI0M3BFRDJibURxNEZZU2JyQkdoM0lXdGZ3X3dnRWM0SlVPVklPSy1VNndaX25ObUVaVllkc3lVZDdhd29yaTFoRkE?oc=5",
+          "age": "58分鐘前",
           "within6h": true
         },
         {
-          "title": "鴻海股價224.5元跌1.97%！法人喊2027年EPS24.11元目標290元，封關前是買點嗎？",
+          "title": "超微2029年超車英特爾 Arm伺服器稱王、鴻海廣達吃單受惠",
           "summary": "",
-          "source": "vocus.cc",
-          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBqRzVpNHhxNzRxNjZOR3dQQVpQNkl2cHdjNG90MERhak5pUm80dEZsUHdhQ1NKLS1CS05aSWFxN2pqaGYzVTF0U3l4ZzI5UFJaQ29KTzJpQ1M0OTBoa1HSAWNBVV95cUxNZ2NkRG51bzVHM05vYmVvYWdFYkVHZXB5eTFhdUZobmRxc3p6R3p1Y3NYR0tHeHVpM3JuQV8yZC1pdXBEOUgtU29PN0FJWWJxaFJmaE9wUTYwWmppS1JqcHR2bE0?oc=5",
+          "source": "緯來新聞網",
+          "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOb25Pd0Q4YjdHQ2g3YkViNjYyTWZ3N2hhTTJNWVU3STNHNDFEYjh4cnF0SlVhdEMtT1lLSW1lVlJhMEFnVUxXSTdwT0h4SEd1TldpSk8tclFfR1ZnTXRyMl90dno5YzFpNVRSOVNfTVJVT1RTaDNhd3lrdDZab2Z5Z3NramRxUQ?oc=5",
           "age": "1小時前",
           "within6h": true
         },
         {
-          "title": "00929 換股 16 進 16 出！台積電重返、鴻海、聯電剔除，12 月配息 0.38 元與成分股一次看",
+          "title": "鈣鈦礦是什麼？AI資料中心搬上太空，電從哪來？繞行地球331圈效率沒掉，鴻海、新加坡太空新創分享電池新商機",
           "summary": "",
-          "source": "經理人",
-          "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFAtVXhBNlM5czB4WFprMTN4TmRoSnFhcXlaZzFpLUhQVmtfeXZQYUZfakFBV2RDZVBOclZxM2xEaDdYdXhsS1hvQ0dQUDRaVGVZX2lJblNoWmp3M2ZBdnhESA?oc=5",
-          "age": "2小時前",
+          "source": "Yahoo新聞",
+          "url": "https://news.google.com/rss/articles/CBMiuwNBVV95cUxNZTZMeWJMQ0VaWEhpNFNGb1FVeTg1YXVBbVRGd1RuekRWTkVQNlVJUTN0eDBCdW1Rc3hfaFVOZVVxNndmc2dBemU0dkhvRzdQaDJnMFJtMDRveHdhdzk4eExTcTlvOWp5R0VnQ1FxVXBxRUF4QzNmeXM5Q01YSGRlZVBjVDhPYnJsbFhfTUNXcFBvU0pIdE5wVmJxSjFJNWR1R3BtamdtRjhyeTFJOWpETHlZMFlrczlYUmdWcWZvVDZqaWJ5U21fYU5Ca1V5QzRaVmlwTkk4bVFwUGV3WDNmQnVZS2NZemZuR3E4UVRaVFJwdW05LWxFUmk5Rk5EM2ZBZkgzYURpOUhGV19tN1ptY01TTXBsbmwyQkhfZlpzVXVtZkczczdNZHBDLWNEUzJpSUstU3RfTzFkbU5wSWRnd0tXUEFGdW5tMWcyRnY3ODNvTGNsaEgyakZyVGU2OWlJZkUwY0hsejFTV1hCWU1TUkg2M3lhRHA4WVZSMUotV1h6QnU4YWNyTjRWbUpULU9fdkpNVVNPam44cGtBSDNkUElIRGQ5YTllQ3VqUDdKZndWMTZvdFFlSlp4aw?oc=5",
+          "age": "1小時前",
           "within6h": true
         }
       ],
@@ -1463,9 +1463,17 @@
         {
           "title": "研調：廣達持續受惠美系雲端客戶釋單 估明年占比達20.5%",
           "summary": "",
-          "source": "鉅亨網",
-          "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE5LTUFhYTBIYWlBaVdOLWJMcEFWWGJ1NnUzczhIQ0dIb0RFOEdzNHByVkpDNHUwRFl2S3NTTzQ2LUZjTDVrZEJUN0FVUQ?oc=5",
+          "source": "Yahoo股市",
+          "url": "https://news.google.com/rss/articles/CBMi6wJBVV95cUxNT05uSFJqbGY3dkN0TjhwajF3SmRyNktKNENyQzlOUi12ZkkzRzlCV2RMUW1qSmdkVFFMLURYM1VyVWFiaXFrMlJsRjB6aVhhNTNFWDYzaENONEdQNGlxR3JER252X0hudWRwR0hGVGFEVFR1TXRmVXRibnN3Ym04N3RCUjRNZlFJQ19ZbGlDMzlpOEFDNzVXcUcxVlJvcG5vLTlna3FFNVlyMXNuNU53dGEybjBBd2dyRTlseHdJYlljbkY1aVZOOFBxR0lVQ2NtNWtCZ3dnWTdjS082ZXhwTDVZcjlYUnJ5YW9jaGVlaFVzeEhUOU94WmNmWHptX3dzQWxKWDRKWkpCQk1XMjRQclR6VWVIX2NwRGlacnV1ajNzYlhMby1fNnhwMGVOOXBoOHc3LUVmbl9uUGpSTEZhN2ljdElyanR5ZjVGbEZSMmNXV3JqVWtKNDFwZlFwMnhra0J2dElkVllJcjg?oc=5",
           "age": "5小時前",
+          "within6h": true
+        },
+        {
+          "title": "超微2029年超車英特爾 Arm伺服器稱王、鴻海廣達吃單受惠",
+          "summary": "",
+          "source": "緯來新聞網",
+          "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOb25Pd0Q4YjdHQ2g3YkViNjYyTWZ3N2hhTTJNWVU3STNHNDFEYjh4cnF0SlVhdEMtT1lLSW1lVlJhMEFnVUxXSTdwT0h4SEd1TldpSk8tclFfR1ZnTXRyMl90dno5YzFpNVRSOVNfTVJVT1RTaDNhd3lrdDZab2Z5Z3NramRxUQ?oc=5",
+          "age": "1小時前",
           "within6h": true
         }
       ],
@@ -1502,11 +1510,19 @@
     "3017.TW": {
       "headlines": [
         {
+          "title": "TCOMAS進軍CES 2027全新水冷、散熱風扇與記憶體熱管理方案亮相",
+          "summary": "",
+          "source": "4Gamers",
+          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOSjFfcUtBa0dYX09fSUNhcjJoUGNyaTEzN245ZFJCTUZoRUxqdkcyUjhjcEp3Ym14MnJ4TTJTQlJKMFVFbVVxZzc5ZVBOZEJqU1RjdkZMVVJXd3NBRjZ0VHl4TjBHQVZhbnZkNVluZnk3QnFXWV9ISmZFMEJ5V0hTa3FwendqSkpSSTZoM0ZTVXVCVG9lQ0pjZ2d3NzRERUk?oc=5",
+          "age": "22分鐘前",
+          "within6h": true
+        },
+        {
           "title": "哪些台股最受ETF青睞？台積電、聯發科領跑 主動也愛奇鋐",
           "summary": "",
           "source": "Newtalk新聞",
           "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE43Wkh4TlhjNWZBbFl0MkJwZkZGNDRPU2VyWXZwbzBuSjI1eEticmg5LUZLNDVrN1VLTmxtR05yc082SWZlTjNabjdZeTVnSGlhUXpTV0puTWNaX0k?oc=5",
-          "age": "2小時前",
+          "age": "4小時前",
           "within6h": true
         }
       ],
@@ -1547,7 +1563,7 @@
           "summary": "",
           "source": "AD HOC NEWS",
           "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPb2NqTUV4S2otd3pVZzJJRDhCd2dab3JaTE1xdjc4NEZVMUZyRVNyYWl3RkU4ZmF5bzc5eVQ2SEdWSThwcndNd05BSDJYVlJuYmwzTEludHUxZFlOTGdlbFhkMVpzc1lXMFhYVS10T3VjdzMyeC1WN0laWnp3MVVwdGZNRGktd1kxY1lRLWtUY0pDSjRmNTRUM3ZfX0sxNUYwMGdHUUdmZTlnRWFqdjF2YUxLQlo3NzFXTDhkRjVCeFRaUDR1?oc=5",
-          "age": "4小時前",
+          "age": "5小時前",
           "within6h": true
         }
       ],
@@ -1584,27 +1600,27 @@
     "0050.TW": {
       "headlines": [
         {
-          "title": "爆紅台股、ETF出爐！「這1檔」掛牌半年就狠甩0050奪冠",
+          "title": "8年砸2000萬包養還是投資0050？葉育碩換算嚇一跳「差711萬」：資產上看2631萬",
           "summary": "",
           "source": "Yahoo股市",
-          "url": "https://news.google.com/rss/articles/CBMitgJBVV95cUxNZmRsbFE0SWFPbkJ4U1VmZkpBT2ppdXoyYmQ5SmNBQzVPRXA2TWswRFIwNGloVTFCNVJrR1lMOW5mcmFrNHk2VG9fQUlONWJBRmllUjZ5LV96cXhnS1FQN3N2cW1iOW9QUlJaNVlNVS1uS1dQLVV6QktFN2hmcVVIRUx4Ym8yZUREdUFBN2V6bzhXTENjQkZENUdDV09QZy1kMkRDWC1JU21XYVJjeGo2RjF6UGxVNDFaMzNJWHpLaGlTbGtlWDV0eDFYbjBHVjFXeG9Gd3R5YVlBWGNyREF6eVlPN1pjQUR5dEtnUmpvclhWQXV1ZGFPNjhMcnFRbGh5NEhDMXFxSDdESmdlazE3NXpYNUZGd1VSdU1GMUUybzE1M2RjNVE4TEtubDUxaDA2bzZ0UlFR?oc=5",
-          "age": "剛剛",
+          "url": "https://news.google.com/rss/articles/CBMiigNBVV95cUxQSmhReEJLM3BtZHloTU5fUGpib3dQU0g1YU9qeWRGTWdrRUhCeTlOWmRlMkZlZFZvV3RlX0RrWGRvQ3lBQ0lnTGtsd2dJNjJURldGZklZS0liTVRfOWhqanRiWHdrSnFxZXRQVTRpMTFjUUFfWmhIYTFZNzlnTzFPSG9lc2lWZ0dQTlNwMXBMUW9wUUp1QmExbmhXd0g1Zkt1YVU5eWhLaFZYNURNWTV1TUlzaHJENWw0U0xya3R0V1Ayb3IyR09GdzY4eEZHdjd1TEVldDRXVjNjam5LQmFtNHlZTVVDdnVzS1lwOEpnVnV3WDRqRTBOQTdtWXc4ZC1ZOGVqbWxLRU0wemtnVndKTzJLZnBZRDR0ekppSVk5VlZ0LVo3OEdWOGc1X3RoX1pTU012Xy1MNlNFc0J6TERzd3NzNzVuaXdwazFyejl5Skw2dDRiRkVWd2tjeHZkc0dydXdLXzNQbHNweVNUdVRWa2RacTg1bFU1ZjU2NkN4UUN1djlYSmRmQWRn?oc=5",
+          "age": "19分鐘前",
           "within6h": true
         },
         {
-          "title": "元大台灣50仍為2026高人氣 這檔黑馬下半年掛牌仍搶下亞軍",
-          "summary": "",
-          "source": "經濟日報",
-          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1CTTVaZkVQUGxZZjdtdXNxMDN4WEk0LWItVG9aQWhHc1lBbS1CX29id2l1MDJZeXpkNkJtU1JHdkNuSTd0OFZxNW1JcEZSd1hSNGU4b01kekVhMy1BZDhkWkZ6V2F2ajBIZEJKUlh3QzQ3MmJtVl8w?oc=5",
-          "age": "43分鐘前",
-          "within6h": true
-        },
-        {
-          "title": "0050規模稱霸、00981A成交稱王！2026 ETF五大冠軍曝光 這檔漲210％",
+          "title": "2027福袋整理包》百元就能抽台積電！7-11祭300萬0050投資金、全家送百萬現金 三大超商大獎一次看",
           "summary": "",
           "source": "工商時報",
-          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFB3SU9FTFBTMGxtcWZob1NCRUM0MnpnY1FueERxOS05WFVleHZhRWpPMXU5dVRISDJlcXg2T3VhYVFibkJfekd5bVl2WHZ4ay1qeVpVcVlTakEzTnJmUE1J?oc=5",
-          "age": "3小時前",
+          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBLWWFZSlRQNlFReXFJVmUzWnFSbWdmOUwxVldLS1JnV1E1eExGaUNtQ3Y4VzNuY0toZVM4bl9nWVNuajdqRDU2U05ab2hVMWFERGZMMUhBT2tzekdKaWJB?oc=5",
+          "age": "31分鐘前",
+          "within6h": true
+        },
+        {
+          "title": "存0050不必盯盤上課！他不解一堆人花錢學選股 網曝背後心態",
+          "summary": "",
+          "source": "Yahoo股市",
+          "url": "https://news.google.com/rss/articles/CBMi-AJBVV95cUxOcm5tTTR1ZlNIT012S2tWb2NVVzhuaDVJR0E5WnR4dy0tVkJVSE5zdFhPUVIxRExMM3BtaDdsaGxJb05jZ3NRV1dveTZ3ZlBfa3pyaWdWeWd6c3ZoS0lNbVdSbHpCdjF5VDA0aDlCMWw2ZjVZZm5mb2ZaeUhxQ2JzYmRJenViYjg2R2xnYk1vZ2l3MHkyTFZLdjF1bUtBSU45ZU1lZ1g3TXk1azJvai04ZWt3YkI4Q0xRMWFpLTNubUcwZ3E2VElpN3NEZzJRUEJENlZxSHlOMS1ZV1oxeld2UTE2dTFYbE90Zm1ucWljTGFIV2F0ODRyYjhPR3duS0dqc0Z1LU1lczhwcUhrZlJVNjhOOGhfODFuRUh0R2l5dE5wZS1EUWFiTzg0TjdHZE5pV0VzVTctRU1tMEhuSDFfaHM4LWJ5cHV6djVwSF9TUUMyeVFPTjVIeVF1VXhwU29wVDB4Y3huSU1EQm1ZYVdfQlZmZTV6b3Ex?oc=5",
+          "age": "49分鐘前",
           "within6h": true
         }
       ],
@@ -1641,27 +1657,27 @@
     "006208.TW": {
       "headlines": [
         {
+          "title": "0050、006208被超車！他見「這檔」含息績效更亮眼 網：不需配息就選它",
+          "summary": "",
+          "source": "Yahoo股市",
+          "url": "https://news.google.com/rss/articles/CBMilgJBVV95cUxNT2RoNmtZMjJBekp6eGRnNEpFTmxIT21SY0Z2MGxyd1dhR1diSzk1Y0ZDYXdEYklHX0Y1TDgxdjB2bHk3UXFURUUzdzhQNnU4S3k1ZTNIeWE5VUlwTnFOX000N3RKYnFUaXE0QV9STHhxQ18wM1FuSzd5MV80SC11dEN3MTJPME1rcmp2MWZCcnpRb1JUXy0tNGdDN3FJYXhCZEx2bFM0NW1meUEzRUVqQjZGMzBxZC1ja1c1eEZpdF9XdnBaZWNMU0Y1U1VQazQ3LU1NRG1iUFpMbGhKdGJfajNMa0tHaG1iS2VtWlhSUUdPQ1UtWlNveklVb2VubV9sOVI1N2pDQzd6YTJRY0JxaEZINHhpdw?oc=5",
+          "age": "1小時前",
+          "within6h": true
+        },
+        {
           "title": "0050規模稱霸、00981A成交稱王！2026 ETF五大冠軍曝光 這檔漲210％",
           "summary": "",
           "source": "工商時報",
           "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFB3SU9FTFBTMGxtcWZob1NCRUM0MnpnY1FueERxOS05WFVleHZhRWpPMXU5dVRISDJlcXg2T3VhYVFibkJfekd5bVl2WHZ4ay1qeVpVcVlTakEzTnJmUE1J?oc=5",
-          "age": "3小時前",
+          "age": "4小時前",
           "within6h": true
         },
         {
-          "title": "104萬受益人爽翻！阮慕驊喊「這黑馬ETF」報酬率飆40%...比0050、006208更有料2027台股交戰守則曝光",
+          "title": "【2026台股ETF總體檢】人氣王TOP 10出爐！0050激增213萬多人穩坐冠軍",
           "summary": "",
           "source": "Yahoo股市",
-          "url": "https://news.google.com/rss/articles/CBMiyAJBVV95cUxQSTg3N3h3R1dDaE9SUVh2bm9renVjQ243TGZEVHk3RDZXYURFVWd1R3J1SkU4YjEtRzJoaDAxdUY5emhWVFRjTW9OdEhZU2JPbENvYU9Cc3lJX0M5bHJnZ2Zxbi1STkJYWXpyRWpQNUtmZWJqQ1p3N3M3azU2THZUMXNBQWRVT1dnb3ZSWEktOHk3WlpqUUQ5ZHZKTWRxRWszTGtnTlAyR1VPTnZyUXFJdjdCYWJNelROTGtjRWpLWnF2RXh1bUo2RVJhR2JyVVI0dUtIN25ZWHVfWEpuY3Ruak94T2VFOXQ5TERqaFB3U2ZUa3dVY19PWnZuUko1WGV2SGpQekFDd3Judm4yQTZCVWlDOEl3UFZjRDZpRmpNVVhUd0xjdE9mc250bWFvM2w0aHdub1VBTlRVT2VJS3MwWHkzNUVNaGxB?oc=5",
-          "age": "4小時前",
-          "within6h": true
-        },
-        {
-          "title": "0050只排第16、009816第5名！20檔市值型ETF大評比…100萬存不到1年，這檔竟多賺近10萬元！2027年存股選誰？",
-          "summary": "",
-          "source": "今周刊",
-          "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQMlZxSndzTVU5QUVtN0N0MVd1N0Q2V1lmUVpSSWRfMVpLV0pEY2NzWjVKamoxUlFkeDhjTWdQMVFwUWtIbHZuUXU1ZjRLVkJQZ1did2Q2YXZoR1B2LVhiU3hwRHM4bEphcVRwRWF5cTUzZll2aTJpdktTQ2pndzFiTw?oc=5",
-          "age": "4小時前",
+          "url": "https://news.google.com/rss/articles/CBMi_gJBVV95cUxNclJ1X1ZSRnFBNTFWN2VDTUlkOExwSWkxNzA5Y2h4OGk4M1lKUjlRZkNFcjZkWExrd05Zd1k0bUdYTEQ4ZE4yZU51T3VFMlJ6UUtXSF9YOENqajMtUnRfdlhIWUdvMmczZmNjRFdfM3hCVWdKYy1TNkpyOGJtT29URTVzaHdld0tCUVc3WnpCbUh2azg5N0kxVWM0cUJvOGgyeDFjQnFNdWJpNV9sU0NmMXFodFdQWHJkU01yanpzRzl5Xy1QY0paSEhWUzFhTEJ3QjR3ZFpxN3FzMFozd3Q1YkZha281dGt2WjQ0R282U0wxUzNiazd2SUtOWGIwSUZsTjBna3YwaHFVQ04yd0xfbHpXbDUxLUFPek5fT0EwMG84bUM2WktrX1FieTJtSGNaX09nYVZsMDl6QWFvdGxxUUVkRmpnLTBzeUtiUFdSdkZGcldXb29aRktBeURubUE2ZWQ0NW1mN254aURxcHRJMFRHMkRzclcyZ1pvdmlR?oc=5",
+          "age": "5小時前",
           "within6h": true
         }
       ],
@@ -1702,7 +1718,7 @@
           "summary": "",
           "source": "永豐金證券",
           "url": "https://news.google.com/rss/articles/CBMiggRBVV95cUxQRHpCVEt1cDZuWTBFVjZ3Qnp1dWZ0VEg4T3NxdWh4ZFh2cU1DSkRQQ0VoUlFJM0VpSHNRblE0eWtsczlkMVRpVktFOTNuOXY0NUJJekYyYjNJbC11RlhaODhQN0NnRng0TEx6Wnl6cWQwZTlrZThMcGlkWHFJNlZRemtPTkxoUFN0cndLUGlHMjBRVExSRnZiUzZiTDJndHJRY3JRS0FrMUdIQ2M1TGRraWdTeFhLdXREOUhkMmo5VGJDSkQ1eDQ4TXo2b2twanpMZTUwdW9kNE94YUN1aWdOMXdxdnU3S2IzN3ljOVl2Vk8xV3N1TWhYalI0QVlHZ2ZHYVVTSVBfMDdSZG0ySkFQWjZJYVhjU01YTTV6bU5fZ2xUdUVhS1ZCYjBmaEdNUERnMDdEV3B3TGt5eXAyalBrZDlaczU3T2U4VWNJUUdWZ1VfTlU5Vkh3M0NnYVNyRFVzQWRmaGpCTkpqZ2lRZXFGVmFxQ0RNYl9zR3liZ1Z2VTdBbGU0SG8tNG5aWjltb1FXVy1lZmZqN3dmWnVlZ1phV1EwOVJpUmpUUmVGZGRhYnM4bGhVdmNxQ0pSQWxHbng0dzVyTVNYUjJPb0NyNjlPdkVHeW5ycUU5dGpZY18zNzhlcDBKQTVaeXRFRG1hV0JiUjRTM2NJS1laVmQ3MWhwaVBR?oc=5",
-          "age": "1小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
@@ -1739,11 +1755,19 @@
     "3711.TW": {
       "headlines": [
         {
+          "title": "光通訊股漲跌互見！「這2檔」入列矽光子國家隊直衝漲停 華星光噴近7%、日月光、穩懋卻走低",
+          "summary": "",
+          "source": "FTNN 新聞網",
+          "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE8xbFd4THk2d1VhcFlXVTYyazkwUmcyLUtRN2NmSmhwTEprdkJ1eTZldHpyM3VLQjlBWmczdUxlUVByRTl1Sm1lcHZNdw?oc=5",
+          "age": "9分鐘前",
+          "within6h": true
+        },
+        {
           "title": "日月光、南茂、京元電…封測股再挨刀！法人看好它明年大賺162億 目標價卻狠砍21％：15萬張新股成關鍵",
           "summary": "",
           "source": "旺得富理財網",
           "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9WRFQ5Z1hIZmtFS01CeVRjWGhQZndFX2g1RDM2UlkwNnVDLVNZRlNncFlTSG1SX3pMcFZRWEVwSFhnd0tFSUp3TEhKSXQ4aExqWlN3WV9LdVFXeE1xR1E4NjJteTJrVXQ5MEE?oc=5",
-          "age": "3小時前",
+          "age": "4小時前",
           "within6h": true
         },
         {
@@ -1751,28 +1775,20 @@
           "summary": "",
           "source": "動區動趨",
           "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOOTB5LWtOQlk4ZVlHVmdPcmJyZXNrYkJwM0RfU1FlZmtBVWxwYTJRY3VCR1ZmdUNzYVpZRERwRGsyZmxEeE5SdEs5TjdYcHltVm1sS2VRMWxHUmg0UXJiRnljS1Rtb2p0WjJkRHBRRHN2VE1HeGRxLWpUNXFTT0JfMGRoZXlsTWktSTRXZ1kzS1BFSGtkbGREUmRVckQ?oc=5",
-          "age": "3小時前",
-          "within6h": true
-        },
-        {
-          "title": "勒索集團點名台積電、日月光投控、矽品等8家 倒數約10天 未提出入侵證據",
-          "summary": "",
-          "source": "蕃新聞",
-          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1XbXp6Tlc5bDB5dmQ3OUJwcndMZnp0dTBraE00Mzh2cXlqT1otM0VvVEtQVVpQUjBtdUlhWUIyRHJRanBMamNIYTFoZzJ4N1lGdWc?oc=5",
-          "age": "4小時前",
+          "age": "5小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 71,
-        "sellPct": 29,
+        "buyPct": 51,
+        "sellPct": 49,
         "dominant": "buy",
-        "label": "想買居多",
+        "label": "想買略多",
         "summary": "社群討論 57%偏多 · 6H主動買盤 53%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 66,
+        "score": 68,
         "action": "分批佈局",
         "tone": "low",
         "buyLow": 448.0,
@@ -1784,7 +1800,7 @@
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 448–520 ｜ 壓 583",
-        "factorsSummary": "CNN 49(中性) · RSI 47 · MA60 589/MA200 566 · 機構目標 NT$848(+65%·中性持有) · 6H網友 買71%/賣29%",
+        "factorsSummary": "CNN 49(中性) · RSI 47 · MA60 589/MA200 566 · 機構目標 NT$848(+65%·中性持有) · 6H網友 買51%/賣49%",
         "rsi14": 46.8,
         "ma20": 525.85,
         "ma60": 588.53,
@@ -1800,7 +1816,7 @@
           "summary": "",
           "source": "今周刊",
           "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQb3VNME85N1hNYW5WYjZncXJIUjdJaTIwSUZQVEh2WXN3MTZLRVNiOGtMZzhSYXRmbjlEQWNFZ0RsLUh2Tk11aDNHLUpSZmJOamVqM0duajcxZGpXOURUUGVyakp2c2ZaRUVOMTZlOEFJdnBHOXBSYXFINXBzUkxvcQ?oc=5",
-          "age": "2小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
@@ -1808,28 +1824,28 @@
           "summary": "",
           "source": "Yahoo股市",
           "url": "https://news.google.com/rss/articles/CBMiwgNBVV95cUxPQy1PSTVYRTJocGN1eG82YnVpa2dLTmZoYzhtdE82cGcyRTlpY1oyN3dvblUyTkp4cGRwRGxXbzJHZkxleGk3bkZITnlmZXB3RXRIU0NSTGl6aTI4ZU41d0VUVG82NGppRWl1a1lrRldyWXFMMmtyWEpFUm9sYkRZYlNVQW5fd3E1dmdWMGNWM1ZzV0ZNR0c3N3hlT2xuQjR2UHh3Z1NGWEFvZ0EzQVBiX2ZMSXRCZk85WVBKOHZVckE2TDA0bXFBMWlWX2NIbC1pbWVLaFJ4cWxYTDVGWEp3N09pa1d4ZktRUl9fckc4YUN6blpSbG9BZTVFNmhHYWlsUkwyN1d5LTlvRWYzOFpwdThzTVZSMWR0NnllaHNrY05oVklUbzlkMlN4a3h0RUJaajBVWDgxVFV4RmFJZk1LVHNtdFh4NWo3RXZ5b0lNQjhrMGNjNnh5bFJHQnBrbnlJZnJiS1ZEelA1MWg0cWNTM1NlQWFFSXB2aGsxVjQxSkRheEhNZEs3V3JIZjA2OVpLaG10akF5VXNsVFpDU0ZhTWRjb0tTcEpBeXdtaHhKZ19mNVIyYTJkNVBkdldreTQyNlE?oc=5",
-          "age": "2小時前",
+          "age": "4小時前",
           "within6h": true
         },
         {
-          "title": "台灣 IC 設計全球市佔遭中國超車！龔明鑫：拼 2030 靠 ASIC 搶回第二",
+          "title": "台股年末量縮觀望，2027年聚焦AI落地、ASIC與光通訊",
           "summary": "",
-          "source": "鏈新聞 ABMedia",
-          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1BRE56emN6NlZUMlVKOHJXUVFFdDBzcy1YMHppNWc3dGRPdkhaa3VIQ0dmWWpXZGNEN1pIVmExdzZlOHJLTkpxQS03UjNjSkxwSlZQVXVIUlE3b0hhQ0xVa0xfM0tFQ085bDhMWl9DM3kwbGVNVlE?oc=5",
-          "age": "2小時前",
+          "source": "財訊快報",
+          "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOSGo3Y1RfTnRISElnRklFSTZ5VHZmcHdaX3ZOVENDRm5Ua3AzSEtzMzR3QUptZEQ5NWstdHhwS0FDWXlzTEZlcGpIQU1PbHVQUFRtZmxwRlpablVFUUVyb045UkxaV2VnYmtWcGNobkFGU3FKOXhZb2RLOEI2bWtqQXB3?oc=5",
+          "age": "3小時前",
           "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 59,
-        "sellPct": 41,
+        "buyPct": 55,
+        "sellPct": 45,
         "dominant": "buy",
         "label": "想買略多",
-        "summary": "社群討論 50%偏多 · 6H主動買盤 70%"
+        "summary": "社群討論 50%偏多 · 6H主動買盤 57%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 61,
+        "score": 60,
         "action": "支撐觀察",
         "tone": "neutral",
         "buyLow": 3275.0,
@@ -1841,7 +1857,7 @@
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 3,275–3,965 ｜ 壓 4,820",
-        "factorsSummary": "CNN 49(中性) · RSI 47 · MA60 3,841/MA200 3,864 · 機構目標 NT$5,689(+45%·強力買進) · 6H網友 買59%/賣41%",
+        "factorsSummary": "CNN 49(中性) · RSI 47 · MA60 3,841/MA200 3,864 · 機構目標 NT$5,689(+45%·強力買進) · 6H網友 買55%/賣45%",
         "rsi14": 47.0,
         "ma20": 4176.0,
         "ma60": 3840.58,
@@ -1853,32 +1869,24 @@
     "3443.TW": {
       "headlines": [
         {
-          "title": "美國管制後ASIC出貨超車GPU 台廠3雄受惠",
+          "title": "鉅亨速報 - Factset 最新調查：創意(3443-TW)EPS預估下修至62.05元，預估目標價為9000元",
           "summary": "",
-          "source": "三立新聞",
-          "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE44ejJMbHRRLWZjN2oyaGZESUhvUDlfX3U3ZTg3Nmt6d1BwYVpNa09zdmRSUzFFelhXM003OV9VNTFmdDEyMFRvRTRDRQ?oc=5",
-          "age": "13小時前",
-          "within6h": false
-        },
-        {
-          "title": "台股站回38K同步收復月線！川湖、創意攻漲停 投顧推估封關前走勢",
-          "summary": "",
-          "source": "民報",
-          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE12dnhyR1JvODkydnVYYlBSQ1FjX1Bhc2RSenNteEtkNzZJRTNvTUIxa2Q2ZGRZcGNLTGN1bnByMklNaHRDQlZ0bFYzc0FmaFJtM1ZEaDBtbWdBSzByTFFjdjN1bTR2OHlkWGNxN3hqMy1pcGs?oc=5",
-          "age": "20小時前",
-          "within6h": false
+          "source": "TradingView",
+          "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE96S29FUDgwWTVUU081b2RTNXZDMGo0QnVYV0lJb09Td2tNRHNWSVdmdndOZVRqT0NLM2ZxbDRhdTVzekY5c18zT0thLVE1bUlscjRsSHZJTzZHUXlqYmpyeDJrU0E?oc=5",
+          "age": "1小時前",
+          "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 54,
-        "sellPct": 46,
-        "dominant": "buy",
-        "label": "想買略多",
+        "buyPct": 32,
+        "sellPct": 68,
+        "dominant": "sell",
+        "label": "想賣居多",
         "summary": "社群討論 42%偏多 · 6H主動買盤 57%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 41,
+        "score": 43,
         "action": "偏高・等回",
         "tone": "high",
         "buyLow": 5580.0,
@@ -1890,7 +1898,7 @@
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 5,580–6,475 ｜ 壓 8,350",
-        "factorsSummary": "CNN 49(中性) · RSI 54 · MA60 6,923/MA200 5,328 · 機構目標 NT$8,351(+22%·強力買進) · 6H網友 買54%/賣46%",
+        "factorsSummary": "CNN 49(中性) · RSI 54 · MA60 6,923/MA200 5,328 · 機構目標 NT$8,351(+22%·強力買進) · 6H網友 買32%/賣68%",
         "rsi14": 54.2,
         "ma20": 6474.5,
         "ma60": 6922.75,
@@ -1902,32 +1910,24 @@
     "3231.TW": {
       "headlines": [
         {
-          "title": "鴻海、緯創各擁利多- 日報",
+          "title": "緯創營收創高動能續強 法人上看278元",
           "summary": "",
-          "source": "工商時報",
-          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1vTk5GYnBpbE40U2tnUm1DQ2NYS0diZ3Zsd0JpemxDSjRyazBkVTYwblBuNmNyVC0zcTVMNWIzNTJySWxneWNoYkk3RjViRGNTSWk4VnA4Sm5Vb2MweFk0?oc=5",
-          "age": "10小時前",
-          "within6h": false
-        },
-        {
-          "title": "鉅亨速報 - Factset 最新調查：緯創(3231-TW)EPS預估上修至19.22元，預估目標價為275元",
-          "summary": "",
-          "source": "鉅亨網",
-          "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5NX1lfNGk3NHBLM0IxaEhfOWdrOXpxNVI0V3NvMXZPZnBxQnRPMTQ1cERvWmx2bUlQS1cyaUVWNUVkU01LbkkwVExscVlHYWM?oc=5",
-          "age": "15小時前",
-          "within6h": false
+          "source": "理財周刊",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNUkc1V09odzAtaXRtd3A2Y0dXUFlzb1dPQTZma2I4Sk5RejdqMXhBZUpxOVg2YVlMUHdiQUt1ckU0NDNWcXdFZXdPNEhLTE9tUWVieUpCV1FsTWRjN3p2ZkhrUDF2V1FhNGtDNk9ubFhCZlpyUHNMU3ZVeFBNejY2dlB6MFJxTGRlVnNvbFYxcWxiRFlWb0E?oc=5",
+          "age": "59分鐘前",
+          "within6h": true
         }
       ],
       "sentiment": {
-        "buyPct": 52,
-        "sellPct": 48,
+        "buyPct": 72,
+        "sellPct": 28,
         "dominant": "buy",
-        "label": "想買略多",
+        "label": "想買居多",
         "summary": "社群討論 53%偏多 · 6H主動買盤 64%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 74,
+        "score": 72,
         "action": "分批佈局",
         "tone": "low",
         "buyLow": 137.0,
@@ -1939,7 +1939,7 @@
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 137–151 ｜ 壓 167",
-        "factorsSummary": "CNN 49(中性) · RSI 46 · MA60 167/MA200 162 · 機構目標 NT$287(+92%·強力買進) · 6H網友 買52%/賣48%",
+        "factorsSummary": "CNN 49(中性) · RSI 46 · MA60 167/MA200 162 · 機構目標 NT$287(+92%·強力買進) · 6H網友 買72%/賣28%",
         "rsi14": 45.6,
         "ma20": 151.7,
         "ma60": 167.24,
@@ -1955,7 +1955,7 @@
           "summary": "",
           "source": "Yahoo新聞",
           "url": "https://news.google.com/rss/articles/CBMi-ANBVV95cUxQM2RGOVpvZjBmc0NuLVVQUzAxV2xBUklsRnQ4ckMtcjAtRlBVNEFlY2lFdnFrQnlaWjZBZlZuUXBpTjZQS3F5SG9fUmFwalVmMjRFa0tjYjhNS0loYVRSZDBJbFEzbTRkNVV6eTZHU3kxMVBrY2JhSWxhYzg0RGcxdXFScC01ZzFjWE5PcWt0ZE9hNklZckhIb0ZGdC10TjhQaTF5TFJVMHVVeG9iNU1hNS05Z09uRWVhclFfLWZ1b2hCcVdNRElnUU5JbWY0bm03RDFYQ2lCZHNIOUc3UFhzNzlHcXF5VHlvUUlQa3dmMkd2Qm9IX1pmR0xkUm0taTZ2VGFxZFVOUWRRdFFCUGZmcThESkVQV21SUVc1Wmxyb2hJS19Cb2ZuSExiaU9xQmxCYm5TMlE4TTRnR29hYVU5SXo3UnQ0RnBzUHAyTTZ0V2w3QU4xRV9Fbkw3YU1BclNjdmlycVZRN19wcTNPM3V2c2J5SWNRY3d4WTZ0YUhrUHA1VTVmdHNEMWs2NlhGNmNWaF8zNzhXckM5OGh0ZVBvdmNnWUpvSnZOc2JxSDZwc2xWVlRLRkJGZXAxRFp3dy0zcDVtLXJzczVEUC14clk2REtYeUFickJNQVQtajRCUVNhTkdfalBrNGFCeHFDTTYwTUd0bl81WDA?oc=5",
-          "age": "2小時前",
+          "age": "3小時前",
           "within6h": true
         },
         {
@@ -1963,15 +1963,7 @@
           "summary": "",
           "source": "Yahoo新聞",
           "url": "https://news.google.com/rss/articles/CBMihwNBVV95cUxNS254TVlnTUpfdDBkSGxMU1RLS0dhS1R5WEpkTEo3bDlXNTB0TGZJMW5qYU1uLUpMUS1tUFU2dkg2NmFTSklFeGxocmlQOGE3UW1tUlZCZmNTcG9mY2FuNXh2WFEtSnQzQmpLanNPbkNzN2t1Y0dITk1vR0l3NWtMWWhLWmRpNWp1YmNKQ0w5ZmNtd3N2TUVfd01GaTRLWkw1Rm91ZTczaHVzbHI1c3ZVOUNKQTFwaDRETmdhbGdKdThUT0licFVPM29PTlpJcmxUZE1CUWN1cnpUVGhVLVBXZzZILUJjRFoxX055d2FWVWFnRndYTWxORUtDdkRkbjJLY1VWWTNVa0U1TUdocjJDTlY4Zl9OM204Tm9nS19GNk5veW5aX0xJN2J2UV9QWjRoeHp5TGhWWWhiNFQ4Q2VFVVVaOEVrV2c5ckp0UnZ4Q3JIRHh5NkR4YmNRaWdjMWdmQnk3RGF4NkRoUDhFd1pfUnpHdFpsZC1wM0tKaHhjZjBHUmNWRU9v?oc=5",
-          "age": "2小時前",
-          "within6h": true
-        },
-        {
-          "title": "台股明封關！2027衝6萬點？龍頭法人「3指標」看風險聯發科、欣興、智邦、華通、高力…10檔抱股過年目標價1表看- 上市櫃",
-          "summary": "",
-          "source": "旺得富理財網",
-          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBUR255TDlpNEVySUVuUU1uTEYtc1lRNHdlckw0S25xUFh3T1hPaWVoWGtTNVB5c2xWTUlEc1pWcmFQNDFRam14dXlkOWw2NHlZUUszSlNhQmdPc2E1alhwQnNHUkFQMzlYbEE?oc=5",
-          "age": "5小時前",
+          "age": "3小時前",
           "within6h": true
         }
       ],
@@ -2012,7 +2004,7 @@
           "summary": "",
           "source": "MoneyDJ理財網",
           "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9FRXJSVVVqdmpsdnhKdTNzVm5FRDRxcmFRc19NRjRPR1BVdmgtQ3M1M0p0RlRrQnV5WlQ2cjNBNnhGQ1JRYWNaTWlmQmtiMnBULVVoMWpmaEoxSFpoamtjaDY2YUN6dzJGNWM0SE4tLVM?oc=5",
-          "age": "20小時前",
+          "age": "21小時前",
           "within6h": false
         },
         {
@@ -2020,20 +2012,20 @@
           "summary": "",
           "source": "FTNN 新聞網",
           "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE9lQVlvT1M4ZW5CMlJwT1l4bUh0Qk1iZkJRLWgzUFpwLXRYX2FGb3BIb2RkWE1vV1lsZWt6VzF1Yno3LWR2aU4zQjFqQQ?oc=5",
-          "age": "19小時前",
+          "age": "20小時前",
           "within6h": false
         }
       ],
       "sentiment": {
-        "buyPct": 51,
-        "sellPct": 49,
-        "dominant": "buy",
-        "label": "想買略多",
-        "summary": "社群討論 50%偏多 · 6H主動買盤 52%"
+        "buyPct": 43,
+        "sellPct": 57,
+        "dominant": "sell",
+        "label": "想賣略多",
+        "summary": "社群討論 50%偏多 · 6H主動買盤 27%"
       },
       "cioSignal": {
         "isBenchmark": false,
-        "score": 50,
+        "score": 51,
         "action": "區間觀望",
         "tone": "neutral",
         "buyLow": 45.5,
@@ -2045,7 +2037,7 @@
         "brokenTrend": false,
         "severeKnife": false,
         "zoneText": "接 45.5–48.3 ｜ 壓 57.5",
-        "factorsSummary": "CNN 49(中性) · RSI 50 · MA60 57.3/MA200 57.5 · 指數TTM PE 21.8x(5年均21.0x) · 6H網友 買51%/賣49%",
+        "factorsSummary": "CNN 49(中性) · RSI 50 · MA60 57.3/MA200 57.5 · 指數TTM PE 21.8x(5年均21.0x) · 6H網友 買43%/賣57%",
         "rsi14": 50.1,
         "ma20": 52.94,
         "ma60": 57.31,
@@ -2061,7 +2053,7 @@
           "summary": "",
           "source": "今周刊",
           "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxONERyRndpak8teHNJUjBXRnRaUXF1V2J3OHQzdmxEdHdGSDZfSTNHRE8zMTg4ZDhpamVEajBxdXJ6VVBOWlZpR0ZnMWYybmQxdkhLTmQ2bjBwT21Nck1FQldnSlBrUURmZkV1LVRRbmJPTHhTdHFJb3RWcHNZLUR4Mg?oc=5",
-          "age": "1小時前",
+          "age": "2小時前",
           "within6h": true
         },
         {
@@ -2069,15 +2061,15 @@
           "summary": "",
           "source": "今周刊",
           "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOWm43ZHhpOEdrYldEZ081WVF3dE1wNnhvQmo5SXFOX290b1kzQ090Szlndl9uZU14Y0RhbTlFTEpKYnVnR2gxSzFfTm9rQXFTOUtjOFhJbUNuaFZmQ2pBSHlTY1NuUEFiZ1NydEI4U1NPNFFQblVjMUpWSnlOc2NQeg?oc=5",
-          "age": "1小時前",
+          "age": "2小時前",
           "within6h": true
         },
         {
-          "title": "00981A配息狠砍剩0.16元！超馬芭樂：高波動ETF別死抱，靠這兩招穩穩駕馭",
+          "title": "0056、00878、00919明年有戲？陳唯泰揭2027年ETF布局方向：股價跌3成反成優勢- 基金",
           "summary": "",
-          "source": "鏡週刊Mirror Media",
-          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE14XzJzNTEySFJjS1RYMXg4WWpfZWQxOXBOSDBiNGZoSWZSMkVmM1RUUE8wUlE2TDQ3ZGlyYWV3SjlmeUxOR3B2d1NFcE9BbWdJSVM5cE5ZbEEyX2M?oc=5",
-          "age": "2小時前",
+          "source": "旺得富理財網",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1taFRwNGd6bERTUEc0Z3U5WFh0dVhRVkNvMnp6TGVnM1FXRVFzRml2b25EcUVSQmozemREWmlsQlZCczZYM3BPRHZoRHllQnUxcU9UX1NZeUxENXNQYVUyY2VjRzlGY3huWUE?oc=5",
+          "age": "17分鐘前",
           "within6h": true
         }
       ],
@@ -2086,7 +2078,7 @@
         "sellPct": 31,
         "dominant": "buy",
         "label": "想買居多",
-        "summary": "社群討論 50%偏多 · 6H主動買盤 41%"
+        "summary": "社群討論 50%偏多 · 6H主動買盤 44%"
       },
       "cioSignal": {
         "isBenchmark": false,
@@ -2121,7 +2113,7 @@
         "title": "2330 台積電 (NT$2,175) ＆ 2454 聯發科 (NT$3,720) — 雙晶片核心",
         "action": "逢低分批佈局",
         "actionType": "hold",
-        "detail": "台積電 ADR 最新報 $350.04 (+2.17%)，台股現貨展現強勁低接買盤（CoWoS 與 2 奈米產能滿載至 2027 年）；聯發科 (+1.22%) 受惠天璣旗艦晶片與雲端 AI ASIC 專案推進，雙龍頭拉回皆為中長線核心買點。"
+        "detail": "台積電 ADR 最新報 $348.32 (+1.67%)，台股現貨展現強勁低接買盤（CoWoS 與 2 奈米產能滿載至 2027 年）；聯發科 (+1.22%) 受惠天璣旗艦晶片與雲端 AI ASIC 專案推進，雙龍頭拉回皆為中長線核心買點。"
       },
       {
         "title": "2317 鴻海 (NT$225.5) ＆ 2382 廣達 (NT$289.0) — AI 伺服器機櫃雙雄",
@@ -2143,7 +2135,7 @@
       }
     ],
     "scannerBullets": [
-      "盤面抗跌領頭羊：3443 創意 逆勢表現 +3.47% (6H 網友想買 54%)，法人買盤相對穩健。",
+      "盤面抗跌領頭羊：3443 創意 逆勢表現 +3.47% (6H 網友想買 32%)，法人買盤相對穩健。",
       "高含積量 ETF 追蹤：0052 富邦科技最新報 NT$53.45 (+0.38%)，台積電權重高達約 65%，適合看好先進製程獨佔優勢但想分散單一個股波動的投資人。"
     ]
   }
